@@ -108,7 +108,7 @@ export default function LibraryTab({
             data-lpignore="true"
             data-1p-ignore="true"
             data-form-type="other"
-            className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-base text-slate-900 transition-colors placeholder:text-slate-500 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500 sm:pr-14 sm:text-sm"
+            className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-base text-slate-900 transition-colors placeholder:text-slate-500 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-400 sm:pr-14 sm:text-sm"
           />
           {searchQuery ? (
             <button
@@ -139,7 +139,7 @@ export default function LibraryTab({
             aria-label="Xem dạng lưới"
             className={`flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm transition-colors ${
               viewMode === "gallery"
-                ? "bg-teal-700 font-semibold text-white dark:bg-teal-600"
+                ? "bg-teal-700 font-semibold text-white dark:bg-teal-700"
                 : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
             }`}
           >
@@ -153,7 +153,7 @@ export default function LibraryTab({
             aria-label="Xem dạng bảng"
             className={`flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm transition-colors ${
               viewMode === "table"
-                ? "bg-teal-700 font-semibold text-white dark:bg-teal-600"
+                ? "bg-teal-700 font-semibold text-white dark:bg-teal-700"
                 : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
             }`}
           >
@@ -237,7 +237,7 @@ export default function LibraryTab({
             <button
               type="button"
               onClick={() => setActiveTab("capture")}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800"
             >
               <Plus className="w-4 h-4" />
               <span>{AI_VOCAB_ENABLED ? "Thêm từ vựng mới" : "Mở lộ trình từ vựng"}</span>

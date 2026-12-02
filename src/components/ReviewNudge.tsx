@@ -446,7 +446,7 @@ export default function ReviewNudge({ onDone, inApp, initialPayload }: ReviewNud
                 onClick={() => finish("start")}
                 aria-label="Học ngay"
                 title="Học ngay (Enter)"
-                className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-3 min-h-11 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white text-sm font-semibold shadow-sm whitespace-nowrap transition-colors active:scale-[0.98]"
+                className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 px-3 min-h-11 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white text-sm font-semibold shadow-sm whitespace-nowrap transition-colors active:scale-[0.98]"
               >
                 <Play className="w-3.5 h-3.5 fill-white shrink-0" />
                 Học ngay
@@ -574,7 +574,7 @@ export default function ReviewNudge({ onDone, inApp, initialPayload }: ReviewNud
                     btnStyle =
                       "border-red-600 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 line-through";
                   } else {
-                    btnStyle = "border-slate-200 dark:border-zinc-800 opacity-50 text-slate-500 dark:text-zinc-500";
+                    btnStyle = "border-slate-200 dark:border-zinc-800 opacity-50 text-slate-500 dark:text-zinc-400";
                   }
                 }
 
@@ -589,7 +589,7 @@ export default function ReviewNudge({ onDone, inApp, initialPayload }: ReviewNud
                       <span className="truncate">{opt.text}</span>
                     </div>
                     {isAnswered && isCorrect && (
-                      <Check className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
+                      <Check className="w-4 h-4 text-green-700 dark:text-green-400 shrink-0" />
                     )}
                     {isAnswered && isSelected && !isCorrect && (
                       <X className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
@@ -662,7 +662,7 @@ export default function ReviewNudge({ onDone, inApp, initialPayload }: ReviewNud
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleSpeak(phonemeQuiz.spokenWord)}
-                    className="w-9 h-9 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white flex items-center justify-center shrink-0"
+                    className="w-9 h-9 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white flex items-center justify-center shrink-0"
                     title="Bấm để nghe lại"
                   >
                     <Volume2 className="w-4 h-4" />
@@ -697,7 +697,7 @@ export default function ReviewNudge({ onDone, inApp, initialPayload }: ReviewNud
                     btnStyle =
                       "border-red-600 bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 line-through";
                   } else {
-                    btnStyle = "border-slate-200 dark:border-zinc-800 opacity-50 text-slate-500 dark:text-zinc-500";
+                    btnStyle = "border-slate-200 dark:border-zinc-800 opacity-50 text-slate-500 dark:text-zinc-400";
                   }
                 }
 
@@ -710,7 +710,7 @@ export default function ReviewNudge({ onDone, inApp, initialPayload }: ReviewNud
                   >
                     <span className="truncate">{opt.text}</span>
                     {isAnswered && isCorrect && (
-                      <Check className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
+                      <Check className="w-4 h-4 text-green-700 dark:text-green-400 shrink-0" />
                     )}
                     {isAnswered && isSelected && !isCorrect && (
                       <X className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />

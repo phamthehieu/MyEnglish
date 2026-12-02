@@ -25,6 +25,10 @@ const COLORS = [
 ];
 
 export function triggerConfetti(durationMs: number = 2000): void {
+  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
   const canvas = document.createElement("canvas");
   canvas.style.position = "fixed";
   canvas.style.top = "0";

@@ -55,6 +55,8 @@ import { getStudyLimits } from "@/services/srs";
 import { useWordsStore } from "@/stores/wordsStore";
 import { PAGE_CONTAINER, handleSpeak } from "./shared";
 import { triggerConfetti } from "@/utils/confetti";
+import InfoTip from "../ui/InfoTip";
+import { formatPartOfSpeech } from "@/utils/labels";
 
 const LEVEL_NAMES: Record<StudyLevel, string> = {
   A1: "Mới bắt đầu",
@@ -227,7 +229,7 @@ function NextLevelNotice({
     reason === "exhausted"
       ? next
         ? `Bạn đã nhận hết từ mới của ${names}. Các từ đã nhận vẫn được ôn như bình thường, nhưng sẽ không có từ mới nữa cho đến khi mở thêm ${next}.`
-        : "Bạn đã nhận hết 5.004 từ của bộ Oxford. Các từ đã nhận vẫn được ôn như bình thường."
+        : "Bạn đã nhận hết toàn bộ từ của bộ Oxford. Các từ đã nhận vẫn được ôn như bình thường."
       : `Bạn đã gặp hơn ${Math.round(UNLOCK_MET_SHARE * 100)}% số từ ${names} và nhớ lâu được hơn một nửa. Sẵn sàng học thêm cấp ${next}.`;
   return (
     <div
@@ -242,7 +244,7 @@ function NextLevelNotice({
         <button
           onClick={() => onOpen(next)}
           disabled={busy}
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600 dark:hover:bg-teal-500"
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-700 dark:hover:bg-teal-800"
         >
           Mở thêm {next} · {LEVEL_NAMES[next]}
         </button>
@@ -355,7 +357,7 @@ function Skim({ levels, onChanged }: { levels: StudyLevel[]; onChanged: () => vo
                 onClick={() => setLevel(l)}
                 className={`inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
                   l === level
-                    ? "bg-teal-700 text-white dark:bg-teal-600"
+                    ? "bg-teal-700 text-white dark:bg-teal-700"
                     : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 }`}
               >
@@ -452,7 +454,7 @@ function Skim({ levels, onChanged }: { levels: StudyLevel[]; onChanged: () => vo
           <button
             onClick={markKnown}
             disabled={picked.size === 0 || busy}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-500"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-700 dark:hover:bg-teal-800"
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
             {picked.size > 0 ? `Đánh dấu ${picked.size} từ đã biết` : "Chọn từ bạn đã biết"}
@@ -514,12 +516,12 @@ function CatalogSearch({ onChanged }: { onChanged: () => void }) {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Tìm trong 5.004 từ Oxford (ví dụ: schedule, meeting, report)…"
+          placeholder="Tìm từ tiếng Anh hoặc nghĩa Việt (ví dụ: schedule, meeting, report)…"
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent text-base text-slate-900 placeholder:text-slate-500 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
+          className="min-w-0 flex-1 bg-transparent text-base text-slate-900 placeholder:text-slate-500 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400"
         />
         {query && (
           <button
@@ -869,7 +871,7 @@ function PackDetailView({
                     handleSpeak(e.word);
                   }}
                   title={`Nghe phát âm ${e.word}`}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-500/10 dark:text-teal-300 dark:hover:bg-teal-500/20"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-500/10 dark:text-teal-300 dark:hover:bg-teal-800/20"
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
@@ -878,7 +880,7 @@ function PackDetailView({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-base font-bold text-slate-900 dark:text-white">{e.word}</span>
                     {e.pos && (
-                      <span className="text-xs italic text-slate-500 dark:text-zinc-400">({e.pos})</span>
+                      <span className="text-xs italic text-slate-500 dark:text-zinc-400">({formatPartOfSpeech(e.pos)})</span>
                     )}
                     <span className="font-mono text-xs text-slate-500 dark:text-zinc-400">
                       {e.ipaUs[0] ?? e.ipaUk[0]}
@@ -889,7 +891,7 @@ function PackDetailView({
                   </div>
 
                   {hideMeaning ? (
-                    <p className="text-xs italic text-slate-400 dark:text-zinc-500">
+                    <p className="text-xs italic text-slate-400 dark:text-zinc-400">
                       (Đã ẩn nghĩa — chạm nút Hiện nghĩa ở trên để đối chiếu)
                     </p>
                   ) : (
@@ -1021,6 +1023,7 @@ export default function VocabTab() {
   const open = progress ? progress.filter((p) => levels.includes(p.level) && p.total - p.met > 0) : [];
   const weights = levelWeights(open.map((p) => p.level));
   const weightSum = [...weights.values()].reduce((a, b) => a + b, 0) || 1;
+  const totalMetWords = progress ? progress.reduce((sum, p) => sum + p.met, 0) : 0;
   const etaDays =
     isLevelInRoadmap && levelProg && totalWordsInLevel > metInLevel
       ? levelEtaDays(totalWordsInLevel - metInLevel, perDay, (weights.get(selectedLevel) ?? 1) / weightSum)
@@ -1108,7 +1111,7 @@ export default function VocabTab() {
                 </div>
                 <div
                   className={`mt-1 text-[11px] leading-none ${
-                    selected ? "text-slate-300 dark:text-zinc-400" : "text-slate-500 dark:text-zinc-500"
+                    selected ? "text-slate-300 dark:text-zinc-400" : "text-slate-500 dark:text-zinc-400"
                   }`}
                 >
                   {CATALOG_LEVEL_COUNTS[lvl]} từ {pct > 0 ? `· ${pct}%` : ""}
@@ -1128,10 +1131,13 @@ export default function VocabTab() {
           <div className="space-y-3 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-indigo-200/90">
               <FolderOpen className="w-3.5 h-3.5 text-teal-300" />
-              <span>5.004 từ vựng chuẩn Oxford 3000/5000 theo band A1 – C1</span>
+              <span>Kho từ vựng chuẩn Oxford theo cấp A1 – C1</span>
+              <InfoTip title="Về bộ từ Oxford" tone="onDark" compact>
+                <p>Gồm 5.004 từ thông dụng Oxford 3000 & 5000 từ A1 đến C1, kèm nghĩa tiếng Việt, phiên âm và ví dụ thực tế.</p>
+              </InfoTip>
               {etaDays > 0 && (
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-teal-200">
-                  Dự kiến hoàn thành sau {formatEta(etaDays)}
+                  {totalMetWords >= 50 ? `Dự kiến xong cấp sau ${formatEta(etaDays)}` : `Mục tiêu ngày: ${perDay} từ mới`}
                 </span>
               )}
             </div>
@@ -1362,7 +1368,7 @@ export default function VocabTab() {
                   <div className="mt-4 space-y-2 pt-2 border-t border-slate-100 dark:border-white/5">
                     <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800">
                       <div
-                        className="absolute inset-y-0 left-0 bg-teal-400/60 dark:bg-teal-600"
+                        className="absolute inset-y-0 left-0 bg-teal-400/60 dark:bg-teal-700"
                         style={{ width: `${pctMet}%` }}
                       />
                       <div
@@ -1397,7 +1403,7 @@ export default function VocabTab() {
         )}
       </section>
 
-      <p className="text-xs text-slate-500 dark:text-zinc-500">
+      <p className="text-xs text-slate-500 dark:text-zinc-400">
         Nguồn: bộ thẻ Anki "5000 Từ vựng Tiếng Anh (Oxford 5000, A1–C1)". Từ, cấp CEFR và phiên âm theo Oxford
         3000/5000; được phân nhóm theo bộ chủ đề và bộ nền tảng giúp dễ học theo từng chặng ngắn.
       </p>

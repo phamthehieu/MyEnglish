@@ -66,7 +66,7 @@ export default function DisplaySettings() {
               }}
               aria-pressed={themeMode === t.mode}
               className={`min-h-11 px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${themeMode === t.mode
-                ? "bg-teal-700 text-white border-teal-700 dark:bg-teal-600 dark:border-teal-600"
+                ? "bg-teal-700 text-white border-teal-700 dark:bg-teal-700 dark:border-teal-700"
                 : "border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
                 }`}
             >
@@ -86,7 +86,7 @@ export default function DisplaySettings() {
                 setScale(s);
               }}
               className={`min-h-11 px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${scale === s
-                ? "bg-teal-700 text-white border-teal-700 dark:bg-teal-600 dark:border-teal-600"
+                ? "bg-teal-700 text-white border-teal-700 dark:bg-teal-700 dark:border-teal-700"
                 : "border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
                 }`}
             >

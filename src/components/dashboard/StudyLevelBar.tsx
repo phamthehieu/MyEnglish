@@ -39,12 +39,14 @@ export default function StudyLevelBar({ variant = "card" }: { variant?: "card" |
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-teal-200 ring-1 ring-white/15 transition-colors hover:bg-white/20"
+          className="inline-flex min-h-8 max-w-full min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-teal-200 ring-1 ring-white/15 transition-colors hover:bg-white/20"
         >
-          <Layers className="h-3.5 w-3.5 text-teal-300" />
-          <span>Cấp đang học: <b className="text-white">{rangeText(levels)}</b></span>
-          <span className="text-teal-100/80">· Đổi cấp</span>
-          <ChevronDown className="h-3.5 w-3.5 text-teal-300" />
+          <Layers className="h-3.5 w-3.5 shrink-0 text-teal-300" aria-hidden="true" />
+          <span className="truncate">
+            Cấp <b className="text-white">{rangeText(levels)}</b>
+          </span>
+          <span className="shrink-0 text-teal-100/80">· Đổi</span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-teal-300" aria-hidden="true" />
         </button>
       ) : (
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 md:p-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
@@ -92,12 +94,12 @@ export default function StudyLevelBar({ variant = "card" }: { variant?: "card" |
               <button
                 onClick={() => choose([...levels, above])}
                 disabled={saving}
-                className="w-full px-4 py-2 rounded-xl border border-teal-600 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-500/10 disabled:opacity-60 text-sm font-semibold"
+                className="w-full px-4 py-2 rounded-xl border border-teal-600 text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-800/10 disabled:opacity-60 text-sm font-semibold"
               >
                 Nâng lên {above}
               </button>
             )}
-            <button onClick={() => setOpen(false)} disabled={saving} className="w-full px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-60 text-white text-sm font-semibold">
+            <button onClick={() => setOpen(false)} disabled={saving} className="w-full px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-60 text-white text-sm font-semibold">
               Xong
             </button>
           </div>

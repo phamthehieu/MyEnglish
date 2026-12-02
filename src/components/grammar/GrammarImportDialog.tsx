@@ -538,7 +538,7 @@ export default function GrammarImportDialog({ isOpen, onClose, onImportComplete 
                 onClick={handleImport}
                 disabled={chapters.length === 0 || busy || confirmReplace}
                 className={`inline-flex min-h-12 items-center gap-1.5 rounded-2xl px-5 text-base font-semibold !text-white shadow-sm transition-colors disabled:opacity-50 ${
-                  mode === "replace" ? "bg-red-600 hover:bg-red-700" : "bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+                  mode === "replace" ? "bg-red-600 hover:bg-red-700" : "bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800"
                 }`}
               >
                 {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}

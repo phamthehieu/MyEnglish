@@ -9,12 +9,18 @@ import {
   ChevronRight,
   Ear,
   Lightbulb,
+  MessageSquare,
   Mic,
   RotateCcw,
   Snail,
   Sparkles,
+  Target,
+  TriangleAlert,
+  Type,
   Volume2,
+  VolumeX,
   X,
+  Zap,
 } from "lucide-react";
 import type { PronunciationItem, PronunciationLesson, PronunciationQuizItem } from "@/types/pronunciation";
 import type { PhonemeChartGroup } from "@/data/phonemes";
@@ -51,6 +57,7 @@ import { MicCheck } from "./PronunciationMicCheck";
 import SoundSession, { lessonFromPair } from "./SoundSession";
 import SoundIntro from "./SoundIntro";
 import { asrAvailable, canCheckSpeech } from "@/services/pronunciationCheck";
+import InfoTip from "../ui/InfoTip";
 import { getTeacherGuide, getWordCollocation } from "@/services/pronunciationTips";
 import { playSound } from "@/services/sound";
 import { useBackHandler } from "@/lib/backNavigation";
@@ -161,7 +168,7 @@ function MasteryPanel({ summary }: { summary: MasterySummary }) {
         {rows.map((r) => (
           <li key={r.label} className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5">
-              <span className={r.done ? "text-green-600 dark:text-green-400" : "text-slate-500"}>{r.done ? "✓" : "○"}</span>
+              <span className={r.done ? "text-green-700 dark:text-green-400" : "text-slate-500"}>{r.done ? "✓" : "○"}</span>
               {r.label}
             </span>
             <span className="font-medium text-slate-800 dark:text-zinc-200 shrink-0">{r.value}</span>
@@ -314,7 +321,7 @@ function LearnStep({ lesson, onNext, onQuiz }: { lesson: PronunciationLesson; on
         </button>
         <button
           onClick={onNext}
-          className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5"
+          className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5"
         >
           Tiếp: Luyện đọc câu mẫu <ArrowRight className="w-4 h-4" /> <Kbd>Enter</Kbd>
         </button>
@@ -402,7 +409,7 @@ function SayAloud({
           <button onClick={again} className="min-h-12 px-5 rounded-2xl border border-teal-700/30 bg-white text-teal-800 hover:bg-teal-50 dark:border-teal-400/40 dark:bg-transparent dark:text-teal-300 dark:hover:bg-teal-400/10 text-base font-semibold justify-center inline-flex items-center gap-1.5">
             <RotateCcw className="w-4 h-4" /> Đọc lại vòng nữa <Kbd>R</Kbd>
           </button>
-          <button onClick={onQuiz} className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5">
+          <button onClick={onQuiz} className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5">
             Làm bài nghe <ArrowRight className="w-4 h-4" /> <Kbd>Enter</Kbd>
           </button>
         </div>
@@ -427,8 +434,9 @@ function SayAloud({
         <ProgressBar value={index / total} tone="emerald" />
         <div className="flex flex-col items-center gap-2.5 py-2">
           <div className="w-full rounded-2xl border border-teal-200/80 dark:border-teal-900/60 bg-teal-50/40 dark:bg-teal-950/20 p-4 text-center space-y-2">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-              💬 Câu / Cụm từ thực tế
+            <div className="inline-flex items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Câu / Cụm từ thực tế</span>
             </div>
             <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-zinc-100 leading-snug">
               “{collocation.phrase}”
@@ -479,18 +487,27 @@ function SayAloud({
               </div>
               <div className="space-y-1.5 text-xs text-slate-700 dark:text-zinc-300 leading-relaxed">
                 <p>
-                  <span className="font-bold text-slate-900 dark:text-zinc-100">👄 Khẩu hình: </span>
+                  <span className="inline-flex items-center gap-1 font-bold text-slate-900 dark:text-zinc-100">
+                    <Mic className="w-3.5 h-3.5 shrink-0 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+                    <span>Khẩu hình: </span>
+                  </span>
                   {getTeacherGuide(item.text, item.ipa, lesson.title)!.mouthAnchor}
                 </p>
                 {getTeacherGuide(item.text, item.ipa, lesson.title)!.phonicsRule && (
                   <p>
-                    <span className="font-bold text-slate-900 dark:text-zinc-100">🔤 Mẹo mặt chữ: </span>
+                    <span className="inline-flex items-center gap-1 font-bold text-slate-900 dark:text-zinc-100">
+                      <Type className="w-3.5 h-3.5 shrink-0 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+                      <span>Mẹo mặt chữ: </span>
+                    </span>
                     {getTeacherGuide(item.text, item.ipa, lesson.title)!.phonicsRule}
                   </p>
                 )}
                 {getTeacherGuide(item.text, item.ipa, lesson.title)!.pitfall && (
                   <p className="text-amber-800 dark:text-amber-300/90">
-                    <span className="font-bold">⚠️ Tránh nhầm: </span>
+                    <span className="inline-flex items-center gap-1 font-bold">
+                      <TriangleAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Tránh nhầm: </span>
+                    </span>
                     {getTeacherGuide(item.text, item.ipa, lesson.title)!.pitfall}
                   </p>
                 )}
@@ -502,7 +519,10 @@ function SayAloud({
         </div>
         {asrAvailable() && canCheckSpeech(lesson, item.text, collocation.phrase) ? (
           <div className="pt-1 flex items-center justify-center gap-3 text-xs text-slate-500 dark:text-zinc-400">
-            <span>🤫 Không tiện nói to?</span>
+            <span className="inline-flex items-center gap-1">
+              <VolumeX className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Không tiện nói to?</span>
+            </span>
             <button
               type="button"
               onClick={() => rate(true)}
@@ -524,7 +544,7 @@ function SayAloud({
             <button
               type="button"
               onClick={() => rate(true)}
-              className="min-h-14 px-3 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm inline-flex items-center justify-center gap-2"
+              className="min-h-14 px-3 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm inline-flex items-center justify-center gap-2"
             >
               <Check className="w-4 h-4" /> Đã đọc chuẩn <Kbd>1</Kbd>
             </button>
@@ -636,7 +656,7 @@ function Quiz({
   const flowOn = flow.current === "pronunciation" && !!result?.passed;
   const mainButton = flowOn
     ? "min-h-12 px-5 rounded-2xl border border-teal-700/30 bg-white text-teal-800 hover:bg-teal-50 dark:border-teal-400/40 dark:bg-transparent dark:text-teal-300 dark:hover:bg-teal-400/10 text-base font-semibold justify-center inline-flex items-center gap-1.5"
-    : "min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5";
+    : "min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5";
 
   const primary = () => {
     if (!result) return;
@@ -668,7 +688,7 @@ function Quiz({
     return (
       <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] p-3.5 md:p-5 space-y-4">
         <div className="text-center space-y-1">
-          <div className={`text-4xl font-bold ${result.passed ? "text-green-600 dark:text-green-400" : "text-slate-800 dark:text-zinc-100"}`}>
+          <div className={`text-4xl font-bold ${result.passed ? "text-green-700 dark:text-green-400" : "text-slate-800 dark:text-zinc-100"}`}>
             {result.correct}/{total}
           </div>
           {result.passed ? (
@@ -704,7 +724,7 @@ function Quiz({
               Về danh sách bài {!flowOn && <Kbd>Enter</Kbd>}
             </button>
           ) : (
-            <button onClick={restart} className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5">
+            <button onClick={restart} className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5">
               <RotateCcw className="w-4 h-4" /> Làm lại <Kbd>Enter</Kbd>
             </button>
           )}
@@ -778,7 +798,7 @@ function Quiz({
                 >
                   <span className="absolute left-2.5 top-2.5">
                     {picked && isAnswer ? (
-                      <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
+                      <Check className="w-4 h-4 text-green-700 dark:text-green-400" />
                     ) : picked && opt === picked ? (
                       <X className="w-4 h-4 text-red-600 dark:text-red-400" />
                     ) : (
@@ -912,7 +932,7 @@ function LessonView({
               >
                 <span
                   className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] ${
-                    active ? "bg-teal-700 text-white dark:bg-teal-600" : "bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300"
+                    active ? "bg-teal-700 text-white dark:bg-teal-700" : "bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300"
                   }`}
                 >
                   {s.id === "quiz" && passed ? <Check className="w-3 h-3" /> : i + 1}
@@ -1010,7 +1030,7 @@ function IpaChart({
                         : "border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-teal-600/50"
                   }`}
                 >
-                  {done && <Check className="absolute top-1 right-1 w-3.5 h-3.5 text-green-600 dark:text-green-400" />}
+                  {done && <Check className="absolute top-1 right-1 w-3.5 h-3.5 text-green-700 dark:text-green-400" />}
                   <span className="block text-2xl font-mono font-bold text-slate-900 dark:text-zinc-100 leading-tight">{e.sym}</span>
                   <span className="block text-xs text-slate-600 dark:text-zinc-400 truncate">{e.key}</span>
                   <MasteryBar summary={m} />
@@ -1224,9 +1244,14 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
       <div className="max-w-3xl mx-auto space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-zinc-100">Phát âm & Giao tiếp chuẩn</h2>
+            <div className="flex items-center gap-1">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-zinc-100">Phát âm & Giao tiếp chuẩn</h2>
+              <InfoTip title="Lộ trình phát âm" compact>
+                <p>Luyện phát âm theo câu giao tiếp thực tế qua 3 chặng: Âm cuối → Cặp âm dễ nhầm → Nối âm & Nhịp câu.</p>
+              </InfoTip>
+            </div>
             <p className="text-sm text-slate-600 dark:text-zinc-400">
-              Luyện phát âm theo câu giao tiếp thực tế qua 3 chặng (Âm cuối → Cặp âm dễ nhầm → Nối âm & Nhịp câu).
+              Luyện phát âm tự nhiên theo câu và bảng 44 âm IPA.
             </p>
           </div>
           {(view === "chart" ? phonemes.length : lessons.length) > 0 && (
@@ -1247,8 +1272,8 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
         {phonemeSession && (
           <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] p-3.5 md:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300 flex items-center justify-center font-bold text-lg shrink-0">
-                ⚡
+              <div className="w-11 h-11 rounded-xl bg-skill-sound-soft text-skill-sound-fg flex items-center justify-center shrink-0">
+                <Zap className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1267,7 +1292,7 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
             </div>
             <button
               onClick={() => setShowPhonemeModal(true)}
-              className="shrink-0 min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm inline-flex items-center justify-center gap-2 transition-colors"
+              className="shrink-0 min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Ear className="w-4 h-4" />
               Luyện phân biệt ngay
@@ -1280,7 +1305,7 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-base font-bold text-slate-900 dark:text-zinc-100 flex items-center gap-1.5">
-                <span>🎯</span>
+                <Target className="w-4 h-4 text-skill-sound-fg shrink-0" aria-hidden="true" />
                 <span>Kỹ năng thực chiến cho người Việt</span>
               </span>
             </div>
@@ -1309,7 +1334,7 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
               onClick={() => openLesson("pron-word-stress", "learn")}
               className="p-3 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/50 hover:bg-amber-100/60 dark:bg-amber-950/20 dark:hover:bg-amber-950/40 text-left transition-all group flex items-start gap-3 active:scale-98 cursor-pointer"
             >
-              <div className="w-9 h-9 rounded-lg bg-amber-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs font-mono">
+              <div className="w-9 h-9 rounded-lg bg-amber-700 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs font-mono">
                 ˈ●
               </div>
               <div className="min-w-0 flex-1">
@@ -1367,7 +1392,7 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
         {view === "chart" && loadFailed && chart.length === 0 ? (
           <div className="rounded-2xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/20 p-4 space-y-3 text-center">
             <p className="text-sm text-red-800 dark:text-red-300">Không tải được bảng âm. Hãy thử lại.</p>
-            <button onClick={loadLessons} className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm justify-center">
+            <button onClick={loadLessons} className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm justify-center">
               Thử lại
             </button>
           </div>
@@ -1395,7 +1420,7 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
                 <>
                   <button
                     onClick={() => openLesson(next.id, "quiz")}
-                    className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5"
+                    className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5"
                   >
                     <Ear className="w-4 h-4" /> Làm lại bài nghe ({next.quiz.length} câu) <Kbd>Enter</Kbd>
                   </button>
@@ -1410,7 +1435,7 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
                 <>
                   <button
                     onClick={() => openLesson(next.id, "learn")}
-                    className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5"
+                    className="min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm justify-center inline-flex items-center gap-1.5"
                   >
                     Bắt đầu luyện <ArrowRight className="w-4 h-4" /> <Kbd>Enter</Kbd>
                   </button>
@@ -1427,7 +1452,7 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
         ) : (
           lessons.length > 0 && (
             <div className="rounded-2xl border border-green-200 dark:border-green-900/60 bg-green-50 dark:bg-green-950/20 p-4 flex items-center gap-3">
-              <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400 shrink-0" />
+              <CheckCircle2 className="w-6 h-6 text-green-700 dark:text-green-400 shrink-0" />
               <p className="text-sm text-green-800 dark:text-green-300">
                 Xong cả {lessons.length} bài! 🎉 Thỉnh thoảng làm lại một bài nghe để giữ tai quen.
               </p>
@@ -1465,13 +1490,13 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
                         status.tone === "done"
                           ? "bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-300"
                           : status.tone === "next"
-                            ? "bg-teal-700 text-white dark:bg-teal-600"
+                            ? "bg-teal-700 text-white dark:bg-teal-700"
                             : status.tone === "tried"
                               ? "bg-teal-50 dark:bg-teal-400/10 text-teal-800 dark:text-teal-300"
                               : "bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400";
                       const statusText =
                         status.tone === "done"
-                          ? "text-green-600 dark:text-green-400"
+                          ? "text-green-700 dark:text-green-400"
                           : status.tone === "next"
                             ? "text-teal-800 dark:text-teal-300"
                             : status.tone === "tried"
@@ -1494,7 +1519,7 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
                             <span className="block text-xs text-slate-500 dark:text-zinc-400 truncate">{l.tagline}</span>
                             <span className={`block text-[11px] font-medium mt-0.5 ${statusText}`}>{status.label}</span>
                           </span>
-                          <ChevronRight className="w-4 h-4 shrink-0 text-slate-400 dark:text-zinc-500 group-hover:text-teal-700" />
+                          <ChevronRight className="w-4 h-4 shrink-0 text-slate-400 dark:text-zinc-400 group-hover:text-teal-700" />
                         </button>
                       );
                     })}

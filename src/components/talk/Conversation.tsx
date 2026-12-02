@@ -610,7 +610,7 @@ function ConversationChat({
                   onClick={() => changeLevel(l)}
                   className={`flex-1 min-w-[4.5rem] min-h-11 rounded-full px-3 text-sm font-semibold ${
                     level === l
-                      ? "bg-teal-700 text-white dark:bg-teal-600"
+                      ? "bg-teal-700 text-white dark:bg-teal-700"
                       : "border border-slate-200 bg-white text-slate-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
                   }`}
                 >
@@ -641,7 +641,7 @@ function ConversationChat({
                 </span>
                 <span
                   className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
-                    o.on ? "bg-teal-700 text-white dark:bg-teal-600" : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-400"
+                    o.on ? "bg-teal-700 text-white dark:bg-teal-700" : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-400"
                   }`}
                 >
                   {o.on ? "Bật" : "Tắt"}
@@ -696,7 +696,7 @@ function ConversationChat({
               )}
               {mine && (
                 <div className="flex justify-end">
-                  <div className="max-w-[80%] min-w-0 break-words rounded-2xl rounded-br-sm bg-teal-700 dark:bg-teal-600 text-white px-4 py-2.5">
+                  <div className="max-w-[80%] min-w-0 break-words rounded-2xl rounded-br-sm bg-teal-700 dark:bg-teal-700 text-white px-4 py-2.5">
                     <span className="block text-base font-medium">
                       <TapText text={mine.en} unlearned={words.unlearned} onWord={(w) => words.open(w, mine.en)} tone="dark" />
                     </span>
@@ -845,7 +845,7 @@ function ConversationChat({
                   <button
                     key={t.id}
                     onClick={() => setChosen((c) => c.filter((x) => x.id !== t.id))}
-                    className="px-3 min-h-11 rounded-xl bg-teal-700 dark:bg-teal-600 text-white text-sm font-semibold"
+                    className="px-3 min-h-11 rounded-xl bg-teal-700 dark:bg-teal-700 text-white text-sm font-semibold"
                   >
                     {t.text}
                   </button>

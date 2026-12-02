@@ -42,7 +42,7 @@ export function GlobalToast({ globalToast, handleOpenReview, setGlobalToast }: G
               e.stopPropagation();
               handleOpenReview(true);
             }}
-            className="w-full min-h-11 py-2 px-3 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-sm flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+            className="w-full min-h-11 py-2 px-3 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold text-sm flex items-center justify-center gap-1.5 shadow-sm transition-colors"
           >
             <Flame className="w-3.5 h-3.5" />
             <span>Mở thẻ ôn tập ngay</span>
@@ -96,7 +96,7 @@ export function AutoReplenishBanner({
               setActiveTab("library");
               setAutoReplenishBanner(null);
             }}
-            className="flex-1 min-h-11 py-2 px-3 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+            className="flex-1 min-h-11 py-2 px-3 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors shadow-sm"
           >
             <BookOpen className="w-3.5 h-3.5" />
             <span>Xem kho từ vựng</span>

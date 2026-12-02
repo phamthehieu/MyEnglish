@@ -137,7 +137,7 @@ export function RankPanel({ onNavigate }: { onNavigate: (tab: DashboardTab) => v
                 className={cn(
                   "min-h-10 px-3.5 py-1 rounded-full text-sm font-semibold border transition-colors",
                   activeScope === g.id
-                    ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-600 dark:border-teal-600"
+                    ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-700 dark:border-teal-700"
                     : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
                 )}
               >

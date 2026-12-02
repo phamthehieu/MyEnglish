@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlarmClock, ArrowRight, Check, Flame, PartyPopper, Timer } from "lucide-react";
 import { Button, Card } from "../ui/kit";
+import { DayDoneIllustration } from "../ui/illustrations";
 import type { StreakStats } from "@/services/streak";
 import { loadWorkloadForecast } from "@/services/progress";
 import { minutesFor } from "@/services/comeback";
@@ -30,7 +31,7 @@ function GoalRing({ percent, reached }: { percent: number; reached: boolean }) {
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
         {reached ? (
-          <Check className="w-6 h-6 text-green-600" strokeWidth={3} />
+          <Check className="w-6 h-6 text-green-700" strokeWidth={3} />
         ) : (
           <span className="text-xs font-bold text-slate-700 dark:text-zinc-200">{p}%</span>
         )}
@@ -114,9 +115,7 @@ export default function DayCloseCard({
       {status.done ? (
         // The learner must know for sure they can stop
         <div className="flex items-center gap-4" data-testid="day-done">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-green-600 text-white">
-            <Check className="h-8 w-8" strokeWidth={3} />
-          </span>
+          <DayDoneIllustration className="h-16 w-16 shrink-0" />
           <div className="min-w-0">
             <p className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{status.title}</p>
             <p className="text-slate-600 dark:text-zinc-300">{status.note}</p>

@@ -17,6 +17,8 @@ import {
   MessagesSquare,
   SpellCheck,
   CircleUserRound,
+  Flame,
+  Snowflake,
   UserRound,
 } from "lucide-react";
 import type { calculateStreakAndGoal } from "@/services/streak";
@@ -27,7 +29,7 @@ import { getDueGrammarLessons } from "@/services/grammarService";
 import { useAuthStore } from "@/stores/authStore";
 import { RankLine } from "./RankWidgets";
 import Avatar from "../Avatar";
-import { NAV_SECTIONS, navSectionOf, type DashboardTab, type LibraryStats, type NavSectionId } from "./shared";
+import { NAV_SECTIONS, SECTION_ACCENT, navSectionOf, type DashboardTab, type LibraryStats, type NavSectionId } from "./shared";
 
 interface SidebarProps {
   activeTab: DashboardTab;
@@ -341,6 +343,7 @@ export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats
         <nav className="space-y-1">
           {sections.map((s) => {
             const Icon = s.icon;
+            const tone = SECTION_ACCENT[s.id];
             return (
               <button
                 key={s.id}
@@ -348,7 +351,7 @@ export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats
                 aria-current={s.active ? "page" : undefined}
                 className={`w-full min-h-12 flex items-center justify-between px-3 rounded-xl text-[15px] font-semibold transition-colors ${
                   s.active
-                    ? "bg-teal-50 text-teal-800 dark:bg-teal-400/10 dark:text-teal-300"
+                    ? tone.activeBg
                     : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800/50"
                 }`}
               >
@@ -378,15 +381,19 @@ export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats
           className="w-full text-left rounded-xl border border-slate-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/60 hover:bg-slate-50 dark:hover:bg-zinc-800/50 px-3 py-2.5 space-y-1.5 shadow-sm transition-colors"
         >
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-mono font-bold text-orange-600 dark:text-orange-400 whitespace-nowrap">
-              🔥 {streakStats.currentStreak} ngày
-              {streakStats.todayCount > 0 && <span className="ml-1 text-emerald-600 dark:text-emerald-400">✓</span>}
+            <span className="inline-flex items-center gap-1 font-mono font-bold text-orange-700 dark:text-orange-400 whitespace-nowrap">
+              <Flame className="h-3.5 w-3.5 text-streak shrink-0" aria-hidden="true" />
+              <span>{streakStats.currentStreak} ngày</span>
+              {streakStats.todayCount > 0 && <Check className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />}
               {streakStats.freezesAvailable > 0 && (
-                <span className="ml-1 text-sky-600 dark:text-sky-400">🧊{streakStats.freezesAvailable}</span>
+                <span className="inline-flex items-center gap-0.5 ml-1 text-sky-700 dark:text-sky-400">
+                  <Snowflake className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  {streakStats.freezesAvailable}
+                </span>
               )}
             </span>
             <span
-              className={`font-mono whitespace-nowrap ${streakStats.goalReached ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-slate-600 dark:text-zinc-300"}`}
+              className={`font-mono whitespace-nowrap ${streakStats.goalReached ? "text-emerald-700 dark:text-emerald-400 font-semibold" : "text-slate-600 dark:text-zinc-300"}`}
             >
               {goalText}
             </span>
@@ -489,6 +496,7 @@ export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats
     >
       {sections.map((s) => {
         const Icon = s.icon;
+        const tone = SECTION_ACCENT[s.id];
         return (
           <button
             key={s.id}
@@ -496,13 +504,13 @@ export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats
             onClick={() => setActiveTab(s.tabs[0].tab)}
             aria-current={s.active ? "page" : undefined}
             className={`flex-1 min-w-0 min-h-16 flex flex-col items-center justify-center gap-1 py-2 text-xs font-semibold active:bg-slate-100 dark:active:bg-zinc-800 ${
-              s.active ? "text-teal-700 dark:text-teal-300" : "text-slate-500 dark:text-zinc-400"
+              s.active ? tone.text : "text-slate-500 dark:text-zinc-400"
             }`}
           >
-            <span className={`relative flex items-center justify-center w-14 h-8 rounded-full transition-colors ${s.active ? "bg-teal-50 dark:bg-teal-400/10" : ""}`}>
+            <span className={`relative flex items-center justify-center w-14 h-8 rounded-full transition-colors ${s.active ? tone.activeBg : ""}`}>
               <Icon className="w-[22px] h-[22px]" strokeWidth={s.active ? 2.25 : 2} />
               {s.count > 0 && (
-                <span className="absolute -top-1 right-1 min-w-5 h-5 px-1 rounded-full bg-amber-500 text-white text-[11px] font-bold leading-5 text-center">
+                <span className="absolute -top-1 right-1 min-w-5 h-5 px-1 rounded-full bg-amber-700 text-white text-[11px] font-bold leading-5 text-center">
                   {s.count > 99 ? "99+" : s.count}
                 </span>
               )}

@@ -1,6 +1,6 @@
 import type { PronunciationItem, PronunciationLesson } from "@/types/pronunciation";
 import { CHECK_AGAINST, CHECK_NEEDS_LOOKALIKE, END_SOUND_LESSONS } from "@/data/pronunciationCheckData";
-import { features, isWeb } from "@/lib/platform";
+import { features, isWeb, platformKind } from "@/lib/platform";
 import { createWebSpeechBridge, webSpeechAvailable } from "./webSpeechAsr";
 import { requestVoiceModel } from "./voiceModel";
 
@@ -568,6 +568,9 @@ export function recognitionErrorText(error: string | undefined): string {
 
 /** Why there is no speaking check here, for the learner */
 export function speechUnavailableText(): string {
+  if (platformKind() === "ios") {
+    return "Bản iPhone chưa chấm được giọng nói. Bạn vẫn nghe mẫu và tự đọc theo được.";
+  }
   return isWeb()
     ? "Trình duyệt này chưa hỗ trợ nghe giọng nói. Mở bằng Chrome, Edge, Safari hoặc dùng app trên điện thoại Android để máy chấm phát âm."
     : "Chấm giọng bằng micro hiện có trên điện thoại Android hoặc bản web (Chrome, Edge, Safari). Trên máy tính bạn vẫn nghe mẫu và tự đọc theo bình thường.";

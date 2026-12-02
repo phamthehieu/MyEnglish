@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { SECTION_ACCENT, type NavSectionId } from "@/components/dashboard/shared";
 
 /**
  * The building blocks of the v2 look (docs/design/stitch/executive_focus/DESIGN.md): teal for the one main action,
@@ -9,9 +10,10 @@ import { cn } from "@/lib/utils";
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const BUTTON: Record<ButtonVariant, string> = {
-  primary: "bg-teal-700 text-white shadow-sm hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500",
+  primary:
+    "bg-teal-700 text-white shadow-[0_4px_0_0_#094c46] hover:brightness-[1.04] active:translate-y-[2px] active:shadow-[0_2px_0_0_#094c46] dark:bg-teal-700 dark:shadow-[0_4px_0_0_#073d38] dark:active:shadow-[0_2px_0_0_#073d38] transition-[transform,filter,background-color] duration-100 motion-reduce:active:translate-y-0 motion-reduce:transition-none",
   secondary:
-    "border border-teal-700/30 bg-white text-teal-800 hover:bg-teal-50 dark:border-teal-400/40 dark:bg-transparent dark:text-teal-300 dark:hover:bg-teal-400/10",
+    "border border-teal-700/30 bg-white text-teal-800 hover:bg-teal-50 active:translate-y-[1px] dark:border-teal-400/40 dark:bg-transparent dark:text-teal-300 dark:hover:bg-teal-400/10 motion-reduce:active:translate-y-0",
   ghost: "text-teal-700 hover:bg-teal-50 dark:text-teal-300 dark:hover:bg-teal-400/10",
   danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50 dark:border-red-500/40 dark:bg-transparent dark:text-red-300 dark:hover:bg-red-500/10",
 };
@@ -28,7 +30,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-2xl font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-zinc-950 disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-2xl font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-zinc-950 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-y-0",
         size === "lg" ? "min-h-14 px-6 text-[17px]" : size === "md" ? "min-h-12 px-5 text-base" : "min-h-10 px-3.5 text-sm",
         block && "w-full",
         BUTTON[variant],
@@ -70,13 +72,16 @@ export function SubTabs<T extends string>({
   onChange,
   label,
   variant = "pills",
+  accent = "today",
 }: {
   items: Array<{ id: T; label: string; badge?: ReactNode }>;
   value: T;
   onChange: (id: T) => void;
   label: string;
   variant?: "pills" | "underline";
+  accent?: NavSectionId;
 }) {
+  const tone = SECTION_ACCENT[accent];
   if (variant === "underline") {
     return (
       <div role="tablist" aria-label={label} className="-mx-4 flex gap-1 overflow-x-auto px-4 scrollbar-none md:mx-0 md:px-0">
@@ -92,13 +97,13 @@ export function SubTabs<T extends string>({
               className={cn(
                 "relative inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600/40",
                 on
-                  ? "text-teal-700 dark:text-teal-300"
+                  ? tone.text
                   : "text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100"
               )}
             >
               {item.label}
               {item.badge}
-              {on && <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-teal-700 dark:bg-teal-400" />}
+              {on && <span aria-hidden="true" className={cn("absolute inset-x-2 bottom-0 h-0.5 rounded-full", tone.underline)} />}
             </button>
           );
         })}
@@ -119,7 +124,7 @@ export function SubTabs<T extends string>({
             className={cn(
               "inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40",
               on
-                ? "bg-teal-700 text-white dark:bg-teal-600"
+                ? tone.solid
                 : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             )}
           >
@@ -136,7 +141,7 @@ export function ProgressBar({ value, tone = "teal", className }: { value: number
   const fill = { teal: "bg-teal-700 dark:bg-teal-500", green: "bg-green-600", amber: "bg-amber-500" }[tone];
   return (
     <div className={cn("h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800", className)}>
-      <div className={cn("h-full rounded-full transition-[width] duration-500 ease-out", fill)} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+      <div className={cn("h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", fill)} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
     </div>
   );
 }
@@ -176,7 +181,7 @@ export function ProgressRing({
           strokeDasharray={length}
           strokeDashoffset={length * (1 - shown / 100)}
           className={cn(
-            "transition-[stroke-dashoffset] duration-700 ease-out",
+            "transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none",
             done ? "stroke-emerald-400 dark:stroke-emerald-400" : "stroke-teal-700 dark:stroke-teal-500",
             fillClassName
           )}

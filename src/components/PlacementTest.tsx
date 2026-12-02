@@ -159,7 +159,7 @@ export default function PlacementTest({ onDone, onClose }: { onDone: (level: Lev
                     className={cls}
                   >
                     <span>{opt}</span>
-                    {showCorrect && <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400 shrink-0" />}
+                    {showCorrect && <CheckCircle2 className="w-5 h-5 text-green-700 dark:text-green-400 shrink-0" />}
                     {showWrong && <XCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />}
                   </button>
                 );

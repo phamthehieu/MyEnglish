@@ -32,7 +32,10 @@ import { loadWorkloadForecast, type WorkloadForecast } from "@/services/progress
 import { calculateStreakAndGoal } from "@/services/streak";
 import Heatmap from "./Heatmap";
 import { PAGE_CONTAINER } from "./dashboard/shared";
-import { SubTabs } from "./ui/kit";
+import { Card, SubTabs } from "./ui/kit";
+import { EmptyBooksIllustration } from "./ui/illustrations";
+import InfoTip from "./ui/InfoTip";
+import { summarizeSpeakingProgress } from "@/services/speakingProgress";
 import ProficiencyAssessmentCard from "./ProficiencyAssessmentCard";
 import WeeklyProgressCard from "./WeeklyProgressCard";
 import WeeklyRankBadge from "./dashboard/WeeklyRankBadge";
@@ -187,6 +190,15 @@ export default function AnalyticsView({
   const card = "rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)]";
   const statCard = `${card} min-w-0 p-3 md:p-4 space-y-2`;
   const nextWeekReviews = forecast ? forecast.days.slice(1, 8).reduce((sum, d) => sum + d.reviews, 0) : null;
+  const speakingSummary = summarizeSpeakingProgress();
+  const hasAnyAnalytics =
+    stats.learningCount > 0 ||
+    stats.masteredCount > 0 ||
+    (reviewAnalytics?.totalReviews ?? 0) > 0 ||
+    streakStats.longestStreak > 0 ||
+    speakingSummary.situationsFluent > 0 ||
+    speakingSummary.patternsMastered > 0 ||
+    speakingSummary.soundsPassed > 0;
 
   return (
     <div className={`${PAGE_CONTAINER} space-y-4 animate-in fade-in duration-200`}>
@@ -229,15 +241,30 @@ export default function AnalyticsView({
         />
       </div>
 
-      {tab === "overview" && (
+      {tab === "overview" && !hasAnyAnalytics && (
+        <Card className="py-8 px-5 text-center space-y-3">
+          <EmptyBooksIllustration className="mx-auto h-24 w-24" />
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+            Bắt đầu buổi học đầu tiên để xem tiến độ
+          </h3>
+          <p className="mx-auto max-w-md text-sm text-slate-600 dark:text-zinc-400">
+            Sau vài thẻ từ vựng hoặc một chặng luyện nói, biểu đồ ghi nhớ, chuỗi ngày học và lịch sử luyện tập sẽ hiện tại đây.
+          </p>
+        </Card>
+      )}
+
+      {tab === "overview" && hasAnyAnalytics && (
         <>
       {/* Top 4 Key Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         {/* Retention Health */}
         <div className={statCard}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
-              Khả năng ghi nhớ
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span>Khả năng ghi nhớ</span>
+              <InfoTip title="Khả năng ghi nhớ" compact>
+                <p>Tỷ lệ nhớ trung bình hiện tại của các từ bạn đang học.</p>
+              </InfoTip>
             </span>
             <Brain className="w-4 h-4 shrink-0 text-teal-700 dark:text-teal-300" />
           </div>
@@ -258,8 +285,11 @@ export default function AnalyticsView({
         {/* Mastered Words */}
         <div className={statCard}>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-600 dark:text-zinc-400">
-              Nhớ lâu (từ 21 ngày)
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-zinc-400">
+              <span>Nhớ lâu</span>
+              <InfoTip title="Nhớ lâu" compact>
+                <p>Những từ đã được ôn đúng nhiều lần, nhớ bền vững từ 3 tuần trở lên.</p>
+              </InfoTip>
             </span>
             <CheckCircle2 className="w-4 h-4 shrink-0 text-teal-700 dark:text-teal-300" />
           </div>
@@ -372,7 +402,17 @@ export default function AnalyticsView({
         </>
       )}
 
-      {tab === "vocab" && (
+      {tab === "vocab" && stats.totalWords === 0 && (
+        <Card className="py-8 px-5 text-center space-y-3">
+          <EmptyBooksIllustration className="mx-auto h-24 w-24" />
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">Chưa có từ nào để thống kê</h3>
+          <p className="mx-auto max-w-md text-sm text-slate-600 dark:text-zinc-400">
+            Hãy chọn cấp độ từ vựng trong mục Bộ từ để bắt đầu học các từ đầu tiên.
+          </p>
+        </Card>
+      )}
+
+      {tab === "vocab" && stats.totalWords > 0 && (
         <>
       <ProficiencyAssessmentCard words={words} onRefreshWords={onRefreshWords} onOpenGrammarLesson={onOpenGrammarLesson} />
 
@@ -484,7 +524,7 @@ export default function AnalyticsView({
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-600 dark:text-zinc-400 flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-teal-700 dark:bg-teal-500 inline-block" />
-                  Nhớ lâu (từ 21 ngày)
+                  Nhớ lâu
                 </span>
                 <span className="tabular-nums font-semibold text-teal-700 dark:text-teal-300">
                   {stats.masteredCount} ({stats.totalWords ? Math.round((stats.masteredCount / stats.totalWords) * 100) : 0}%)
@@ -598,7 +638,7 @@ export default function AnalyticsView({
                       {badge.title}
                     </h4>
                     {badge.isUnlocked && (
-                      <span className="text-sm text-green-600 dark:text-green-400 font-bold">✓</span>
+                      <span className="text-sm text-green-700 dark:text-green-400 font-bold">✓</span>
                     )}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-zinc-400 line-clamp-2 mt-0.5 leading-snug">

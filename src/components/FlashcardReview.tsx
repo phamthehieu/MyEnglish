@@ -652,7 +652,7 @@ export default function FlashcardReview({
               <button
                 autoFocus
                 onClick={() => setConfirmingExit(false)}
-                className="px-4 h-12 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 text-white text-sm font-semibold transition-colors"
+                className="px-4 h-12 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 text-white text-sm font-semibold transition-colors"
               >
                 Học tiếp
               </button>

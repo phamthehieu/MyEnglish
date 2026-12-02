@@ -50,7 +50,7 @@ export default function CanSpeakCard() {
         </div>
         {!micAvailable && (
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-zinc-400">
-            <Mic className="h-3 w-3" /> Desktop · tính theo bài hoàn thành
+            <Mic className="h-3 w-3" /> Tính theo bài hoàn thành
           </span>
         )}
       </div>

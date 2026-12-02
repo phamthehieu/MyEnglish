@@ -195,7 +195,7 @@ export default function SayAloudPrompt({ word, wordId, onPassed }: { word: strin
           <button
             type="button"
             onClick={() => pass(true, "self")}
-            className="min-h-10 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
+            className="min-h-10 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
           >
             Đã tự đọc chuẩn ✓
           </button>
@@ -246,7 +246,7 @@ export default function SayAloudPrompt({ word, wordId, onPassed }: { word: strin
             type="button"
             onClick={() => void begin()}
             disabled={phase !== "idle"}
-            className="min-h-11 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2 shadow-sm transition-all active:scale-95"
+            className="min-h-11 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2 shadow-sm transition-all active:scale-95"
           >
             {phase === "idle" ? (
               <>

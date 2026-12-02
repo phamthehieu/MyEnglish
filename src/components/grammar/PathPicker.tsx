@@ -253,7 +253,7 @@ function LessonCard({ row, mode, onPath, picked, isNext, onOpen, onToggle }: Les
       )}
 
       {isNext && (
-        <span className="pointer-events-none absolute -top-2 left-3 z-10 inline-flex items-center gap-1 rounded-full bg-teal-700 px-2 py-0.5 text-xs font-semibold !text-white dark:bg-teal-600">
+        <span className="pointer-events-none absolute -top-2 left-3 z-10 inline-flex items-center gap-1 rounded-full bg-teal-700 px-2 py-0.5 text-xs font-semibold !text-white dark:bg-teal-700">
           <ArrowRight className="h-2.5 w-2.5" strokeWidth={3} />
           Tiếp theo
         </span>
@@ -531,7 +531,7 @@ function WeeklySyllabusView({
                         <button
                           type="button"
                           onClick={() => onOpenLesson(row.lesson.id, "handbook")}
-                          className="group flex w-full items-center justify-between gap-2 rounded-xl bg-teal-50/70 px-3 py-2 text-left transition-colors hover:bg-teal-100/80 dark:bg-teal-500/10 dark:hover:bg-teal-500/20"
+                          className="group flex w-full items-center justify-between gap-2 rounded-xl bg-teal-50/70 px-3 py-2 text-left transition-colors hover:bg-teal-100/80 dark:bg-teal-500/10 dark:hover:bg-teal-800/20"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="shrink-0 rounded-md bg-teal-700/15 px-2 py-0.5 text-[10px] font-bold text-teal-800 dark:bg-teal-400/20 dark:text-teal-300">
@@ -550,7 +550,7 @@ function WeeklySyllabusView({
                         <button
                           type="button"
                           onClick={() => onOpenLesson(row.lesson.id, "practice")}
-                          className="group flex w-full items-center justify-between gap-2 rounded-xl bg-teal-50/70 px-3 py-2 text-left transition-colors hover:bg-teal-100/80 dark:bg-teal-500/10 dark:hover:bg-teal-500/20"
+                          className="group flex w-full items-center justify-between gap-2 rounded-xl bg-teal-50/70 px-3 py-2 text-left transition-colors hover:bg-teal-100/80 dark:bg-teal-500/10 dark:hover:bg-teal-800/20"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="shrink-0 rounded-md bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-400/20 dark:text-indigo-300">
@@ -569,7 +569,7 @@ function WeeklySyllabusView({
                         <button
                           type="button"
                           onClick={() => onOpenLesson(row.lesson.id, "diagnostic")}
-                          className="group flex w-full items-center justify-between gap-2 rounded-xl bg-teal-50/70 px-3 py-2 text-left transition-colors hover:bg-teal-100/80 dark:bg-teal-500/10 dark:hover:bg-teal-500/20"
+                          className="group flex w-full items-center justify-between gap-2 rounded-xl bg-teal-50/70 px-3 py-2 text-left transition-colors hover:bg-teal-100/80 dark:bg-teal-500/10 dark:hover:bg-teal-800/20"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="shrink-0 rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-400/20 dark:text-amber-300">
@@ -682,7 +682,7 @@ function WeeklySyllabusView({
                     className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-xs transition-colors hover:text-teal-700 dark:hover:text-teal-300"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-12 shrink-0 font-mono text-[11px] font-semibold text-slate-400 dark:text-zinc-500">
+                      <span className="w-12 shrink-0 font-mono text-[11px] font-semibold text-slate-400 dark:text-zinc-400">
                         Ngày {dayNum}
                       </span>
                       <span
@@ -702,7 +702,7 @@ function WeeklySyllabusView({
                           {Math.round(row.mastery)}% ✓
                         </span>
                       ) : (
-                        <span className="font-mono text-[11px] text-slate-400 dark:text-zinc-500">20 phút</span>
+                        <span className="font-mono text-[11px] text-slate-400 dark:text-zinc-400">20 phút</span>
                       )}
                     </div>
                   </button>
@@ -716,14 +716,14 @@ function WeeklySyllabusView({
                 className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-xs transition-colors hover:text-teal-700 dark:hover:text-teal-300"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-12 shrink-0 font-mono text-[11px] font-semibold text-slate-400 dark:text-zinc-500">
+                  <span className="w-12 shrink-0 font-mono text-[11px] font-semibold text-slate-400 dark:text-zinc-400">
                     Ngày {week.days.length + 1}
                   </span>
                   <span className="truncate font-semibold text-teal-800 dark:text-teal-300">
                     Ôn tập & Kiểm tra tổng hợp Tuần {week.weekNumber}
                   </span>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] text-slate-400 dark:text-zinc-500">15 phút</span>
+                <span className="shrink-0 font-mono text-[11px] text-slate-400 dark:text-zinc-400">15 phút</span>
               </button>
             </div>
           </div>
@@ -1041,7 +1041,7 @@ export default function PathPicker({
             type="button"
             disabled={pickedInBookOrder.length === 0}
             onClick={() => onPractice(pickedInBookOrder)}
-            className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-4 text-base font-semibold !text-white shadow-sm transition-colors hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-500"
+            className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-4 text-base font-semibold !text-white shadow-sm transition-colors hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-700 dark:hover:bg-teal-800"
           >
             <Layers className="h-4 w-4 shrink-0" />
             <span className="truncate">Luyện {pickedInBookOrder.length} bài đã chọn</span>

@@ -48,7 +48,7 @@ export function IpaToggle() {
       aria-label="Hiện cách đọc IPA"
       title="IPA = ký hiệu cách đọc"
       className={`shrink-0 px-3 min-h-[40px] rounded-full text-xs font-bold border ${
-        on ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-600 dark:border-teal-600" : "border-slate-200 bg-white dark:border-zinc-700 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300"
+        on ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-700 dark:border-teal-700" : "border-slate-200 bg-white dark:border-zinc-700 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300"
       }`}
     >
       IPA

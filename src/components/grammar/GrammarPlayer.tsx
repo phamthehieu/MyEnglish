@@ -68,7 +68,7 @@ const LINK_BTN =
   "min-h-11 px-3.5 rounded-full border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold text-slate-600 dark:text-zinc-400 hover:bg-slate-50 hover:text-slate-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors flex items-center gap-1.5 disabled:opacity-50";
 /** The one big teal action at the bottom of the screen (as in the review session) */
 const PRIMARY_BTN =
-  "w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-[17px] font-semibold shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2";
+  "w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-[17px] font-semibold shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2";
 const SECONDARY_BTN =
   "min-h-12 px-5 rounded-2xl border border-teal-700/30 dark:border-teal-400/40 bg-white dark:bg-transparent text-teal-800 dark:text-teal-300 text-base font-semibold hover:bg-teal-50 dark:hover:bg-teal-400/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2";
 const CARD =
@@ -394,7 +394,7 @@ function SentenceOralPractice({ sentence, onContinue }: { sentence: string; onCo
                   ? "bg-slate-500 text-white opacity-80"
                   : phase === "success"
                     ? "bg-green-600 text-white hover:bg-green-700"
-                    : "bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white"
+                    : "bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white"
             }`}
           >
             {phase === "listening" ? (
@@ -433,7 +433,7 @@ function SentenceOralPractice({ sentence, onContinue }: { sentence: string; onCo
             type="button"
             data-own-enter
             onClick={onContinue}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-bold transition active:scale-95 shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-xs font-bold transition active:scale-95 shadow-2xs"
           >
             <span>Câu tiếp theo</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -873,7 +873,7 @@ function Question({ entry, task, hinted, busy, onHint, onNext, onHide, onFinishE
             if (answered) {
               if (isCorrect) style = "border-green-600 bg-green-50 dark:bg-green-500/10 text-green-900 dark:text-green-100";
               else if (isPicked) style = "border-red-500 bg-red-50 dark:bg-red-500/10 text-red-900 dark:text-red-100";
-              else style = "border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-400 dark:text-zinc-500";
+              else style = "border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-400 dark:text-zinc-400";
             }
             return (
               <button
@@ -1414,7 +1414,7 @@ function Summary({
   const missed = scored.filter((r) => !r.correct);
   const scoreColor =
     percent === null
-      ? "text-slate-400 dark:text-zinc-500"
+      ? "text-slate-400 dark:text-zinc-400"
       : percent >= 80
         ? "text-green-700 dark:text-green-400"
         : percent >= 50

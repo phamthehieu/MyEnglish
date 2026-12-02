@@ -28,7 +28,7 @@ function PracticeBar({ index, total, speed, loop, onPlay, onSpeed, onLoop }: Pra
       <div className="flex items-center gap-3">
         <button
           onClick={onPlay}
-          className="h-12 w-12 shrink-0 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-sm inline-flex items-center justify-center"
+          className="h-12 w-12 shrink-0 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white shadow-sm inline-flex items-center justify-center"
           aria-label="Nghe câu này"
         >
           <Play className="w-5 h-5 fill-current" />
@@ -64,7 +64,7 @@ function PracticeBar({ index, total, speed, loop, onPlay, onSpeed, onLoop }: Pra
 
 const CARD = "mb-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 md:p-5 space-y-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)]";
 const CHECK_BUTTON =
-  "min-h-14 min-w-0 flex-1 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-[17px] font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-50";
+  "min-h-14 min-w-0 flex-1 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-[17px] font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-50";
 
 /** "Kiểm tra", the eye that shows the answer, and "Tiếp" */
 function Actions({
@@ -151,7 +151,7 @@ export function DictationCard({
           autoCapitalize="off"
           spellCheck={false}
           data-gramm="false"
-          className="block w-full resize-none bg-transparent pr-20 text-lg leading-snug text-slate-900 dark:text-zinc-100 outline-none placeholder:text-slate-500 dark:placeholder:text-zinc-500"
+          className="block w-full resize-none bg-transparent pr-20 text-lg leading-snug text-slate-900 dark:text-zinc-100 outline-none placeholder:text-slate-500 dark:placeholder:text-zinc-400"
         />
         <span className="absolute right-4 top-3.5 inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-slate-500 dark:text-zinc-400">
           <Equal className="w-4 h-4" />
@@ -168,7 +168,7 @@ export function DictationCard({
         </p>
       )}
       {!revealed && result?.correct && (
-        <p role="status" className="text-base font-semibold text-green-600 dark:text-green-400">
+        <p role="status" className="text-base font-semibold text-green-700 dark:text-green-400">
           ✓ Chính xác! <span className="block mt-1 text-lg font-normal text-slate-900 dark:text-zinc-100" style={SENTENCE_FONT}>{sentence.text}</span>
         </p>
       )}
@@ -310,7 +310,7 @@ export function ClozeCard({
                   style={{ width: `${Math.max(4, solutions[b].length + 2)}ch` }}
                   className={`mx-0.5 rounded-xl border-2 bg-transparent px-1.5 py-0.5 text-center outline-none ${
                     state === "right"
-                      ? "border-green-500 text-green-600 dark:text-green-400"
+                      ? "border-green-500 text-green-700 dark:text-green-400"
                       : state === "wrong"
                         ? "border-red-500 text-red-600 dark:text-red-400"
                         : "border-slate-300 dark:border-zinc-600 focus:border-teal-600 dark:focus:border-teal-400"

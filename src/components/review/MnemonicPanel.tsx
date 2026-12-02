@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Lightbulb, Loader2, Sparkles } from "lucide-react";
+import { Lightbulb, Loader2, Sparkles, TriangleAlert } from "lucide-react";
 import type { WordDetail } from "@/types/database";
 import { generateSmartMnemonic, getStoredMnemonic, saveMnemonic } from "@/services/aiMnemonic";
 import { generateMemoryAidWithAI, type MemoryAid } from "@/services/ai";
@@ -90,7 +90,7 @@ export default function MnemonicPanel({
         )}
       </div>
       <p className="text-sm leading-relaxed font-sans font-medium text-amber-950 dark:text-amber-100">
-        {loadingMnemonic ? "Đang tạo liên tưởng ghi nhớ..." : (mnemonic || "💡 Nhấn để tạo mẹo ghi nhớ cho từ này.")}
+        {loadingMnemonic ? "Đang tạo liên tưởng ghi nhớ..." : ((mnemonic || "Nhấn để tạo mẹo ghi nhớ cho từ này.").replace(/^💡\s*/, ""))}
       </p>
       {aid && (
         <div className="space-y-1 pt-1 font-sans">
@@ -101,8 +101,11 @@ export default function MnemonicPanel({
             </p>
           ))}
           {aid.confusable && (
-            <p className="text-sm">
-              ⚠️ Hay nhầm với <b>{aid.confusable.word}</b>: {aid.confusable.differenceVn}
+            <p className="text-sm flex items-start gap-1.5">
+              <TriangleAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+              <span>
+                Hay nhầm với <b>{aid.confusable.word}</b>: {aid.confusable.differenceVn}
+              </span>
             </p>
           )}
           <p className="text-xs text-amber-700/80 dark:text-amber-300/70">Các câu mới đã được thêm làm ví dụ cho những lần ôn sau.</p>

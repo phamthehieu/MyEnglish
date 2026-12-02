@@ -22,7 +22,7 @@ const BTN =
 /** The kit's secondary button look (teal outline) */
 const SECONDARY =
   "border border-teal-700/30 dark:border-teal-400/40 bg-white dark:bg-transparent text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-400/10";
-const PRIMARY = "bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-sm";
+const PRIMARY = "bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white shadow-sm";
 
 /**
  * Review-schedule settings that need care: personal parameters (optimizer) and the longest interval.
@@ -183,7 +183,7 @@ export default function AdvancedLearningSettings() {
               }}
               className={`min-h-11 py-2 rounded-full text-sm font-semibold border transition-colors ${
                 maxInterval === val
-                  ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-600 dark:border-teal-600"
+                  ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-700 dark:border-teal-700"
                   : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
               }`}
             >

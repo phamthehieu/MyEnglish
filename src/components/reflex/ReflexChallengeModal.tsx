@@ -564,7 +564,7 @@ export default function ReflexChallengeModal({
             <button
               onClick={handleStartGame}
               disabled={!canStart}
-              className="flex-2 min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-2 min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Zap className="w-5 h-5 fill-current" />
               BẮT ĐẦU NGAY
@@ -749,7 +749,7 @@ export default function ReflexChallengeModal({
                     btnStyle = "bg-red-50 border-red-600 text-red-700 dark:bg-red-500/10 dark:text-red-300 animate-shake";
                   } else if (isDisabled) {
                     btnStyle =
-                      "bg-slate-50 border-slate-200 text-slate-400 dark:bg-zinc-900/50 dark:border-zinc-800 dark:text-zinc-500 line-through opacity-60 cursor-not-allowed";
+                      "bg-slate-50 border-slate-200 text-slate-400 dark:bg-zinc-900/50 dark:border-zinc-800 dark:text-zinc-400 line-through opacity-60 cursor-not-allowed";
                   }
 
                   const correctText = currentQ.options![currentQ.correctIndex ?? 0];
@@ -789,7 +789,7 @@ export default function ReflexChallengeModal({
                   className={cn(
                     "min-h-14 p-4 rounded-2xl border font-bold text-lg flex items-center justify-center gap-2.5 transition-colors active:scale-[0.98]",
                     wrongTrueFalse === "SAI"
-                      ? "bg-slate-50 border-slate-200 text-slate-400 dark:bg-zinc-900/50 dark:border-zinc-800 dark:text-zinc-500 line-through opacity-60 cursor-not-allowed"
+                      ? "bg-slate-50 border-slate-200 text-slate-400 dark:bg-zinc-900/50 dark:border-zinc-800 dark:text-zinc-400 line-through opacity-60 cursor-not-allowed"
                       : feedback === "wrong" && selectedOptionIdx === 1
                         ? "bg-red-50 border-red-600 text-red-700 dark:bg-red-500/10 dark:text-red-300 animate-shake"
                         : "bg-white border-red-200 text-red-700 hover:bg-red-50 dark:bg-zinc-900 dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
@@ -813,7 +813,7 @@ export default function ReflexChallengeModal({
                   className={cn(
                     "min-h-14 p-4 rounded-2xl border font-bold text-lg flex items-center justify-center gap-2.5 transition-colors active:scale-[0.98]",
                     wrongTrueFalse === "ĐÚNG"
-                      ? "bg-slate-50 border-slate-200 text-slate-400 dark:bg-zinc-900/50 dark:border-zinc-800 dark:text-zinc-500 line-through opacity-60 cursor-not-allowed"
+                      ? "bg-slate-50 border-slate-200 text-slate-400 dark:bg-zinc-900/50 dark:border-zinc-800 dark:text-zinc-400 line-through opacity-60 cursor-not-allowed"
                       : feedback === "wrong" && selectedOptionIdx === 2
                         ? "bg-red-50 border-red-600 text-red-700 dark:bg-red-500/10 dark:text-red-300 animate-shake"
                         : "bg-white border-green-200 text-green-700 hover:bg-green-50 dark:bg-zinc-900 dark:border-green-500/40 dark:text-green-300 dark:hover:bg-green-500/10"
@@ -843,7 +843,7 @@ export default function ReflexChallengeModal({
                   <button
                     autoFocus
                     onClick={() => setConfirmExit(false)}
-                    className="min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-base transition-colors"
+                    className="min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold text-base transition-colors"
                   >
                     Chơi tiếp
                   </button>
@@ -866,7 +866,7 @@ export default function ReflexChallengeModal({
       {/* ── PHASE 3: TIER TRANSITION (PAUSES AND WAITS FOR USER CLICK - NO AUTO TRANSITION) ── */}
       {phase === "tier_transition" && (
         <div className="max-w-md w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-7 shadow-xl text-center space-y-6 animate-in zoom-in-95">
-          <div className="w-20 h-20 rounded-full bg-green-50 dark:bg-green-500/10 flex items-center justify-center mx-auto text-green-600 dark:text-green-400">
+          <div className="w-20 h-20 rounded-full bg-green-50 dark:bg-green-500/10 flex items-center justify-center mx-auto text-green-700 dark:text-green-400">
             <Trophy className="w-10 h-10" />
           </div>
 
@@ -894,7 +894,7 @@ export default function ReflexChallengeModal({
 
           <button
             onClick={handleStartNextTier}
-            className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-base flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-[0.98]"
+            className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold text-base flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-[0.98]"
           >
             <span>VÀO CHẶNG {tiersCleared + 1}</span>
             <ArrowRight className="w-5 h-5" />
@@ -935,7 +935,7 @@ export default function ReflexChallengeModal({
             </button>
             <button
               onClick={handleAcceptSecondChance}
-              className="flex-1 min-h-12 px-3 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-sm flex items-center justify-center gap-1 shadow-sm transition-colors active:scale-[0.98]"
+              className="flex-1 min-h-12 px-3 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold text-sm flex items-center justify-center gap-1 shadow-sm transition-colors active:scale-[0.98]"
             >
               <Zap className="w-4 h-4 fill-current" />
               Nhận +15s làm tiếp
@@ -1121,7 +1121,7 @@ export default function ReflexChallengeModal({
             </button>
             <button
               onClick={onClose}
-              className="flex-1 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-base flex items-center justify-center gap-1.5 shadow-sm transition-colors active:scale-[0.98]"
+              className="flex-1 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold text-base flex items-center justify-center gap-1.5 shadow-sm transition-colors active:scale-[0.98]"
             >
               <CheckCircle2 className="w-4 h-4" />
               Kết thúc

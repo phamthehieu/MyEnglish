@@ -658,13 +658,19 @@ function TodayPanel({
               <div className="h-full bg-green-600 transition-all duration-300" style={{ width: pct(mastered) }} />
               <div className="h-full bg-teal-700 transition-all duration-300 dark:bg-teal-500" style={{ width: pct(learning) }} />
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500 dark:text-zinc-400">
-              <span>
-                <b className="font-semibold tabular-nums text-slate-900 dark:text-zinc-100">{mastered + learning}/{total}</b> bài đã học
-              </span>
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-green-600" />{mastered} đã thuộc</span>
-              <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-teal-700 dark:bg-teal-500" />{learning} đang học</span>
-            </div>
+            {mastered + learning > 0 ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500 dark:text-zinc-400">
+                <span>
+                  <b className="font-semibold tabular-nums text-slate-900 dark:text-zinc-100">{mastered + learning}/{total}</b> bài đã học
+                </span>
+                <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-green-600" />{mastered} đã thuộc</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-teal-700 dark:bg-teal-500" />{learning} đang học</span>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500 dark:text-zinc-400">
+                Gồm {total} bài ngữ pháp theo lộ trình từ cơ bản đến nâng cao.
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -681,7 +687,7 @@ function TodayPanel({
                   step.done
                     ? "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400"
                     : isPrimary
-                      ? "bg-teal-700 text-white dark:bg-teal-600"
+                      ? "bg-teal-700 text-white dark:bg-teal-700"
                       : "bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400"
                 }`}
               >

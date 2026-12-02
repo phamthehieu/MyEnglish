@@ -24,7 +24,7 @@ import { answeredSentence } from "@/services/learningLinks";
 
 const ROUND_SIZE = 10;
 
-const BTN_PRIMARY = "w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50";
+const BTN_PRIMARY = "w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50";
 
 /** The dots that stand for a word the learner has not found yet */
 const dots = (word: string) => "•".repeat(Math.min(10, Math.max(2, word.replace(/[^A-Za-z']/g, "").length)));
@@ -201,7 +201,7 @@ function Question({ item, forceNoHints = false, onDone }: { item: TranslateItem;
                 <Lightbulb className="w-4 h-4" /> Gợi ý
               </button>
             )}
-            <button onClick={check} disabled={!typed.trim()} className="flex-1 min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50">
+            <button onClick={check} disabled={!typed.trim()} className="flex-1 min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50">
               <Send className="w-5 h-5" /> Kiểm tra
             </button>
           </div>
@@ -380,7 +380,7 @@ export default function TranslateRound({
             <button onClick={again} className="min-h-14 px-5 rounded-2xl border border-teal-700/30 bg-white text-teal-800 hover:bg-teal-50 font-semibold inline-flex items-center justify-center gap-2 dark:border-teal-400/40 dark:bg-transparent dark:text-teal-300">
               <RotateCcw className="w-5 h-5" /> Chơi lại
             </button>
-            <button onClick={() => (onDone ? onDone() : onExit())} className="min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50">
+            <button onClick={() => (onDone ? onDone() : onExit())} className="min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50">
               {onDone ? "Tiếp tục" : "Xong"}
             </button>
           </div>

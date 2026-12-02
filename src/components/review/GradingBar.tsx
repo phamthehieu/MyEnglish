@@ -87,8 +87,8 @@ export default function GradingBar({
       key: 3,
       keyLabel: "Good (3)",
       highlight: !!isCorrect,
-      activeCls: "border-teal-800 bg-teal-700 text-white ring-2 ring-teal-700/25 dark:bg-teal-600",
-      idleCls: "border-teal-700 bg-teal-700 text-white hover:bg-teal-800 dark:border-teal-600 dark:bg-teal-600 dark:hover:bg-teal-500",
+      activeCls: "border-teal-800 bg-teal-700 text-white ring-2 ring-teal-700/25 dark:bg-teal-700",
+      idleCls: "border-teal-700 bg-teal-700 text-white hover:bg-teal-800 dark:border-teal-700 dark:bg-teal-700 dark:hover:bg-teal-800",
       badgeCls: "text-teal-50",
     },
     {
@@ -110,7 +110,7 @@ export default function GradingBar({
           onClick={onIntroDone}
           disabled={isAdvancing}
           autoFocus
-          className="w-full h-14 px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold leading-tight flex items-center justify-center gap-2 transition-all shadow-sm active:scale-98"
+          className="w-full h-14 px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold leading-tight flex items-center justify-center gap-2 transition-all shadow-sm active:scale-98"
         >
           <span>Học tiếp (gặp lại sau vài thẻ)</span>
           <kbd className="px-2 py-0.5 rounded bg-white/20 text-[11px] font-mono">Enter ↵</kbd>
@@ -147,7 +147,7 @@ export default function GradingBar({
           type="button"
           onClick={tilesAction.check}
           disabled={!tilesAction.canCheck || isAdvancing}
-          className="w-full h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:cursor-not-allowed text-white text-base font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
+          className="w-full h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:cursor-not-allowed text-white text-base font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
         >
           <span>Kiểm tra</span>
           <kbd className="px-2 py-0.5 rounded bg-white/20 text-[11px] font-mono">Enter ↵</kbd>
@@ -209,7 +209,7 @@ export default function GradingBar({
       ) : effectiveExerciseType === "flip" ? (
         <button
           onClick={() => setIsFlipped(true)}
-          className="w-full h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
+          className="w-full h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
         >
           <span>Lật thẻ xem đáp án</span>
           <kbd className="px-2 py-0.5 rounded bg-white/20 text-[11px] font-mono">
@@ -220,7 +220,7 @@ export default function GradingBar({
         <button
           onClick={handleCheckAnswer}
           disabled={!userInput.trim() || isAdvancing}
-          className="w-full h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-40 text-white text-base font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
+          className="w-full h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-40 text-white text-base font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
         >
           <span>Kiểm tra đáp án</span>
           <kbd className="px-2 py-0.5 rounded bg-white/20 text-[11px] font-mono">
@@ -231,7 +231,7 @@ export default function GradingBar({
         <button
           onClick={handleCheckAnswer}
           disabled={!userInput.trim() || isAdvancing}
-          className="w-full h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-40 text-white text-base font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
+          className="w-full h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-40 text-white text-base font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
         >
           <span>Kiểm tra chính tả</span>
           <kbd className="px-2 py-0.5 rounded bg-white/20 text-[11px] font-mono">

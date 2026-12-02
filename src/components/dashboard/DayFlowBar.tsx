@@ -27,7 +27,7 @@ export default function DayFlowBar() {
         onClick={go}
         className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl active:scale-[0.98] px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40 ${
           currentDone
-            ? "min-h-10 bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-sm"
+            ? "min-h-10 bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white shadow-sm"
             : "min-h-9 border border-teal-700/35 text-teal-800 hover:bg-teal-100 dark:border-teal-400/40 dark:text-teal-200 dark:hover:bg-teal-900/50"
         }`}
       >

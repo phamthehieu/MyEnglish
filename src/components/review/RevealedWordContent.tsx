@@ -9,6 +9,7 @@ import { stageSourceLabel } from "./FlipCard";
 import ClickableIpa from "./ClickableIpa";
 import { highlightWord } from "./highlightWord";
 import MnemonicPanel from "./MnemonicPanel";
+import { formatPartOfSpeech } from "@/utils/labels";
 
 /**
  * Subcomponent to render revealed word details (Vietnamese meaning, examples & grammar analysis)
@@ -149,7 +150,7 @@ export default function RevealedWordContent({
                   {sense && (
                     <div className="flex items-center gap-1.5 text-sm">
                       <span className="px-2 py-0.5 rounded-md font-semibold text-xs bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300">
-                        {sense.pos}
+                        {formatPartOfSpeech(sense.pos)}
                       </span>
                       <span className="text-slate-600 dark:text-zinc-300 font-medium">
                         {sense.vn}

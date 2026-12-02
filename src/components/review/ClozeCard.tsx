@@ -144,7 +144,7 @@ export default function ClozeCard({
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       {feedbackMessage.type === "success" ? (
-                        <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-green-700 dark:text-green-400 shrink-0" />
                       ) : (
                         <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
                       )}
@@ -245,7 +245,7 @@ export default function ClozeCard({
             >
               <div className="flex items-center gap-2.5">
                 {isCorrect ? (
-                  <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400 shrink-0" />
+                  <CheckCircle2 className="w-5 h-5 text-green-700 dark:text-green-400 shrink-0" />
                 ) : (
                   <RotateCcw className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
                 )}

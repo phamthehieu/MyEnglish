@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { HelpCircle, Search } from "lucide-react";
+import { HelpCircle, Search, Target } from "lucide-react";
 import type { PretestQuestion, PretestResult } from "@/services/pretest";
 import { highlightWord } from "./highlightWord";
 
@@ -92,8 +92,9 @@ export default function PretestCard({ question, phonetic, onDone }: PretestCardP
 export function PretestFeedback({ result }: { result: PretestResult }) {
   if (result.correct) {
     return (
-      <div className="px-3 py-2 rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 text-sm text-green-800 dark:text-green-300">
-        🎯 Đoán đúng từ ngữ cảnh! Đọc lại nghĩa và ví dụ bên dưới cho chắc.
+      <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 text-sm text-green-800 dark:text-green-300 animate-feedback-ok">
+        <Target className="w-4 h-4 shrink-0 text-green-700 dark:text-green-300" aria-hidden="true" />
+        <span>Đoán đúng từ ngữ cảnh! Đọc lại nghĩa và ví dụ bên dưới cho chắc.</span>
       </div>
     );
   }

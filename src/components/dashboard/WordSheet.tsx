@@ -3,6 +3,7 @@ import { BookmarkCheck, BookmarkPlus, ChevronsDown, ChevronsUp, Loader2, Play, V
 import { baseCandidates } from "@/services/reading";
 import { ensureCatalogSeeded, findCatalogWord, type CatalogEntry } from "@/services/vocabCatalog";
 import { pullMessage, pullWordFromDeck } from "@/services/vocabFeed";
+import { formatPartOfSpeech } from "@/utils/labels";
 import { handleSpeak } from "../review/speech";
 
 /** The word without the punctuation the captions carry: "collapses," -> collapses */
@@ -124,7 +125,7 @@ export default function WordSheet({
           <>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-base text-slate-600 dark:text-zinc-300">
               {ipa && <span>{ipa}</span>}
-              {entry.pos && <span className="italic text-slate-600 dark:text-zinc-400">· {entry.pos.split(",")[0]}</span>}
+              {entry.pos && <span className="italic text-slate-600 dark:text-zinc-400">· {formatPartOfSpeech(entry.pos.split(",")[0])}</span>}
               {level && (
                 <span className="inline-flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
                   <span className={`h-2.5 w-2.5 rounded-full ${LEVEL_DOT[level] ?? "bg-slate-400"}`} aria-hidden="true" />
@@ -175,7 +176,7 @@ export default function WordSheet({
                 <ul className="mt-1.5 space-y-1">
                   {otherSenses.map((s, i) => (
                     <li key={i} className="text-base">
-                      <span className="italic text-slate-600 dark:text-zinc-400">{s.pos}</span> · {s.vn}
+                      <span className="italic text-slate-600 dark:text-zinc-400">{formatPartOfSpeech(s.pos)}</span> · {s.vn}
                     </li>
                   ))}
                 </ul>
@@ -210,7 +211,7 @@ export default function WordSheet({
         <button
           onClick={save}
           disabled={saving || entry === undefined || entry === null || note?.ok === true}
-          className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-teal-700 px-6 text-[17px] font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-500"
+          className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-teal-700 px-6 text-[17px] font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:opacity-50 dark:bg-teal-700 dark:hover:bg-teal-800"
         >
           {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : note?.ok ? <BookmarkCheck className="w-5 h-5" /> : <BookmarkPlus className="w-5 h-5" />}
           {note?.ok ? "Đã lưu" : "Lưu từ"}

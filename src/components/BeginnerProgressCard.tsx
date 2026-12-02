@@ -26,6 +26,9 @@ export default function BeginnerProgressCard() {
   }, []);
 
   if (!m) return null;
+  if (m.activeDays14 === 0 && m.firstRecall.total === 0 && m.sayAloud.total === 0 && passed === 0) {
+    return null;
+  }
   const recallPct = m.firstRecall.total >= 5 ? Math.round((m.firstRecall.remembered * 100) / m.firstRecall.total) : null;
   const tile = (value: string, label: string, note: string) => (
     <div className="min-w-0 rounded-xl bg-slate-50 p-3 dark:bg-zinc-800/50">

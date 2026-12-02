@@ -13,6 +13,7 @@ import { getFocusSettings } from "@/services/focusSettings";
 import { CEFR_LEVELS } from "@/services/knownWords";
 import { memoryLabel } from "@/utils/labels";
 import { Badge, Button, Card } from "../ui/kit";
+import { EmptyBooksIllustration } from "../ui/illustrations";
 
 interface ReviewTabProps {
   dueCount: number;
@@ -32,6 +33,8 @@ interface ReviewTabProps {
   onStartFocus?: (minutes: number) => void;
   /** The word library showing the words due */
   onOpenDueWords?: () => void;
+  /** Opens Bộ từ when the learner has no words yet */
+  onOpenCatalog?: () => void;
   /** Still passed by the parent; this tab no longer posts messages */
   setMessage: (msg: string | null) => void;
 }
@@ -53,6 +56,7 @@ export default function ReviewTab({
   handleStartReview,
   onStartFocus,
   onOpenDueWords,
+  onOpenCatalog,
 }: ReviewTabProps) {
   const [preferredBatch, setPreferredBatch] = useState<number>(() => {
     try {
@@ -108,6 +112,27 @@ export default function ReviewTab({
         : "Học thêm từ mới";
   const tomorrow = forecast?.days[1]?.reviews ?? null;
   const maxDay = forecast ? Math.max(1, ...forecast.days.map((d) => d.reviews)) : 1;
+
+  if (words.length === 0) {
+    return (
+      <div className={PAGE_CONTAINER}>
+        <Card className="mx-auto max-w-lg py-8 px-5 text-center space-y-4">
+          <EmptyBooksIllustration className="mx-auto h-24 w-24" />
+          <div className="space-y-1.5">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Chưa có từ nào để ôn</h2>
+            <p className="text-sm text-slate-600 dark:text-zinc-400">
+              Chọn cấp độ từ vựng (gợi ý A1) để app tự động chọn vài từ mỗi ngày và lên lịch ôn thông minh.
+            </p>
+          </div>
+          {onOpenCatalog && (
+            <Button size="lg" block onClick={onOpenCatalog}>
+              <Layers className="h-5 w-5" /> Chọn cấp độ từ vựng
+            </Button>
+          )}
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className={PAGE_CONTAINER}>
@@ -173,7 +198,7 @@ export default function ReviewTab({
                 <div className="flex items-center justify-between p-3 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/20 text-left gap-3">
                   <div className="space-y-0.5 min-w-0">
                     <p className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                      <span>🧘</span>
+                      <Sparkles className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" aria-hidden="true" />
                       <span>Thấy nhiều thẻ quá? Giãn bớt lịch ôn</span>
                     </p>
                     <p className="text-[11px] text-slate-600 dark:text-zinc-400">
@@ -183,7 +208,7 @@ export default function ReviewTab({
                   <button
                     type="button"
                     onClick={() => selectBatch(10)}
-                    className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-2xs cursor-pointer active:scale-95"
+                    className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold shadow-2xs cursor-pointer active:scale-95"
                   >
                     Gói 10 thẻ
                   </button>
@@ -276,7 +301,7 @@ export default function ReviewTab({
                       {due > 0 && (
                         <button
                           onClick={() => handleStartReview(true, top)}
-                          className="min-h-10 shrink-0 rounded-xl bg-teal-700 px-3 text-sm font-semibold text-white hover:bg-teal-800 dark:bg-teal-600"
+                          className="min-h-10 shrink-0 rounded-xl bg-teal-700 px-3 text-sm font-semibold text-white hover:bg-teal-800 dark:bg-teal-700"
                         >
                           Ôn
                         </button>
@@ -299,7 +324,7 @@ export default function ReviewTab({
             <section className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                  Từ đang chờ ôn <span className="font-normal text-slate-400 dark:text-zinc-500">({dueWordCount})</span>
+                  Từ đang chờ ôn <span className="font-normal text-slate-400 dark:text-zinc-400">({dueWordCount})</span>
                 </h3>
                 {onOpenDueWords && (
                   <button onClick={onOpenDueWords} className="min-h-10 px-2 text-sm font-semibold text-teal-700 dark:text-teal-300 hover:underline inline-flex items-center gap-1">
@@ -334,7 +359,7 @@ export default function ReviewTab({
             </section>
           ) : (
             <Card className="flex items-center gap-3">
-              <CheckCircle className="w-6 h-6 text-green-600 shrink-0" />
+              <CheckCircle className="w-6 h-6 text-green-700 shrink-0" />
               <div>
                 <div className="font-semibold text-slate-900 dark:text-white">Không còn từ nào đang chờ ôn</div>
                 <div className="text-sm text-slate-500 dark:text-zinc-400">Muốn ôn thêm thì bấm "Luyện thêm", lịch ôn không bị ảnh hưởng.</div>

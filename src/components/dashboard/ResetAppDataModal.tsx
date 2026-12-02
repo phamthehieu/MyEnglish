@@ -147,7 +147,7 @@ export default function ResetAppDataModal({ isOpen, onClose }: ResetAppDataModal
         {(isResetting || isSuccess) && (
           <div className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 flex items-center gap-3">
             {isSuccess ? (
-              <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0 animate-in zoom-in-50 duration-200" />
+              <CheckCircle2 className="w-5 h-5 text-green-700 shrink-0 animate-in zoom-in-50 duration-200" />
             ) : (
               <Loader2 className="w-5 h-5 text-slate-500 dark:text-zinc-400 animate-spin shrink-0" />
             )}

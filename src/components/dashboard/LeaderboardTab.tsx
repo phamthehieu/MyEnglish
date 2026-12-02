@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, Loader2, LogIn, Plus, RefreshCw, Trophy, Users, WifiOff, X, Zap } from "lucide-react";
+import { Copy, Flame, Loader2, LogIn, Plus, RefreshCw, Trophy, Users, WifiOff, X, Zap } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { effectiveScope, useStandingStore } from "@/stores/standingStore";
 import { accountErrorMessage } from "@/services/accountErrors";
@@ -72,7 +72,7 @@ const chip = (active: boolean) =>
   cn(
     "px-4 min-h-11 rounded-full text-sm font-semibold border transition-colors",
     active
-      ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-600 dark:border-teal-600"
+      ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-700 dark:border-teal-700"
       : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
   );
 
@@ -168,7 +168,7 @@ export default function LeaderboardTab({
           {configured && onOpenSettings && (
             <button
               onClick={onOpenSettings}
-              className="inline-flex min-h-12 items-center justify-center gap-2 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm transition-colors"
+              className="inline-flex min-h-12 items-center justify-center gap-2 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm transition-colors"
             >
               <LogIn className="w-5 h-5" /> Đăng nhập tài khoản
             </button>
@@ -197,12 +197,28 @@ export default function LeaderboardTab({
       <div className="flex-1 min-w-0">
         <div className={cn("text-base truncate", r.isMe ? "font-semibold text-teal-800 dark:text-teal-300" : "font-medium text-slate-900 dark:text-zinc-100")}>
           {r.displayName}
-          {r.isMe && <span className="ml-2 rounded-full bg-teal-700 px-2 py-0.5 text-xs font-semibold text-white dark:bg-teal-600">bạn</span>}
+          {r.isMe && <span className="ml-2 rounded-full bg-teal-700 px-2 py-0.5 text-xs font-semibold text-white dark:bg-teal-700">bạn</span>}
         </div>
-        <div className="text-sm text-slate-500 dark:text-zinc-400">Lv.{r.level}{!isStreak && r.streak > 0 ? ` · 🔥 ${r.streak} ngày` : ""}</div>
+        <div className="flex items-center gap-1 text-sm text-slate-500 dark:text-zinc-400">
+          <span>Lv.{r.level}</span>
+          {!isStreak && r.streak > 0 && (
+            <span className="inline-flex items-center gap-0.5">
+              <span>·</span>
+              <Flame className="h-3.5 w-3.5 text-streak shrink-0" aria-hidden="true" />
+              <span>{r.streak} ngày</span>
+            </span>
+          )}
+        </div>
       </div>
       <div className="shrink-0 text-base font-semibold tabular-nums text-slate-900 dark:text-zinc-100">
-        {isStreak ? `🔥 ${r.streak}` : `${r.xp.toLocaleString("vi-VN")} XP`}
+        {isStreak ? (
+          <span className="inline-flex items-center gap-1">
+            <Flame className="h-4 w-4 text-streak shrink-0" aria-hidden="true" />
+            <span>{r.streak}</span>
+          </span>
+        ) : (
+          `${r.xp.toLocaleString("vi-VN")} XP`
+        )}
       </div>
     </div>
   );
@@ -248,7 +264,7 @@ export default function LeaderboardTab({
               </div>
               <button
                 onClick={onStartReflexChallenge}
-                className="inline-flex min-h-12 items-center justify-center gap-1.5 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-base shadow-sm transition-colors shrink-0"
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold text-base shadow-sm transition-colors shrink-0"
               >
                 <Zap className="w-4 h-4" />
                 <span>Thử thách ngay</span>
@@ -384,7 +400,7 @@ function GroupsPanel({ groups, onChanged }: { groups: GroupInfo[]; onChanged: (s
   const input =
     "flex-1 min-w-0 px-3.5 min-h-12 rounded-xl text-base border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 placeholder:text-slate-500 focus:outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 dark:focus:border-teal-400";
   const button =
-    "shrink-0 px-5 min-h-12 rounded-2xl text-base font-semibold bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 disabled:cursor-not-allowed text-white shadow-sm";
+    "shrink-0 px-5 min-h-12 rounded-2xl text-base font-semibold bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-50 disabled:cursor-not-allowed text-white shadow-sm";
 
   return (
     <div className="p-3.5 md:p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-[0_1px_3px_rgba(15,23,42,0.05)] space-y-4">

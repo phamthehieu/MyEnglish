@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useRef, useCallback, useDeferredValue, lazy, Suspense } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { getInitialWindowLabel } from "@/lib/windowLabel";
-import { Layers, X } from "lucide-react";
+import { AudioLines, BookOpen, Check, Flame, Layers, Mic, SlidersHorizontal, UserRound, X } from "lucide-react";
 import { pipeline, requeuePendingWords, type PipelineItem } from "@/services/pipeline";
 import { srsWorker, getStudyLimits } from "@/services/srs";
 import { parseTerms, type WordDetail, type ReviewCard } from "@/types/database";
@@ -1556,11 +1556,14 @@ export default function MainDashboard({
                 onClick={() => handleSelectTab("library")}
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors ${
                   activeTab === "library"
-                    ? "bg-teal-700 text-white dark:bg-teal-600"
+                    ? "bg-teal-700 text-white dark:bg-teal-700"
                     : "text-slate-600 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                 }`}
               >
-                <span>📚 Từ đang học ({words.length})</span>
+                <span>
+                  <BookOpen className="inline h-3.5 w-3.5 mr-1 -mt-0.5" aria-hidden="true" />
+                  Từ đang học ({words.length})
+                </span>
               </button>
               <button
                 type="button"
@@ -1569,11 +1572,14 @@ export default function MainDashboard({
                 onClick={() => handleSelectTab("forgotten")}
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors ${
                   activeTab === "forgotten"
-                    ? "bg-teal-700 text-white dark:bg-teal-600"
+                    ? "bg-teal-700 text-white dark:bg-teal-700"
                     : "text-slate-600 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                 }`}
               >
-                <span>🔥 Từ hay quên</span>
+                <span className="inline-flex items-center gap-1">
+                  <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  Từ hay quên
+                </span>
                 {forgottenCount > 0 && (
                   <span
                     className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${
@@ -1595,11 +1601,14 @@ export default function MainDashboard({
                 onClick={() => handleSelectTab("known")}
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors ${
                   activeTab === "known"
-                    ? "bg-teal-700 text-white dark:bg-teal-600"
+                    ? "bg-teal-700 text-white dark:bg-teal-700"
                     : "text-slate-600 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                 }`}
               >
-                <span>✓ Từ đã biết</span>
+                <span className="inline-flex items-center gap-1">
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  Từ đã biết
+                </span>
               </button>
             </div>
           </div>
@@ -1619,11 +1628,14 @@ export default function MainDashboard({
                 onClick={() => handleSelectTab("pronunciation")}
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors ${
                   activeTab === "pronunciation"
-                    ? "bg-teal-700 text-white dark:bg-teal-600"
+                    ? "bg-teal-700 text-white dark:bg-teal-700"
                     : "text-slate-600 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                 }`}
               >
-                <span>🎙️ Luyện âm & Từ</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Mic className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  Luyện âm & Từ
+                </span>
               </button>
               <button
                 type="button"
@@ -1632,11 +1644,14 @@ export default function MainDashboard({
                 onClick={() => handleSelectTab("shadowing")}
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors ${
                   activeTab === "shadowing"
-                    ? "bg-teal-700 text-white dark:bg-teal-600"
+                    ? "bg-teal-700 text-white dark:bg-teal-700"
                     : "text-slate-600 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                 }`}
               >
-                <span>🎬 Nhại câu (Shadowing)</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <AudioLines className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  Nhại câu (Shadowing)
+                </span>
               </button>
             </div>
           </div>
@@ -1656,11 +1671,14 @@ export default function MainDashboard({
                 onClick={() => handleSelectTab("guide")}
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors ${
                   activeTab === "guide"
-                    ? "bg-teal-700 text-white dark:bg-teal-600"
+                    ? "bg-teal-700 text-white dark:bg-teal-700"
                     : "text-slate-600 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                 }`}
               >
-                <span>⚙️ Tùy chỉnh & Nhắc học</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  Tùy chỉnh & Nhắc học
+                </span>
               </button>
               <button
                 type="button"
@@ -1669,11 +1687,14 @@ export default function MainDashboard({
                 onClick={() => handleSelectTab("account")}
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors ${
                   activeTab === "account"
-                    ? "bg-teal-700 text-white dark:bg-teal-600"
+                    ? "bg-teal-700 text-white dark:bg-teal-700"
                     : "text-slate-600 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                 }`}
               >
-                <span>👤 Tài khoản & Đồng bộ</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  Tài khoản & Đồng bộ
+                </span>
               </button>
             </div>
           </div>
@@ -1760,6 +1781,7 @@ export default function MainDashboard({
               setReviewTimeFilter("due");
               handleSelectTab("library");
             }}
+            onOpenCatalog={() => handleSelectTab("capture")}
             setMessage={setMessage}
           />
         )}
@@ -2022,7 +2044,7 @@ export default function MainDashboard({
               <button
                 autoFocus
                 onClick={cancelExit}
-                className="w-full min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm transition-colors"
+                className="w-full min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm transition-colors"
               >
                 {confirmExitNav.pendingStart ? "Học tiếp bài cũ" : "Học tiếp"}
               </button>

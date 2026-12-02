@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from "react";
-import { Calendar, Zap, Target, Settings2 } from "lucide-react";
+import { Calendar, Zap, Target, Settings2, Snowflake } from "lucide-react";
 import type { WordDetail } from "@/types/database";
 import {
   calculateStreakAndGoal,
@@ -120,7 +120,7 @@ export default function Heatmap({ words, dueRemaining = null }: HeatmapProps) {
     const share = count / Math.max(1, goal);
     if (share < 0.25) return "bg-teal-100 dark:bg-teal-950 border-teal-200 dark:border-teal-900 text-teal-800 dark:text-teal-300";
     if (share < 0.5) return "bg-teal-300 dark:bg-teal-800 border-teal-400 dark:border-teal-700 text-teal-950 dark:text-teal-200";
-    if (share < 1) return "bg-teal-500 dark:bg-teal-600 border-teal-600 dark:border-teal-500 text-white";
+    if (share < 1) return "bg-teal-500 dark:bg-teal-700 border-teal-600 dark:border-teal-500 text-white";
     return "bg-teal-700 dark:bg-teal-400 border-teal-800 dark:border-teal-300 text-white dark:text-zinc-950 font-bold";
   };
 
@@ -226,7 +226,7 @@ export default function Heatmap({ words, dueRemaining = null }: HeatmapProps) {
             />
             <button
               type="submit"
-              className="px-5 min-h-11 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold transition-colors"
+              className="px-5 min-h-11 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold transition-colors"
             >
               Lưu
             </button>
@@ -256,8 +256,9 @@ export default function Heatmap({ words, dueRemaining = null }: HeatmapProps) {
             </div>
             <span>Đạt mục tiêu</span>
             {frozenDays.size > 0 && (
-              <span className="ml-2" title="Ngày này dùng 1 lượt đóng băng để giữ chuỗi">
-                🧊 đóng băng
+              <span className="ml-2 inline-flex items-center gap-1" title="Ngày này dùng 1 lượt đóng băng để giữ chuỗi">
+                <Snowflake className="h-3 w-3 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+                đóng băng
               </span>
             )}
           </div>
@@ -300,8 +301,8 @@ export default function Heatmap({ words, dueRemaining = null }: HeatmapProps) {
                       } ${isSelected ? "ring-2 ring-slate-900 ring-offset-1 ring-offset-slate-50 dark:ring-zinc-100 dark:ring-offset-zinc-900" : ""}`}
                     >
                       {frozen && (
-                        <span className="flex h-full w-full items-center justify-center text-[10px] leading-none select-none" aria-hidden="true">
-                          🧊
+                        <span className="flex h-full w-full items-center justify-center text-sky-700 dark:text-sky-300 select-none" aria-hidden="true">
+                          <Snowflake className="h-2.5 w-2.5" />
                         </span>
                       )}
                     </button>

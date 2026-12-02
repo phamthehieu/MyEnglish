@@ -24,14 +24,14 @@ const RETRY_BONUS_MS = 5000;
 type Outcome = Omit<TaskResult, "patternId" | "kind">;
 
 const BTN_PRIMARY =
-  "w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50";
+  "w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50";
 /** The round outlined button next to the main one (clear the answer) */
 const BTN_SIDE =
   "px-5 min-h-14 rounded-2xl border border-teal-700/30 bg-white text-teal-800 hover:bg-teal-50 disabled:opacity-50 dark:border-teal-400/40 dark:bg-transparent dark:text-teal-300";
 const CARD = "rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 md:p-5 space-y-3 shadow-[0_1px_3px_rgba(15,23,42,0.05)]";
 /** A word tile to pick, and one already placed in the answer */
 const TILE = "px-3 min-h-11 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm font-semibold text-slate-900 dark:text-zinc-100 hover:border-teal-600/50";
-const TILE_PLACED = "px-3 min-h-11 rounded-xl bg-teal-700 dark:bg-teal-600 text-white text-sm font-semibold";
+const TILE_PLACED = "px-3 min-h-11 rounded-xl bg-teal-700 dark:bg-teal-700 text-white text-sm font-semibold";
 
 /** About how long the voice takes to say a sentence */
 const speechMs = (text: string) => 600 + text.trim().split(/\s+/).length * 450;
@@ -518,7 +518,7 @@ function RapidCard({ task, onNext }: { task: Extract<Task, { kind: "rapid" }>; o
                   onClick={() => switchTo(m)}
                   aria-pressed={mode === m}
                   className={`px-4 min-h-[40px] rounded-full text-sm font-semibold inline-flex items-center gap-1.5 border ${
-                    mode === m ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-600 dark:border-teal-600" : "border-slate-200 bg-white dark:border-zinc-700 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300"
+                    mode === m ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-700 dark:border-teal-700" : "border-slate-200 bg-white dark:border-zinc-700 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300"
                   }`}
                 >
                   {m === "say" ? <Mic className="w-3.5 h-3.5" /> : <Keyboard className="w-3.5 h-3.5" />} {m === "say" ? "Nói" : "Gõ (thêm thời gian)"}
@@ -554,7 +554,7 @@ function RapidCard({ task, onNext }: { task: Extract<Task, { kind: "rapid" }>; o
                   placeholder="Gõ câu tiếng Anh…"
                   className="flex-1 min-w-0 min-h-12 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2.5 text-base text-slate-900 dark:text-zinc-100 focus:border-teal-600 focus:outline-none"
                 />
-                <button type="submit" disabled={!typed.trim()} className="px-4 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 disabled:opacity-50 text-white min-w-[52px]" aria-label="Gửi">
+                <button type="submit" disabled={!typed.trim()} className="px-4 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 disabled:opacity-50 text-white min-w-[52px]" aria-label="Gửi">
                   <Send className="w-4 h-4 mx-auto" />
                 </button>
               </form>

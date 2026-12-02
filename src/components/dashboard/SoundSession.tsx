@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Lightbulb, Snail, Sparkles, Volume2, X } from "lucide-react";
+import { Check, ChevronDown, Headphones, Lightbulb, MessageSquare, Mic, Snail, Sparkles, TriangleAlert, Type, Volume2, VolumeX, X } from "lucide-react";
 import type { PronunciationItem, PronunciationLesson } from "@/types/pronunciation";
 import { CONFUSABLE_PHONEME_PAIRS, type ConfusablePhonemePair } from "@/services/phonemeMatcher";
 import { recordPronunciationQuiz, recordSayAloud } from "@/services/pronunciation";
@@ -408,11 +408,11 @@ export default function SoundSession({
         </div>
         <div className="shrink-0 space-y-2">
           {nextLesson && onNext ? (
-            <button onClick={() => onNext(nextLesson.id)} className="w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 transition-transform active:scale-98">
+            <button onClick={() => onNext(nextLesson.id)} className="w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 transition-transform active:scale-98">
               Âm tiếp theo
             </button>
           ) : (
-            <button onClick={onBack} className="w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 transition-transform active:scale-98">
+            <button onClick={onBack} className="w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 transition-transform active:scale-98">
               {pair ? "Xong" : "Về bảng âm"}
             </button>
           )}
@@ -477,8 +477,9 @@ export default function SoundSession({
             {/* Hero Real-Context Phrase / Sentence Display */}
             {collocation && (
               <div className="rounded-2xl border-2 border-teal-500/40 dark:border-teal-500/30 bg-teal-50/60 dark:bg-teal-950/30 p-3.5 sm:p-4 space-y-2 text-center">
-                <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300 bg-white/80 dark:bg-teal-900/50 px-3 py-0.5 rounded-full">
-                  💬 Câu / Cụm từ thực tế
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300 bg-white/80 dark:bg-teal-900/50 px-3 py-0.5 rounded-full">
+                  <MessageSquare className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  Câu / Cụm từ thực tế
                 </span>
                 <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-zinc-100 tracking-tight leading-snug break-words">
                   "{collocation.phrase}"
@@ -490,7 +491,7 @@ export default function SoundSession({
                   <button
                     type="button"
                     onClick={() => handleSpeak(collocation.phrase)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs sm:text-sm font-semibold transition-all active:scale-95 shadow-2xs"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-xs sm:text-sm font-semibold transition-all active:scale-95 shadow-2xs"
                   >
                     <Volume2 className="w-4 h-4" />
                     <span>Nghe cả câu</span>
@@ -544,7 +545,10 @@ export default function SoundSession({
             {contrastPair && (
               <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-800/40 p-3 space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
-                  <span>🎧 Luyện tai: So sánh 2 từ đối lập</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Headphones className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    Luyện tai: So sánh 2 từ đối lập
+                  </span>
                   <span className="font-normal lowercase text-slate-400">chạm để nghe</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -589,18 +593,27 @@ export default function SoundSession({
                 </div>
                 <div className="space-y-1.5 text-xs text-slate-700 dark:text-zinc-300 leading-relaxed">
                   <p>
-                    <span className="font-bold text-slate-900 dark:text-zinc-100">👄 Khẩu hình: </span>
+                    <span className="inline-flex items-center gap-1 font-bold text-slate-900 dark:text-zinc-100">
+                      <Mic className="w-3.5 h-3.5 shrink-0 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+                      <span>Khẩu hình: </span>
+                    </span>
                     {teacherGuide.mouthAnchor}
                   </p>
                   {teacherGuide.phonicsRule && (
                     <p>
-                      <span className="font-bold text-slate-900 dark:text-zinc-100">🔤 Mẹo mặt chữ: </span>
+                      <span className="inline-flex items-center gap-1 font-bold text-slate-900 dark:text-zinc-100">
+                        <Type className="w-3.5 h-3.5 shrink-0 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+                        <span>Mẹo mặt chữ: </span>
+                      </span>
                       {teacherGuide.phonicsRule}
                     </p>
                   )}
                   {teacherGuide.pitfall && (
                     <p className="text-amber-800 dark:text-amber-300/90">
-                      <span className="font-bold">⚠️ Tránh nhầm: </span>
+                      <span className="inline-flex items-center gap-1 font-bold">
+                        <TriangleAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>Tránh nhầm: </span>
+                      </span>
                       {teacherGuide.pitfall}
                     </p>
                   )}
@@ -662,7 +675,10 @@ export default function SoundSession({
             <div className="space-y-1.5">
               <MicCheck lesson={lesson} item={task.item} phrase={collocation?.phrase} compact onPassed={() => rateSaid(true)} />
               <div className="flex items-center justify-center gap-3 text-xs text-slate-500 dark:text-zinc-400">
-                <span>🤫 Không tiện nói to?</span>
+                <span className="inline-flex items-center gap-1">
+                  <VolumeX className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Không tiện nói to?</span>
+                </span>
                 <button
                   type="button"
                   onClick={() => rateSaid(true)}
@@ -708,7 +724,7 @@ export default function SoundSession({
           <button
             type="button"
             onClick={advance}
-            className="w-full min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm inline-flex items-center justify-center gap-2 transition-transform active:scale-98"
+            className="w-full min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm inline-flex items-center justify-center gap-2 transition-transform active:scale-98"
           >
             <span>Câu tiếp theo →</span>
           </button>

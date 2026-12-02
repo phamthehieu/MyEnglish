@@ -50,7 +50,7 @@ export default function SpeakingGrammar({ onOpenLesson, defaultOpen = false }: {
               }}
               className={`px-4 min-h-10 rounded-full text-sm font-semibold transition-colors ${
                 level === l
-                  ? "bg-teal-700 text-white dark:bg-teal-600"
+                  ? "bg-teal-700 text-white dark:bg-teal-700"
                   : "border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
               }`}
             >

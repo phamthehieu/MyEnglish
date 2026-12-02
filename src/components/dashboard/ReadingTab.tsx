@@ -245,7 +245,7 @@ export default function ReadingTab({ resetKey }: { resetKey?: number }) {
                 key={s.id}
                 type="button"
                 onClick={() => startWithText(s.text)}
-                className="text-left p-3 rounded-xl border border-slate-200 dark:border-zinc-800 hover:border-teal-600/50 dark:hover:border-teal-500/50 hover:bg-teal-50/40 dark:hover:bg-teal-500/5 transition-colors flex items-start justify-between gap-2"
+                className="text-left p-3 rounded-xl border border-slate-200 dark:border-zinc-800 hover:border-teal-600/50 dark:hover:border-teal-500/50 hover:bg-teal-50/40 dark:hover:bg-teal-800/5 transition-colors flex items-start justify-between gap-2"
               >
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900 dark:text-zinc-100 truncate">{s.titleVi}</div>
@@ -294,7 +294,7 @@ export default function ReadingTab({ resetKey }: { resetKey?: number }) {
             <button
               onClick={startReading}
               disabled={!text.trim()}
-              className="inline-flex items-center gap-2 min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white text-base font-semibold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white text-base font-semibold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <BookOpenText className="w-4 h-4" />
               Đọc
@@ -364,7 +364,7 @@ export default function ReadingTab({ resetKey }: { resetKey?: number }) {
                   key={i}
                   onClick={() => openQuickDictionary(t.base)}
                   title={`Tra từ điển Anh-Việt / Anh-Anh cho "${t.base}"`}
-                  className="cursor-pointer border-b border-dotted border-slate-300 dark:border-zinc-600 hover:bg-teal-50 dark:hover:bg-teal-500/10"
+                  className="cursor-pointer border-b border-dotted border-slate-300 dark:border-zinc-600 hover:bg-teal-50 dark:hover:bg-teal-800/10"
                 >
                   {seg.text}
                 </span>
@@ -376,7 +376,7 @@ export default function ReadingTab({ resetKey }: { resetKey?: number }) {
                 key={i}
                 onClick={() => togglePick(t.base, t.sentence)}
                 title={on ? "Bỏ chọn" : `${t.base}${meaningOf(t.base) ? `: ${meaningOf(t.base)}` : ""} · chạm để thêm vào sổ`}
-                className={`cursor-pointer ${on ? "bg-teal-200 dark:bg-teal-500/30 rounded px-0.5" : "border-b border-dotted border-slate-400 dark:border-zinc-500 hover:bg-teal-50 dark:hover:bg-teal-500/10"}`}
+                className={`cursor-pointer ${on ? "bg-teal-200 dark:bg-teal-500/30 rounded px-0.5" : "border-b border-dotted border-slate-400 dark:border-zinc-500 hover:bg-teal-50 dark:hover:bg-teal-800/10"}`}
               >
                 {seg.text}
               </span>
@@ -418,7 +418,7 @@ export default function ReadingTab({ resetKey }: { resetKey?: number }) {
               <button
                 onClick={addPicked}
                 disabled={adding}
-                className="hidden lg:flex w-full items-center justify-center gap-1.5 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white text-sm font-semibold shadow-sm disabled:opacity-50"
+                className="hidden lg:flex w-full items-center justify-center gap-1.5 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white text-sm font-semibold shadow-sm disabled:opacity-50"
               >
                 <Plus className="w-4 h-4" />
                 Thêm vào sổ kèm câu ví dụ
@@ -469,7 +469,7 @@ export default function ReadingTab({ resetKey }: { resetKey?: number }) {
                       key={c.base}
                       onClick={() => togglePick(c.base, c.sentence)}
                       title={meaningOf(c.base) ? `${meaningOf(c.base)} — ${c.sentence}` : c.sentence}
-                      className={`px-3 min-h-10 rounded-full border text-sm transition-colors ${on ? "bg-teal-700 border-teal-700 !text-white dark:bg-teal-600 dark:border-teal-600" : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"}`}
+                      className={`px-3 min-h-10 rounded-full border text-sm transition-colors ${on ? "bg-teal-700 border-teal-700 !text-white dark:bg-teal-700 dark:border-teal-700" : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"}`}
                     >
                       {c.base}
                       {c.count > 1 && <span className="opacity-60"> ×{c.count}</span>}
@@ -492,7 +492,7 @@ export default function ReadingTab({ resetKey }: { resetKey?: number }) {
           <button
             onClick={addPicked}
             disabled={adding}
-            className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white text-base font-semibold shadow-sm disabled:opacity-50"
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white text-base font-semibold shadow-sm disabled:opacity-50"
           >
             <Plus className="w-4 h-4" />
             Thêm vào sổ

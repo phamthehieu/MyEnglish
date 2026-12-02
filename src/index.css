@@ -66,6 +66,36 @@
     --ring: 175 77% 26%;
 
     --radius: 0.625rem;
+
+    /* Semantic skill & status palette (WCAG AA checked) */
+    --skill-vocab: 243 75% 55%;
+    --skill-vocab-soft: 243 100% 97%;
+    --skill-vocab-fg: 243 65% 42%;
+    --skill-vocab-border: 243 60% 88%;
+
+    --skill-speak: 192 91% 28%;
+    --skill-speak-soft: 186 90% 95%;
+    --skill-speak-fg: 192 90% 25%;
+    --skill-speak-border: 186 65% 84%;
+
+    --skill-grammar: 32 95% 34%;
+    --skill-grammar-soft: 45 96% 94%;
+    --skill-grammar-fg: 32 88% 28%;
+    --skill-grammar-border: 40 80% 82%;
+
+    --skill-sound: 346 77% 43%;
+    --skill-sound-soft: 346 100% 96%;
+    --skill-sound-fg: 346 77% 38%;
+    --skill-sound-border: 346 75% 87%;
+
+    --streak: 24 95% 42%;
+    --streak-soft: 30 100% 96%;
+    --streak-fg: 21 90% 34%;
+
+    --success: 142 72% 29%;
+    --success-soft: 142 76% 95%;
+    --success-fg: 142 72% 26%;
+    --success-border: 142 60% 82%;
   }
 
   .dark {
@@ -78,7 +108,7 @@
     --popover: 240 6% 10%;
     --popover-foreground: 240 5% 96%;
 
-    --primary: 172 66% 50%;
+    --primary: 175 77% 26%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 240 4% 16%;
@@ -96,6 +126,35 @@
     --border: 240 4% 16%;
     --input: 240 4% 16%;
     --ring: 172 66% 50%;
+
+    --skill-vocab: 243 75% 56%;
+    --skill-vocab-soft: 243 45% 18%;
+    --skill-vocab-fg: 243 90% 82%;
+    --skill-vocab-border: 243 45% 32%;
+
+    --skill-speak: 192 85% 30%;
+    --skill-speak-soft: 192 48% 16%;
+    --skill-speak-fg: 186 85% 76%;
+    --skill-speak-border: 192 48% 30%;
+
+    --skill-grammar: 32 90% 36%;
+    --skill-grammar-soft: 32 50% 17%;
+    --skill-grammar-fg: 43 96% 74%;
+    --skill-grammar-border: 32 50% 32%;
+
+    --skill-sound: 346 75% 44%;
+    --skill-sound-soft: 346 45% 18%;
+    --skill-sound-fg: 346 90% 80%;
+    --skill-sound-border: 346 45% 32%;
+
+    --streak: 24 92% 45%;
+    --streak-soft: 24 50% 17%;
+    --streak-fg: 32 95% 74%;
+
+    --success: 142 68% 31%;
+    --success-soft: 142 42% 16%;
+    --success-fg: 142 70% 72%;
+    --success-border: 142 42% 30%;
   }
 
   * {
@@ -251,16 +310,67 @@ pre code {
   0%, 100% {
     transform: translateX(0);
   }
-  20%, 60% {
-    transform: translateX(-6px);
+  25%, 75% {
+    transform: translateX(-5px);
   }
-  40%, 80% {
-    transform: translateX(6px);
+  50% {
+    transform: translateX(5px);
   }
 }
 
 .animate-shake {
-  animation: shake 0.35s ease-in-out;
+  animation: shake 200ms ease-in-out;
+}
+
+/* Tactile feedback pulse on right answers (180ms scale 1 -> 1.025 -> 1) */
+@keyframes feedback-ok {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-feedback-ok {
+  animation: feedback-ok 180ms ease-out;
+}
+
+/* Floating +XP badge fade-up when earning XP */
+@keyframes xp-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.animate-xp-float {
+  animation: xp-float 1100ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake,
+  .animate-feedback-ok,
+  .animate-xp-float,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
+  }
 }
 
 /* Leaderboard refreshing: an indeterminate bar sliding across the top of the board */

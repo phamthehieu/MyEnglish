@@ -78,7 +78,7 @@ export default function StudyTimesField({
               aria-pressed={on}
               className={`inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full border text-sm font-medium transition-colors disabled:opacity-40 ${
                 on
-                  ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-600 dark:border-teal-600"
+                  ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-700 dark:border-teal-700"
                   : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
               }`}
             >

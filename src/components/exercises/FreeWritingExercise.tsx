@@ -116,7 +116,7 @@ export default function FreeWritingExercise({ word, level, onComplete, onSpeak, 
         data-1p-ignore="true"
         data-form-type="other"
         placeholder="Một câu ngắn là đủ. Ví dụ: I finished the report today."
-        className="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-base text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
+        className="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-base text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-400 focus:outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
       />
 
       {!grade ? (
@@ -135,7 +135,7 @@ export default function FreeWritingExercise({ word, level, onComplete, onSpeak, 
               type="button"
               onClick={submit}
               disabled={grading || sentence.trim().length < 3}
-              className="px-5 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white dark:bg-teal-600 dark:hover:bg-teal-500 text-base font-semibold disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5 transition-colors"
+              className="px-5 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white dark:bg-teal-700 dark:hover:bg-teal-800 text-base font-semibold disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5 transition-colors"
             >
               {grading ? <Sparkles className="w-3.5 h-3.5 animate-spin" /> : null}
               {grading ? "AI đang chấm..." : "Chấm câu"}
@@ -180,7 +180,7 @@ export default function FreeWritingExercise({ word, level, onComplete, onSpeak, 
             type="button"
             autoFocus
             onClick={() => onComplete(ok, ok ? 0 : 1, rating as Rating)}
-            className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white dark:bg-teal-600 dark:hover:bg-teal-500 text-base font-semibold transition-colors"
+            className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white dark:bg-teal-700 dark:hover:bg-teal-800 text-base font-semibold transition-colors"
           >
             Tiếp tục
           </button>

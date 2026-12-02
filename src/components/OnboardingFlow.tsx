@@ -452,7 +452,7 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
         </div>
 
         {/* The main action, fixed at the bottom */}
-        <div className="sticky bottom-0 z-10 -mx-4 space-y-1 border-t border-slate-200 bg-[#F7F8FA]/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
+        <div className="sticky bottom-0 z-10 -mx-4 space-y-1 border-t border-slate-200 bg-[#F7F8FA] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 dark:border-zinc-800 dark:bg-zinc-950">
           {step === 1 && (
             <>
               <Button size="lg" block onClick={goToLevels} disabled={!level}>

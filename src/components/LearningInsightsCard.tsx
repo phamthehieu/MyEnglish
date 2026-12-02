@@ -185,7 +185,7 @@ export default function LearningInsightsCard() {
                 setApplied(`Đã đặt ${suggestedNew} từ mới/ngày`);
                 load();
               }}
-              className="shrink-0 min-h-11 px-4 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold"
+              className="shrink-0 min-h-11 px-4 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold"
             >
               Áp dụng
             </button>

@@ -350,7 +350,7 @@ function SentenceReader({
             className={`h-20 w-20 rounded-full ring-8 inline-flex items-center justify-center text-white shadow-sm transition-colors active:scale-95 disabled:opacity-70 ${
               phase === "listening"
                 ? "bg-red-600 hover:bg-red-700 ring-red-500/20 animate-pulse motion-reduce:animate-none"
-                : "bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 ring-teal-700/10"
+                : "bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 ring-teal-700/10"
             }`}
           >
             {busy ? <Loader2 className="w-8 h-8 animate-spin" /> : phase === "listening" ? <Square className="w-7 h-7 fill-white" /> : <Mic className="w-8 h-8" />}
@@ -829,7 +829,7 @@ function Lesson({ lesson, onBack }: { lesson: ShadowingLesson; onBack: () => voi
   const tab = (on: boolean) =>
     `shrink-0 px-4 min-h-11 rounded-full border text-sm font-semibold inline-flex items-center gap-2 transition-colors ${
       on
-        ? "border-teal-700 bg-teal-700 text-white dark:border-teal-600 dark:bg-teal-600"
+        ? "border-teal-700 bg-teal-700 text-white dark:border-teal-700 dark:bg-teal-700"
         : "border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
     }`;
   const divider = <span className="w-px h-6 shrink-0 bg-slate-200 dark:bg-zinc-700" aria-hidden="true" />;
@@ -1199,7 +1199,7 @@ export default function ShadowingTab({ resetKey }: { resetKey?: number }) {
                   onClick={() => setLevel(l)}
                   className={`shrink-0 px-4 min-h-10 rounded-full text-sm font-semibold border transition-colors ${
                     on
-                      ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-600 dark:border-teal-600"
+                      ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-700 dark:border-teal-700"
                       : "border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
                   }`}
                 >
@@ -1217,7 +1217,7 @@ export default function ShadowingTab({ resetKey }: { resetKey?: number }) {
           <button
             type="button"
             onClick={() => setOpenId(nextUp.entry.id)}
-            className="w-full flex items-center justify-between gap-3 rounded-2xl border border-teal-500/30 bg-teal-50/70 p-3.5 text-left hover:bg-teal-50 dark:border-teal-500/30 dark:bg-teal-500/10 dark:hover:bg-teal-500/15 transition-colors"
+            className="w-full flex items-center justify-between gap-3 rounded-2xl border border-teal-500/30 bg-teal-50/70 p-3.5 text-left hover:bg-teal-50 dark:border-teal-500/30 dark:bg-teal-500/10 dark:hover:bg-teal-800/15 transition-colors"
           >
             <div className="min-w-0">
               <div className="text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:text-teal-300">
@@ -1229,7 +1229,7 @@ export default function ShadowingTab({ resetKey }: { resetKey?: number }) {
                   `${nextUp.entry.level} · ${Math.max(1, Math.round(nextUp.entry.duration / 60))} phút`}
               </div>
             </div>
-            <span className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white dark:bg-teal-600">
+            <span className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white dark:bg-teal-700">
               Mở bài <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </button>

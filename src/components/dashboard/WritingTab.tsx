@@ -268,7 +268,7 @@ export default function WritingTab({ onOpenGrammarLesson, resetKey }: WritingTab
             <button
               onClick={() => setSelfCheck(true)}
               disabled={len < 10}
-              className="inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white text-base font-semibold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white text-base font-semibold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Check className="w-4 h-4" />
               Tự kiểm tra
@@ -277,7 +277,7 @@ export default function WritingTab({ onOpenGrammarLesson, resetKey }: WritingTab
             <button
               onClick={send}
               disabled={!canSend}
-              className="inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white text-base font-semibold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white text-base font-semibold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
               {busy ? "AI đang sửa…" : used >= STANDUP_PER_DAY ? "Hết lượt hôm nay" : "Nhờ AI sửa"}
@@ -307,7 +307,7 @@ export default function WritingTab({ onOpenGrammarLesson, resetKey }: WritingTab
                 if (!doneNote) recordDailyActivity(1);
                 showDone("Đã viết xong hôm nay. Viết mỗi ngày vài câu là cách nhanh nhất để nói được.");
               }}
-              className="min-h-11 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white font-semibold"
+              className="min-h-11 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white font-semibold"
             >
               Đã soát xong
             </button>

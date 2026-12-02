@@ -543,7 +543,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
           {onNavigateTab && (
             <button
               onClick={() => onNavigateTab("review")}
-              className="shrink-0 min-h-10 px-3.5 py-1.5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-sm transition-colors shadow-sm flex items-center gap-1.5"
+              className="shrink-0 min-h-10 px-3.5 py-1.5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold text-sm transition-colors shadow-sm flex items-center gap-1.5"
             >
               <Flame className="w-3.5 h-3.5" />
               <span>Mở phần Ôn tập ngay →</span>
@@ -582,7 +582,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                     setNotifFeedback(`Đã đặt mục tiêu mỗi ngày: ${g} câu.`);
                   }}
                   className={`min-h-10 py-2 rounded-lg text-xs font-mono font-medium transition-all ${dailyGoal === g
-                      ? "bg-teal-700 text-white shadow-sm font-bold dark:bg-teal-600"
+                      ? "bg-teal-700 text-white shadow-sm font-bold dark:bg-teal-700"
                       : "bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:border-slate-300"
                     }`}
                 >
@@ -612,7 +612,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                     setFocusMinutes(m);
                   }}
                   className={`min-h-10 py-2 rounded-lg text-xs font-mono font-medium transition-all ${focusMinutes === m
-                      ? "bg-teal-700 text-white shadow-sm font-bold dark:bg-teal-600"
+                      ? "bg-teal-700 text-white shadow-sm font-bold dark:bg-teal-700"
                       : "bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:border-slate-300"
                     }`}
                 >
@@ -659,7 +659,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                       setNotifFeedback(`Đã cập nhật "${cfg.title}" thành ${val}!`);
                     }}
                     className={`min-h-10 py-2 rounded-lg text-xs font-mono font-medium transition-all ${studyLimits[cfg.key] === val
-                        ? "bg-teal-700 text-white shadow-sm font-bold dark:bg-teal-600"
+                        ? "bg-teal-700 text-white shadow-sm font-bold dark:bg-teal-700"
                         : "bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:border-slate-300"
                       }`}
                   >
@@ -730,7 +730,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   disabled={togglingAutostart}
                   onClick={() => handleToggleAutostart(!autostart)}
                   className={`min-h-10 px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm disabled:opacity-50 ${autostart
-                      ? "bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white"
+                      ? "bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white"
                       : "bg-slate-200 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400"
                     }`}
                 >
@@ -773,7 +773,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
               <button
                 onClick={() => handleUpdateReminder({ enabled: !reminderSettings.enabled })}
                 className={`min-h-10 px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm ${reminderSettings.enabled
-                    ? "bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white"
+                    ? "bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white"
                     : "bg-slate-200 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400"
                   }`}
               >
@@ -839,7 +839,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   <button
                     onClick={handleTestNudge}
                     disabled={testingNudge}
-                    className="min-h-11 px-3.5 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 text-white text-sm font-semibold transition-colors shadow-sm flex items-center gap-1.5 shrink-0"
+                    className="min-h-11 px-3.5 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-50 text-white text-sm font-semibold transition-colors shadow-sm flex items-center gap-1.5 shrink-0"
                     title="Mở popup nhắc nhỏ có kèm 1 câu quiz"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -861,7 +861,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
             {IS_MOBILE && !hasOverlayPermission && (
               <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-2.5 text-xs">
-                  <span className="text-xl shrink-0">🦉</span>
+                  <BellRing className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0" aria-hidden="true" />
                   <div>
                     <div className="font-bold text-slate-900 dark:text-white">Quyền hiển thị trên ứng dụng khác chưa bật</div>
                     <div className="text-xs text-slate-600 dark:text-zinc-400">
@@ -871,7 +871,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                 </div>
                 <button
                   onClick={handleRequestOverlay}
-                  className="min-h-11 px-3.5 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold transition-colors shrink-0"
+                  className="min-h-11 px-3.5 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-sm font-semibold transition-colors shrink-0"
                 >
                   Cấp quyền hiển thị nổi
                 </button>
@@ -889,7 +889,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   <button
                     onClick={() => handleTestNudgeIn(5)}
                     disabled={testingNudge}
-                    className="min-h-10 px-3 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 active:scale-95 text-white font-semibold text-xs transition-colors shadow-sm"
+                    className="min-h-10 px-3 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 active:scale-95 text-white font-semibold text-xs transition-colors shadow-sm"
                   >
                     Thử sau 5s (thoát app)
                   </button>
@@ -917,7 +917,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                 </div>
                 <button
                   onClick={handleCancelSnooze}
-                  className="min-h-10 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors"
+                  className="min-h-10 px-3 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition-colors"
                 >
                   Hủy hoãn ngay
                 </button>
@@ -946,7 +946,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                         key={val}
                         onClick={() => handleUpdateReminder({ intervalMinutes: val })}
                         className={`min-h-10 min-h-10 py-2 px-2 rounded-xl text-xs font-semibold transition-all text-center ${isSelected
-                            ? "bg-teal-700 text-white shadow-sm dark:bg-teal-600"
+                            ? "bg-teal-700 text-white shadow-sm dark:bg-teal-700"
                             : "bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:border-teal-500"
                           }`}
                       >
@@ -980,7 +980,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                         key={val}
                         onClick={() => handleUpdateReminder({ snoozeMinutes: val })}
                         className={`min-h-10 min-h-10 py-2 px-2 rounded-xl text-xs font-semibold transition-all text-center ${isSelected
-                            ? "bg-amber-600 text-white shadow-sm shadow-amber-600/30"
+                            ? "bg-amber-700 text-white shadow-sm shadow-amber-600/30"
                             : "bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:border-amber-500"
                           }`}
                       >
@@ -1232,7 +1232,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                         key={item.count}
                         onClick={() => handleUpdateReminder({ wordsPerSession: item.count })}
                         className={`min-h-10 py-2 px-2 rounded-xl text-xs font-semibold transition-all text-center flex flex-col items-center gap-0.5 ${isSelected
-                            ? "bg-teal-700 text-white shadow-sm dark:bg-teal-600"
+                            ? "bg-teal-700 text-white shadow-sm dark:bg-teal-700"
                             : "bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:border-teal-500"
                           }`}
                       >
@@ -1269,7 +1269,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                         key={level}
                         onClick={() => handleUpdateReminder({ blurOverlay: level })}
                         className={`min-h-10 py-2 px-2 rounded-xl text-xs font-semibold transition-all text-center ${isSelected
-                            ? "bg-teal-700 text-white shadow-sm dark:bg-teal-600"
+                            ? "bg-teal-700 text-white shadow-sm dark:bg-teal-700"
                             : "bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:border-teal-500"
                           }`}
                       >
@@ -1424,7 +1424,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                 spellCheck={false}
                 data-lpignore="true"
                 data-1p-ignore="true"
-                className="flex-1 w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                className="flex-1 w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
               />
               <button
                 type="button"
@@ -1437,7 +1437,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
               <button
                 type="submit"
                 disabled={savingApiKey || !apiKeyInput.trim()}
-                className="min-h-11 w-full sm:w-auto px-4 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 text-white font-semibold text-sm transition-colors shrink-0 shadow-sm flex items-center justify-center gap-1.5"
+                className="min-h-11 w-full sm:w-auto px-4 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-50 text-white font-semibold text-sm transition-colors shrink-0 shadow-sm flex items-center justify-center gap-1.5"
               >
                 {savingApiKey ? (
                   <>
@@ -1473,7 +1473,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                 spellCheck={false}
                 data-lpignore="true"
                 data-1p-ignore="true"
-                className="flex-1 w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                className="flex-1 w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
               />
               {apiKeyStatus?.configured && (
                 <button
@@ -1541,12 +1541,12 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                     data-lpignore="true"
                     data-1p-ignore="true"
                     data-form-type="other"
-                    className="flex-1 w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                    className="flex-1 w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
                   />
                   <button
                     type="submit"
                     disabled={checkingCli}
-                    className="min-h-11 w-full sm:w-auto px-4 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-sm transition-colors shrink-0 shadow-sm flex items-center justify-center gap-1.5"
+                    className="min-h-11 w-full sm:w-auto px-4 py-2 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold text-sm transition-colors shrink-0 shadow-sm flex items-center justify-center gap-1.5"
                   >
                     {customCliSaved ? (
                       <>
@@ -1641,7 +1641,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   <div className="p-3 md:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2.5 shadow-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center text-xs font-mono">
+                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-700 text-white flex items-center justify-center text-xs font-mono">
                           1
                         </span>
                         Tải & Cài đặt Antigravity CLI
@@ -1651,7 +1651,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                         className="text-xs text-slate-500 hover:text-teal-700 dark:text-zinc-400 dark:hover:text-teal-300 flex items-center gap-1 font-mono"
                       >
                         {copiedIndex === "mac-1" ? (
-                          <Check className="w-3.5 h-3.5 text-green-600" />
+                          <Check className="w-3.5 h-3.5 text-green-700" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -1671,7 +1671,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   <div className="p-3 md:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2.5 shadow-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center text-xs font-mono">
+                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-700 text-white flex items-center justify-center text-xs font-mono">
                           2
                         </span>
                         Cấp quyền thực thi & Đưa vào biến môi trường PATH
@@ -1683,7 +1683,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                         className="text-xs text-slate-500 hover:text-teal-700 dark:text-zinc-400 dark:hover:text-teal-300 flex items-center gap-1 font-mono"
                       >
                         {copiedIndex === "mac-2" ? (
-                          <Check className="w-3.5 h-3.5 text-green-600" />
+                          <Check className="w-3.5 h-3.5 text-green-700" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -1702,7 +1702,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   <div className="p-3 md:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2.5 shadow-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center text-xs font-mono">
+                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-700 text-white flex items-center justify-center text-xs font-mono">
                           3
                         </span>
                         Đăng nhập tài khoản Google (Xác thực 1 lần duy nhất)
@@ -1712,7 +1712,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                         className="text-xs text-slate-500 hover:text-teal-700 dark:text-zinc-400 dark:hover:text-teal-300 flex items-center gap-1 font-mono"
                       >
                         {copiedIndex === "mac-3" ? (
-                          <Check className="w-3.5 h-3.5 text-green-600" />
+                          <Check className="w-3.5 h-3.5 text-green-700" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -1731,7 +1731,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   <div className="p-3 md:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2.5 shadow-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center text-xs font-mono">
+                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-700 text-white flex items-center justify-center text-xs font-mono">
                           4
                         </span>
                         Kiểm tra phản hồi & Kết nối với MyEnglish
@@ -1743,7 +1743,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                         className="text-xs text-slate-500 hover:text-teal-700 dark:text-zinc-400 dark:hover:text-teal-300 flex items-center gap-1 font-mono"
                       >
                         {copiedIndex === "mac-4" ? (
-                          <Check className="w-3.5 h-3.5 text-green-600" />
+                          <Check className="w-3.5 h-3.5 text-green-700" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -1768,7 +1768,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                 <div className="space-y-4 animate-in fade-in duration-200">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                      <span className="p-1 rounded-md bg-teal-700 dark:bg-teal-600 text-white">
+                      <span className="p-1 rounded-md bg-teal-700 dark:bg-teal-700 text-white">
                         <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
                           <path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.951-1.801" />
                         </svg>
@@ -1784,7 +1784,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   <div className="p-3 md:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2.5 shadow-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center text-xs font-mono">
+                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-700 text-white flex items-center justify-center text-xs font-mono">
                           1
                         </span>
                         Cài đặt Antigravity CLI qua PowerShell (Khuyên dùng)
@@ -1794,7 +1794,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                         className="text-xs text-slate-500 hover:text-teal-700 dark:text-zinc-400 dark:hover:text-teal-300 flex items-center gap-1 font-mono"
                       >
                         {copiedIndex === "win-1" ? (
-                          <Check className="w-3.5 h-3.5 text-green-600" />
+                          <Check className="w-3.5 h-3.5 text-green-700" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -1815,7 +1815,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   <div className="p-3 md:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2.5 shadow-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center text-xs font-mono">
+                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-700 text-white flex items-center justify-center text-xs font-mono">
                           2
                         </span>
                         Đăng nhập tài khoản Google (OAuth Web Login)
@@ -1825,7 +1825,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                         className="text-xs text-slate-500 hover:text-teal-700 dark:text-zinc-400 dark:hover:text-teal-300 flex items-center gap-1 font-mono"
                       >
                         {copiedIndex === "win-2" ? (
-                          <Check className="w-3.5 h-3.5 text-green-600" />
+                          <Check className="w-3.5 h-3.5 text-green-700" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -1845,7 +1845,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   <div className="p-3 md:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2.5 shadow-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center text-xs font-mono">
+                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-700 text-white flex items-center justify-center text-xs font-mono">
                           3
                         </span>
                         Chạy thử nghiệm lệnh phân tích trên PowerShell
@@ -1857,7 +1857,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                         className="text-xs text-slate-500 hover:text-teal-700 dark:text-zinc-400 dark:hover:text-teal-300 flex items-center gap-1 font-mono"
                       >
                         {copiedIndex === "win-3" ? (
-                          <Check className="w-3.5 h-3.5 text-green-600" />
+                          <Check className="w-3.5 h-3.5 text-green-700" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -1876,7 +1876,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   <div className="p-3 md:p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2.5 shadow-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center text-xs font-mono">
+                        <span className="w-5 h-5 rounded-full bg-teal-700 dark:bg-teal-700 text-white flex items-center justify-center text-xs font-mono">
                           4
                         </span>
                         Cấu hình & Kết nối trong MyEnglish (Windows)
@@ -1962,7 +1962,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                       setNotifFeedback(`Đã cập nhật mục tiêu ghi nhớ thành ${Math.round(val * 100)}%!`);
                     }}
                     className={`min-h-10 py-2 rounded-lg text-xs font-mono font-medium transition-all ${fsrsSettings.requestRetention === val
-                        ? "bg-teal-700 text-white shadow-sm font-bold dark:bg-teal-600"
+                        ? "bg-teal-700 text-white shadow-sm font-bold dark:bg-teal-700"
                         : "bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:border-slate-300"
                       }`}
                   >
@@ -2068,7 +2068,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                   <button
                     onClick={handleTestPopupQuiz}
                     disabled={testingPopup}
-                    className="min-h-11 w-full py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-40 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
+                    className="min-h-11 w-full py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-40 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
                   >
                     <Zap className={`w-3.5 h-3.5 ${testingPopup ? "animate-bounce" : ""}`} />
                     <span>{testingPopup ? "Đang mở..." : "Bật thử Pop-up Quiz ngay"}</span>

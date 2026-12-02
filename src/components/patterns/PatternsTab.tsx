@@ -11,7 +11,8 @@ import { isFinished, setFocus, setGoal, skipLevel, skipStage, unskipLevel, unski
 import { addStageWords } from "@/services/roadmap/words";
 import { PAGE_CONTAINER } from "../dashboard/shared";
 import { PATTERNS_AUTOSTART_KEY } from "../dashboard/runTask";
-import { asrAvailable, speechUnavailableText } from "@/services/pronunciationCheck";
+import InfoTip from "../ui/InfoTip";
+import SpeechNoticeBanner from "../ui/SpeechNoticeBanner";
 import GrammarTipCard from "../grammar/GrammarTipCard";
 import Collapse from "../ui/Collapse";
 import { Button, Card, ProgressBar } from "../ui/kit";
@@ -260,11 +261,19 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
     <div className={PAGE_CONTAINER}>
       <div className="max-w-2xl mx-auto w-full space-y-4">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-zinc-100">Lộ trình nói</h2>
+          <div className="flex items-center gap-1">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-zinc-100">Lộ trình nói</h2>
+            <InfoTip title="Cách học Lộ trình nói" compact>
+              <p>
+                Mỗi chặng một chủ đề: học vài mẫu câu, thay chỗ trống, ghép câu, trả lời nhanh, rồi nói một hội thoại.
+                Gặp lại cùng câu nhiều lần là nói được mà không cần nghĩ.
+              </p>
+            </InfoTip>
+          </div>
           <p className="text-sm text-slate-500 dark:text-zinc-400">
-            Mỗi chặng một chủ đề: học vài mẫu câu, thay chỗ trống, ghép câu, trả lời nhanh, rồi nói một hội thoại. Gặp lại cùng câu nhiều lần là nói được mà không cần nghĩ.
+            Học theo từng chặng từ mẫu câu đến hội thoại.
           </p>
-          {!asrAvailable() && <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">{speechUnavailableText()}</p>}
+          <SpeechNoticeBanner className="mt-2" />
         </div>
 
         {PATTERNS.length === 0 && <p className="text-sm text-slate-500 dark:text-zinc-400">Chưa có mẫu câu nào.</p>}
@@ -321,7 +330,9 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
                 <ProgressBar value={(finishedCount / Math.max(1, stages.length)) * 100} />
               </div>
               <p className="text-sm text-slate-500 dark:text-zinc-400">
-                Đã xong {finishedCount}/{stages.length} chặng · còn {etaText} nếu học {minutes} phút mỗi ngày
+                {finishedCount >= 3
+                  ? `Đã xong ${finishedCount}/${stages.length} chặng · còn ${etaText} nếu học ${minutes} phút mỗi ngày`
+                  : `Đã xong ${finishedCount}/${stages.length} chặng · Chặng này ~${plan.minutes} phút`}
               </p>
             </div>
             {startsLower && (
@@ -423,7 +434,7 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
                       status === "done" || status === "skipped"
                         ? "bg-green-600 text-white"
                         : status === "current"
-                          ? "bg-teal-700 text-white dark:bg-teal-600"
+                          ? "bg-teal-700 text-white dark:bg-teal-700"
                           : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300"
                     }`}
                   >

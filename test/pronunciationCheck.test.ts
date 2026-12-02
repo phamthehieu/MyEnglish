@@ -14,6 +14,7 @@ import {
   judge,
   SILENCE_PEAK,
   WEAK_CONFIDENCE,
+  speechUnavailableText,
 } from "@/services/pronunciationCheck";
 import { PRONUNCIATION_LESSONS } from "@/data/pronunciation";
 import { CHECK_AGAINST } from "@/data/pronunciationCheckData";
@@ -222,5 +223,24 @@ describe("canCheck / decoysFor", () => {
     const l = byId("pron-final-sounds");
     expect(decoysFor(l, "fix", ["a", "b", "c", "d"])).toEqual([]);
     expect(decoysFor(l, "fix", ["a", "b"]).length).toBe(2);
+  });
+});
+
+describe("speechUnavailableText", () => {
+  it("gives iOS-specific guidance on iPhone/iPad Tauri builds", () => {
+    const prevTauri = (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+    const origUa = navigator.userAgent;
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", configurable: true });
+    try {
+      expect(speechUnavailableText()).toContain("Bản iPhone chưa chấm được giọng nói");
+    } finally {
+      Object.defineProperty(navigator, "userAgent", { value: origUa, configurable: true });
+      if (prevTauri === undefined) {
+        delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+      } else {
+        (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = prevTauri;
+      }
+    }
   });
 });

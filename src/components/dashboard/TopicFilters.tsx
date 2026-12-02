@@ -34,7 +34,7 @@ export default function TopicFilters({
       <button
         onClick={() => setSelectedTopic("all")}
         className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors ${selectedTopic === "all"
-          ? "border border-teal-700 bg-teal-700 font-semibold text-white dark:border-teal-600 dark:bg-teal-600"
+          ? "border border-teal-700 bg-teal-700 font-semibold text-white dark:border-teal-700 dark:bg-teal-700"
           : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
           }`}
       >
@@ -53,7 +53,7 @@ export default function TopicFilters({
             key={top}
             onClick={() => setSelectedTopic(isSelected ? "all" : top)}
             className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors ${isSelected
-              ? "border border-teal-700 bg-teal-700 font-semibold text-white dark:border-teal-600 dark:bg-teal-600"
+              ? "border border-teal-700 bg-teal-700 font-semibold text-white dark:border-teal-700 dark:bg-teal-700"
               : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
               }`}
           >
@@ -70,7 +70,7 @@ export default function TopicFilters({
       {selectedTopic !== "all" && (
         <button
           onClick={() => handleStartReview(false, selectedTopic)}
-          className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+          className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800"
         >
           <Play className="w-3.5 h-3.5 fill-white" />
           <span>

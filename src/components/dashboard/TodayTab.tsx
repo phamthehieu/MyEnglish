@@ -1,10 +1,13 @@
 import { RankPanel, useRankPanelVisible } from "./RankWidgets";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bug, Check, ChevronDown, ChevronRight, Compass, Layers, Zap } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Bug, Check, ChevronDown, ChevronRight, Compass, Layers } from "lucide-react";
 import { Button, Card, ProgressRing } from "../ui/kit";
+import { EmptyBooksIllustration } from "../ui/illustrations";
+import InfoTip from "../ui/InfoTip";
 import type { WordDetail } from "@/types/database";
 import type { TodayWork } from "@/services/smartReview";
-import { getUnmasteredWords, youngWordCap } from "@/services/smartReview";
+import { getUnmasteredWords, getXPState, youngWordCap } from "@/services/smartReview";
+import { triggerConfetti } from "@/utils/confetti";
 import { getLocalDateString, type StreakStats } from "@/services/streak";
 import { minutesFor, type ComebackStatus } from "@/services/comeback";
 import { loadCoverage, type Coverage } from "@/services/coverage";
@@ -19,7 +22,7 @@ import {
 } from "@/services/pronunciation";
 import { getAllMetPhonemeWords } from "@/services/ipaPhonemes";
 import { chosenLevel, isBeginner } from "@/services/learnerProfile";
-import { isReflexPracticedToday, REFLEX_MAX_RUN_XP } from "@/services/reflexChallenge";
+import { isReflexPracticedToday } from "@/services/reflexChallenge";
 import { getAllGrammarProgress, getDueGrammarLessons, initGrammarStorage } from "@/services/grammarService";
 import { getTodayGrammarPlan } from "@/services/grammarPath";
 import { countWordStatus, WORD_STATUS_LABELS } from "@/services/wordStatus";
@@ -142,6 +145,27 @@ export default function TodayTab({
   const [reflexDone, setReflexDone] = useState(() => isReflexPracticedToday(now));
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const closeFeedback = useCallback(() => setFeedbackOpen(false), []);
+  const prevTodayXpRef = useRef<number>(getXPState().todayXP);
+  const [xpBurst, setXpBurst] = useState<{ id: number; amount: number } | null>(null);
+
+  useEffect(() => {
+    const onXp = () => {
+      const next = getXPState().todayXP;
+      const delta = next - prevTodayXpRef.current;
+      prevTodayXpRef.current = next;
+      if (delta > 0) {
+        setXpBurst({ id: Date.now(), amount: delta });
+      }
+    };
+    window.addEventListener("myenglish-xp-updated", onXp);
+    return () => window.removeEventListener("myenglish-xp-updated", onXp);
+  }, []);
+
+  useEffect(() => {
+    if (!xpBurst) return;
+    const t = window.setTimeout(() => setXpBurst(null), 1200);
+    return () => window.clearTimeout(t);
+  }, [xpBurst]);
 
   useEffect(() => {
     const onReflexUpdate = () => setReflexDone(isReflexPracticedToday(fixedNow ?? new Date()));
@@ -175,9 +199,7 @@ export default function TodayTab({
             : null;
           const next = nextPronunciationLesson(lessons, progress);
           const doneToday = pronunciationPracticedToday(at);
-          const lessonTitle = dailySound
-            ? `Âm hôm nay: ${dailySound.title} — ${dailySound.tagline}`
-            : (next?.title ?? null);
+          const lessonTitle = dailySound ? dailySound.title : (next?.title ?? null);
           setPron(
             dailySound || next || doneToday
               ? { doneToday, lessonTitle, soundId: dailySound?.id ?? null }
@@ -326,8 +348,25 @@ export default function TodayTab({
   };
   const pathLabel = AI_VOCAB_ENABLED ? "Thêm từ bằng AI" : "Bộ từ theo cấp độ";
 
+  const todayCore = empty ? [] : coreTasks(tasks);
+  const doneCoreCount = todayCore.filter((t) => t.done).length;
+  const totalCoreCount = todayCore.length;
+  const heroGoalPct = totalCoreCount > 0 ? Math.round((doneCoreCount / totalCoreCount) * 100) : 0;
+  const heroGoalDone = totalCoreCount > 0 && doneCoreCount >= totalCoreCount;
+
+  // Celebrate once per local day when all core Today tasks complete (skipped under fixedNow previews)
+  useEffect(() => {
+    if (fixedNow || loading || empty || !heroGoalDone) return;
+    const key = `myenglish_today_done_confetti_${today}`;
+    try {
+      if (localStorage.getItem(key) === "1") return;
+      localStorage.setItem(key, "1");
+      triggerConfetti();
+    } catch {}
+  }, [fixedNow, loading, empty, heroGoalDone, today]);
+
   const showQuests = !loading && !empty;
-  const twoColumns = showQuests || showRank || !!onStartReflex;
+  const twoColumns = showQuests || showRank;
   const [moreOpen, setMoreOpen] = useState(false);
   const [showWidgetPin, setShowWidgetPin] = useState(() => canPinHomeWidget());
   const moreClass = moreOpen ? "" : "hidden min-[1000px]:block";
@@ -359,36 +398,47 @@ export default function TodayTab({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("analytics")}
-                title="Mục tiêu hôm nay (bấm để xem tiến độ)"
-                className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/15 bg-white/10 py-2 pl-2 pr-3.5 text-left backdrop-blur-md transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300/60"
-              >
-                <ProgressRing
-                  value={streakStats.goalPercentage}
-                  size={38}
-                  stroke={4}
-                  done={streakStats.goalReached}
-                  trackClassName="stroke-white/20"
-                  fillClassName={streakStats.goalReached ? "stroke-emerald-300" : "stroke-teal-300"}
-                >
-                  {streakStats.goalReached ? (
-                    <Check className="h-4 w-4 text-emerald-300" strokeWidth={3} />
-                  ) : (
-                    <span className="text-[10px] font-extrabold text-teal-200">{streakStats.goalPercentage}%</span>
-                  )}
-                </ProgressRing>
-                <span className="leading-tight">
-                  <span className="block text-sm font-extrabold text-white">
-                    {streakStats.todayCount}/{streakStats.dailyGoal} câu
+              <div className="relative shrink-0">
+                {xpBurst && (
+                  <span
+                    key={xpBurst.id}
+                    aria-live="polite"
+                    className="pointer-events-none absolute -top-3 right-2 z-10 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-extrabold text-amber-950 shadow-sm animate-xp-float"
+                  >
+                    +{xpBurst.amount} XP
                   </span>
-                  <span className="block text-[11px] text-teal-100/80">Mục tiêu ngày</span>
-                </span>
-              </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("analytics")}
+                  title="Mục tiêu hôm nay (bấm để xem tiến độ)"
+                  className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/15 bg-white/10 py-2 pl-2 pr-3.5 text-left backdrop-blur-md transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300/60"
+                >
+                  <ProgressRing
+                    value={heroGoalPct}
+                    size={38}
+                    stroke={4}
+                    done={heroGoalDone}
+                    trackClassName="stroke-white/20"
+                    fillClassName={heroGoalDone ? "stroke-emerald-300" : "stroke-teal-300"}
+                  >
+                    {heroGoalDone ? (
+                      <Check className="h-4 w-4 text-emerald-300" strokeWidth={3} />
+                    ) : (
+                      <span className="text-[10px] font-extrabold text-teal-200">{heroGoalPct}%</span>
+                    )}
+                  </ProgressRing>
+                  <span className="leading-tight">
+                    <span className="block text-sm font-extrabold text-white">
+                      {totalCoreCount > 0 ? `${doneCoreCount}/${totalCoreCount} việc` : "Bắt đầu"}
+                    </span>
+                    <span className="block text-[11px] text-teal-100/80">Mục tiêu hôm nay</span>
+                  </span>
+                </button>
+              </div>
             </div>
 
-            {!loading && !empty && (
+            {!loading && !empty && hasStudied && (
               <div className="grid grid-cols-3 divide-x divide-white/15 rounded-2xl border border-white/15 bg-white/10 py-2.5 text-center backdrop-blur-md">
                 <button
                   type="button"
@@ -406,17 +456,30 @@ export default function TodayTab({
                   <div className="font-mono text-lg font-extrabold text-white sm:text-xl">{status.learning}</div>
                   <div className="text-[11px] text-teal-50/85">từ {WORD_STATUS_LABELS.learning.toLowerCase()}</div>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("analytics")}
-                  title={gain && baseline ? `Tăng từ ngày ${baseline.day.split("-").slice(1).reverse().map(Number).join("/")}` : "Số từ bạn đã nhận ra trong văn bản giao tiếp & công việc thực tế"}
-                  className="px-2 transition-opacity hover:opacity-85"
-                >
-                  <div className="font-mono text-lg font-extrabold text-amber-300 sm:text-xl">
-                    {gain ? `${gain.from}%→${gain.to}%` : coverage ? `~${coverage.percent}%` : "…"}
+                <div className="px-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("analytics")}
+                    className="w-full transition-opacity hover:opacity-85"
+                  >
+                    <div className="font-mono text-lg font-extrabold text-amber-300 sm:text-xl">
+                      {gain ? `${gain.from}%→${gain.to}%` : coverage ? `~${coverage.percent}%` : "…"}
+                    </div>
+                  </button>
+                  <div className="inline-flex items-center justify-center gap-0.5 text-[11px] text-teal-50/85">
+                    <button type="button" onClick={() => setActiveTab("analytics")} className="hover:underline">
+                      đọc hiểu
+                    </button>
+                    <InfoTip title="Tỷ lệ đọc hiểu" tone="onDark" compact>
+                      <p>Phần trăm từ bạn biết trong bài đọc công việc và giao tiếp thực tế.</p>
+                      {gain && baseline && (
+                        <p className="mt-2 text-xs text-slate-500 dark:text-zinc-400">
+                          Tăng từ ngày {baseline.day.split("-").slice(1).reverse().map(Number).join("/")}.
+                        </p>
+                      )}
+                    </InfoTip>
                   </div>
-                  <div className="text-[11px] text-teal-50/85">hiểu văn bản</div>
-                </button>
+                </div>
               </div>
             )}
           </div>
@@ -432,13 +495,16 @@ export default function TodayTab({
             {loading ? (
               <div className="h-72 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 animate-pulse" />
             ) : empty ? (
-              <Card className="space-y-3">
-                <p className="text-lg font-bold text-slate-900 dark:text-white">Chưa có từ nào để học</p>
-                <p className="text-slate-600 dark:text-zinc-300">
-                  {AI_VOCAB_ENABLED
-                    ? `Mở "${pathLabel}" để thêm vài từ đầu tiên.`
-                    : `Mở "${pathLabel}" và chọn cấp độ (ví dụ A1): mỗi ngày app chọn các bộ từ thông dụng nhất để bạn lấy lại gốc từng bước.`}
-                </p>
+              <Card className="space-y-4 text-center py-6">
+                <EmptyBooksIllustration className="mx-auto h-24 w-24" />
+                <div className="mx-auto max-w-md space-y-1.5">
+                  <p className="text-lg font-bold text-slate-900 dark:text-white">Sẵn sàng học 5 từ đầu tiên?</p>
+                  <p className="text-sm text-slate-600 dark:text-zinc-300">
+                    {AI_VOCAB_ENABLED
+                      ? `Mở "${pathLabel}" để thêm vài từ đầu tiên.`
+                      : `Chọn cấp độ (gợi ý A1) trong "${pathLabel}" để mỗi ngày học nhẹ vài từ thông dụng nhất.`}
+                  </p>
+                </div>
                 <Button size="lg" block autoFocus onClick={() => setActiveTab("capture")}>
                   <Layers className="h-5 w-5" /> Mở {pathLabel}
                 </Button>
@@ -495,23 +561,9 @@ export default function TodayTab({
               </button>
             )}
 
-            {/* 3. Quick Utility Grid (Reflex Challenge & Home Screen Widget) */}
-            {(onStartReflex || showWidgetPin) && (
-              <div className={`grid gap-3 ${onStartReflex && showWidgetPin ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
-                {onStartReflex && (
-                  <Card className="flex items-center gap-3 p-3.5">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300">
-                      <Zap className="h-5 w-5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold text-slate-900 dark:text-white">Phản xạ nhanh</span>
-                      <span className="block text-xs text-slate-500 dark:text-zinc-400">Ôn tốc độ · +{REFLEX_MAX_RUN_XP} XP</span>
-                    </span>
-                    <Button size="sm" variant="secondary" onClick={onStartReflex}>
-                      Chơi
-                    </Button>
-                  </Card>
-                )}
+            {/* 3. Home Screen Widget */}
+            {showWidgetPin && (
+              <div className="grid grid-cols-1 gap-3">
 
                 {showWidgetPin && (
                   <Card className="flex items-center gap-3 p-3.5">

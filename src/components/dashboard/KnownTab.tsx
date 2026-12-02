@@ -90,7 +90,7 @@ export default function KnownTab({ onCheckNow }: KnownTabProps) {
   const chip = (active: boolean) =>
     `inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-sm font-semibold transition-colors ${
       active
-        ? "bg-teal-700 text-white dark:bg-teal-600"
+        ? "bg-teal-700 text-white dark:bg-teal-700"
         : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
     }`;
 
@@ -125,7 +125,7 @@ export default function KnownTab({ onCheckNow }: KnownTabProps) {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={() => onCheckNow(toCheck)}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800"
             >
               <Play className="w-4 h-4 fill-white" /> Kiểm tra ngay {toCheck.length} từ{checkLevel ? ` ${checkLevel}` : ""}
             </button>
@@ -149,7 +149,7 @@ export default function KnownTab({ onCheckNow }: KnownTabProps) {
             onClick={() => setView(v)}
             className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
               view === v
-                ? "bg-teal-700 text-white dark:bg-teal-600"
+                ? "bg-teal-700 text-white dark:bg-teal-700"
                 : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             }`}
           >
@@ -165,7 +165,7 @@ export default function KnownTab({ onCheckNow }: KnownTabProps) {
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            className="min-h-11 w-full rounded-2xl border border-slate-300 bg-white pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-500 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500 sm:w-56 sm:text-sm"
+            className="min-h-11 w-full rounded-2xl border border-slate-300 bg-white pl-9 pr-3 text-base text-slate-900 placeholder:text-slate-500 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-400 sm:w-56 sm:text-sm"
           />
         </label>
       </div>
@@ -258,7 +258,7 @@ export default function KnownTab({ onCheckNow }: KnownTabProps) {
                     aria-current={n === current.page ? "page" : undefined}
                     className={`h-11 min-w-11 rounded-full px-2 text-sm font-semibold transition-colors ${
                       n === current.page
-                        ? "bg-teal-700 text-white dark:bg-teal-600"
+                        ? "bg-teal-700 text-white dark:bg-teal-700"
                         : "text-slate-700 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                     }`}
                   >

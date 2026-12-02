@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { AlarmClock, Award, CalendarCheck, Check, Play, RotateCcw, Sparkles, Zap } from "lucide-react";
+import { AlarmClock, CalendarCheck, Check, Play, RotateCcw, Sparkles, Zap } from "lucide-react";
+import { DayDoneIllustration } from "../ui/illustrations";
 import type { FSRSResult } from "@/services/srs";
 import type { WordDetail, ReviewCard } from "@/types/database";
 import type { XPState } from "@/services/smartReview";
@@ -78,9 +79,7 @@ export default function SessionSummary({
   return (
     <div className="w-full flex-1 min-h-0 overflow-y-auto flex flex-col">
       <div className="flex flex-col items-center p-6 md:p-8 max-w-xl mx-auto text-center space-y-5 my-auto animate-in zoom-in-95 duration-200 w-full py-8">
-        <div className="w-16 h-16 rounded-full bg-green-600 flex items-center justify-center text-white">
-          <Award className="w-8 h-8" />
-        </div>
+        <DayDoneIllustration className="w-20 h-20" />
 
       <div className="space-y-1">
         <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Xong phiên học! 🎉</h2>
@@ -224,7 +223,7 @@ export default function SessionSummary({
           <button
             type="button"
             onClick={onRestartWithNext}
-            className="w-full sm:w-auto justify-center px-6 min-h-12 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white text-sm font-semibold shadow-sm transition-all inline-flex items-center gap-2 active:scale-98 cursor-pointer"
+            className="w-full sm:w-auto justify-center px-6 min-h-12 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white text-sm font-semibold shadow-sm transition-all inline-flex items-center gap-2 active:scale-98 cursor-pointer"
           >
             <Play className="w-4 h-4 fill-white" /> Ôn tiếp 1 hiệp ({Math.min(10, dueLeft)} thẻ)
           </button>
@@ -235,7 +234,7 @@ export default function SessionSummary({
           className={`w-full sm:w-auto justify-center px-6 min-h-12 rounded-xl text-sm font-semibold transition-all inline-flex items-center gap-2 active:scale-98 cursor-pointer ${
             dueLeft > 0
               ? "border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 hover:bg-slate-50 shadow-2xs"
-              : "bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white shadow-sm"
+              : "bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white shadow-sm"
           }`}
         >
           <Sparkles className="w-4 h-4" /> {dueLeft > 0 ? "Nghỉ ngơi & Hoàn tất" : "Hoàn tất"}

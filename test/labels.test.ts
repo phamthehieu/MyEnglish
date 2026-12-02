@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { memoryLabel, topicLabel } from "@/utils/labels";
+import { formatPartOfSpeech, memoryLabel, topicLabel } from "@/utils/labels";
 
 describe("topicLabel", () => {
   it("shows the catch-all topic as 'Chung', whatever is stored", () => {
@@ -30,5 +30,15 @@ describe("memoryLabel", () => {
     expect(memoryLabel(29)).toBe("nhớ 29 ngày");
     expect(memoryLabel(45)).toBe("nhớ 2 tháng");
     expect(memoryLabel(400)).toBe("nhớ 1 năm");
+  });
+});
+
+describe("formatPartOfSpeech", () => {
+  it("translates standard English POS tags and multi-value lists into Vietnamese", () => {
+    expect(formatPartOfSpeech("noun")).toBe("Danh từ");
+    expect(formatPartOfSpeech("noun, verb")).toBe("Danh từ, Động từ");
+    expect(formatPartOfSpeech("phrasal verb")).toBe("Cụm động từ");
+    expect(formatPartOfSpeech("")).toBe("");
+    expect(formatPartOfSpeech(null)).toBe("");
   });
 });

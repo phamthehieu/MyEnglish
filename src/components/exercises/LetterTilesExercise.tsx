@@ -467,7 +467,7 @@ export default function LetterTilesExercise({
           const isFixed = FIXED.test(slotChar);
           if (isFixed) {
             return (
-              <span key={i} className="w-4 flex items-center justify-center font-bold text-slate-400 dark:text-zinc-500">
+              <span key={i} className="w-4 flex items-center justify-center font-bold text-slate-400 dark:text-zinc-400">
                 {slotChar === " " ? "" : slotChar}
               </span>
             );
@@ -587,7 +587,7 @@ export default function LetterTilesExercise({
               title={used ? "Bấm để xóa chữ này khỏi từ đã ghép" : undefined}
               className={`w-12 h-12 rounded-2xl text-lg font-bold font-mono transition-colors ${
                 used || state === "give_up"
-                  ? "bg-slate-50 dark:bg-zinc-800/50 text-slate-400 dark:text-zinc-500 border border-dashed border-slate-300 dark:border-zinc-700 cursor-not-allowed opacity-60"
+                  ? "bg-slate-50 dark:bg-zinc-800/50 text-slate-400 dark:text-zinc-400 border border-dashed border-slate-300 dark:border-zinc-700 cursor-not-allowed opacity-60"
                   : "bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-zinc-100 shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:border-teal-700 hover:bg-teal-50 dark:hover:border-teal-400 dark:hover:bg-teal-400/10 active:scale-95 cursor-pointer"
               }`}
             >
@@ -600,7 +600,7 @@ export default function LetterTilesExercise({
       {/* What the exercise says now. Always the same height, so nothing moves under the learner's finger */}
       <div className="min-h-[28px] flex items-center justify-center px-1 text-sm text-center" aria-live="polite">
         {state === "correct" ? (
-          <span className="inline-flex items-center gap-1.5 font-semibold text-green-700 dark:text-green-400 animate-in fade-in">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-green-700 dark:text-green-400 animate-feedback-ok">
             <CheckCircle2 className="w-4 h-4 shrink-0" /> {target}
           </span>
         ) : state === "give_up" ? (
@@ -627,7 +627,7 @@ export default function LetterTilesExercise({
           type="button"
           onClick={() => check(picked)}
           disabled={!canCheck}
-          className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:pointer-events-none text-white font-semibold text-base shadow-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:pointer-events-none text-white font-semibold text-base shadow-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>Kiểm tra</span>
           <kbd className="px-1.5 py-0.5 bg-white/20 rounded text-[10px] font-mono leading-none">Enter</kbd>

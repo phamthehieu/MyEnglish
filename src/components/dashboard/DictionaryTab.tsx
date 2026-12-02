@@ -8,14 +8,19 @@ import {
   Globe,
   History,
   Languages,
+  Lightbulb,
+  Link2,
   Loader2,
+  MessageSquare,
   Mic,
   Plus,
   Search,
   Snail,
   Sparkles,
   Star,
+  Target,
   Trash2,
+  Type,
   Volume2,
   X,
 } from "lucide-react";
@@ -48,6 +53,7 @@ import { wordStatus, WORD_STATUS_LABELS } from "@/services/wordStatus";
 import { MicCheck } from "./PronunciationMicCheck";
 import type { PronunciationLesson } from "@/types/pronunciation";
 import { useBackHandler } from "@/lib/backNavigation";
+import { formatPartOfSpeech } from "@/utils/labels";
 
 interface DictionaryTabProps {
   resetKey?: number;
@@ -351,7 +357,7 @@ export default function DictionaryTab({
           {/* Search Form */}
           <form onSubmit={handleSearchSubmit} className="relative flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-400 dark:text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -366,7 +372,7 @@ export default function DictionaryTab({
                     ? "Nhập nghĩa tiếng Việt (VD: trì hoãn, triển khai, cơ sở dữ liệu)..."
                     : "Nhập từ tiếng Anh, dạng chia (went, working) hoặc nghĩa tiếng Việt..."
                 }
-                className="w-full min-h-11 sm:min-h-12 pl-10 pr-10 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-800/60 text-sm sm:text-base text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600"
+                className="w-full min-h-11 sm:min-h-12 pl-10 pr-10 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-800/60 text-sm sm:text-base text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600"
               />
               {query && (
                 <button
@@ -386,7 +392,7 @@ export default function DictionaryTab({
             </div>
             <button
               type="submit"
-              className="min-h-11 sm:min-h-12 px-4 sm:px-5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold shadow-2xs shrink-0 inline-flex items-center gap-1.5"
+              className="min-h-11 sm:min-h-12 px-4 sm:px-5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-sm font-semibold shadow-2xs shrink-0 inline-flex items-center gap-1.5"
             >
               Tra từ
             </button>
@@ -431,8 +437,9 @@ export default function DictionaryTab({
                 <span>Quay lại danh sách tìm kiếm</span>
               </button>
               {lookupCount >= 3 && !existingUserWord && (
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300">
-                  💡 Bạn đã tra từ này {lookupCount} lần
+                <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300">
+                  <Lightbulb className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  Bạn đã tra từ này {lookupCount} lần
                 </span>
               )}
             </div>
@@ -504,7 +511,7 @@ export default function DictionaryTab({
                     type="button"
                     onClick={() => void handleAddToSrs(selectedEntry)}
                     disabled={addingToSrs}
-                    className="min-h-10 px-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs sm:text-sm font-semibold shadow-2xs inline-flex items-center gap-1.5 disabled:opacity-60"
+                    className="min-h-10 px-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-xs sm:text-sm font-semibold shadow-2xs inline-flex items-center gap-1.5 disabled:opacity-60"
                   >
                     {addingToSrs ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -562,8 +569,9 @@ export default function DictionaryTab({
               {/* Inline Mic Pronunciation Practice */}
               {showMicPractice && micLesson && (
                 <div className="rounded-2xl border border-teal-200/80 dark:border-teal-900/50 bg-teal-50/30 dark:bg-teal-950/15 p-3.5 space-y-2">
-                  <div className="text-xs font-semibold text-teal-800 dark:text-teal-300 flex items-center justify-between">
-                    <span>🎙️ Đọc to từ “{selectedEntry.w}” {firstExampleSentence ? `hoặc cả câu ví dụ bên dưới` : ""} để máy chấm:</span>
+                  <div className="text-xs font-semibold text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
+                    <Mic className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Đọc to từ “{selectedEntry.w}” {firstExampleSentence ? `hoặc cả câu ví dụ bên dưới` : ""} để máy chấm:</span>
                   </div>
                   <MicCheck
                     lesson={micLesson}
@@ -582,10 +590,10 @@ export default function DictionaryTab({
                 className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] p-4 sm:p-5 space-y-3.5"
               >
                 <div className="flex items-center gap-2 border-b border-slate-100 dark:border-zinc-800 pb-2.5">
-                  <span className="px-2.5 py-1 rounded-lg bg-teal-700 dark:bg-teal-600 text-white text-xs font-bold uppercase tracking-wide">
+                  <span className="px-2.5 py-1 rounded-lg bg-teal-700 dark:bg-teal-700 text-white text-xs font-bold uppercase tracking-wide">
                     {POS_LABEL_VI[pos] || pos}
                   </span>
-                  <span className="text-xs text-slate-400 dark:text-zinc-500">
+                  <span className="text-xs text-slate-400 dark:text-zinc-400">
                     {senses.length} nghĩa
                   </span>
                 </div>
@@ -658,7 +666,7 @@ export default function DictionaryTab({
                         {/* Sense-level synonyms */}
                         {sense.s && sense.s.length > 0 && (
                           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                            <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-500">
+                            <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-400">
                               Đồng nghĩa:
                             </span>
                             {sense.s.map((syn) => (
@@ -687,7 +695,7 @@ export default function DictionaryTab({
             {selectedEntry.id && selectedEntry.id.length > 0 && (
               <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] p-4 sm:p-5 space-y-3">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
-                  <span>💬</span>
+                  <MessageSquare className="w-4 h-4 shrink-0 text-teal-700 dark:text-teal-300" aria-hidden="true" />
                   <span>Thành ngữ & Cụm từ đi kèm ({selectedEntry.id.length})</span>
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -726,8 +734,9 @@ export default function DictionaryTab({
               <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] p-4 sm:p-5 space-y-3">
                 {selectedEntry.syn && selectedEntry.syn.length > 0 && (
                   <div className="space-y-2">
-                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                      🔗 Từ đồng nghĩa / Liên quan (Chạm để tra ngay)
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                      <Link2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Từ đồng nghĩa / Liên quan (Chạm để tra ngay)</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {selectedEntry.syn.map((syn) => (
@@ -749,8 +758,9 @@ export default function DictionaryTab({
 
                 {selectedEntry.f && selectedEntry.f.length > 0 && (
                   <div className="space-y-1.5 pt-1">
-                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                      🔤 Biến thể & Dạng chia từ
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                      <Type className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Biến thể & Dạng chia từ</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {selectedEntry.f.map((form) => (
@@ -884,7 +894,7 @@ export default function DictionaryTab({
                                 </span>
                                 {wItem.pos && (
                                   <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300">
-                                    {wItem.pos}
+                                    {formatPartOfSpeech(wItem.pos)}
                                   </span>
                                 )}
                                 {wItem.cefr && (
@@ -1099,8 +1109,9 @@ export default function DictionaryTab({
 
             {(homeTab === "discover" || (homeTab === "history" && history.length === 0)) && (
               <div className="space-y-2.5">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 px-1">
-                  🎯 Từ vựng Thực chiến Đáng học (Chạm để xem Anh-Việt & Anh-Anh)
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 px-1">
+                  <Target className="w-3.5 h-3.5 shrink-0 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+                  <span>Từ vựng Thực chiến Đáng học (Chạm để xem Anh-Việt & Anh-Anh)</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {FEATURED_DISCOVERY_WORDS.map((item) => (

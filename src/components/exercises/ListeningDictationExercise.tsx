@@ -109,7 +109,7 @@ export default function ListeningDictationExercise({
             type="button"
             className={`w-20 h-20 rounded-full flex flex-col items-center justify-center transition-colors active:scale-95 cursor-pointer ${
               isPlaying
-                ? "bg-teal-700 dark:bg-teal-600 text-white ring-4 ring-teal-700/20 dark:ring-teal-400/20 animate-pulse"
+                ? "bg-teal-700 dark:bg-teal-700 text-white ring-4 ring-teal-700/20 dark:ring-teal-400/20 animate-pulse"
                 : "bg-teal-50 dark:bg-teal-400/10 hover:bg-teal-100 dark:hover:bg-teal-400/20 text-teal-700 dark:text-teal-300 border border-teal-700/20 dark:border-teal-400/30"
             }`}
             title="Nghe tốc độ thường (Phím R)"
@@ -154,9 +154,9 @@ export default function ListeningDictationExercise({
               disabled={isAnswered || wrong}
               className={`w-full min-h-14 px-4 py-3 rounded-2xl border text-left text-base font-medium transition-colors flex items-center gap-3 ${
                 right
-                  ? "border-green-600 bg-green-50 text-green-800 dark:bg-green-500/10 dark:border-green-500 dark:text-green-200"
+                  ? "border-green-600 bg-green-50 text-green-800 dark:bg-green-500/10 dark:border-green-500 dark:text-green-200 animate-feedback-ok"
                   : wrong
-                  ? "border-red-600 bg-red-50 text-red-800 dark:bg-red-500/10 dark:border-red-500 dark:text-red-200 opacity-70"
+                  ? "border-red-600 bg-red-50 text-red-800 dark:bg-red-500/10 dark:border-red-500 dark:text-red-200 opacity-70 animate-shake"
                   : "border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-teal-700/50 hover:bg-slate-50 dark:hover:border-teal-400/50 dark:hover:bg-zinc-800/50 text-slate-900 dark:text-zinc-100"
               }`}
             >
@@ -164,7 +164,7 @@ export default function ListeningDictationExercise({
                 {idx + 1}
               </span>
               <span className="flex-1">{o.text}</span>
-              {right && <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400" />}
+              {right && <CheckCircle2 className="w-5 h-5 text-green-700 dark:text-green-400" />}
               {wrong && <XCircle className="w-5 h-5 text-red-600 dark:text-red-400" />}
             </button>
           );

@@ -510,7 +510,7 @@ export default function GrammarExerciseImportModal({
                   }}
                   rows={8}
                   placeholder={`Dán khối JSON tại đây, ví dụ:\n{\n  "format": "myenglish-grammar-exercises",\n  "chapterId": "${selectedChapterId}",\n  "exercises": [\n    {\n      "prompt": "She usually ___ (commit) her code on Friday.",\n      "options": ["commits", "commit", "is committing", "committing"],\n      "answers": [["commits"]]\n    }\n  ]\n}`}
-                  className="w-full font-mono text-xs p-3.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 placeholder:text-slate-400 dark:placeholder:text-zinc-500"
+                  className="w-full font-mono text-xs p-3.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 placeholder:text-slate-400 dark:placeholder:text-zinc-400"
                 />
               </div>
 
@@ -609,7 +609,7 @@ export default function GrammarExerciseImportModal({
                   type="button"
                   onClick={() => validation?.ok && handleSave({ ...validation.payload, chapterId: selectedChapterId })}
                   disabled={!validation?.ok || saving}
-                  className="min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 text-white text-sm font-semibold transition-colors shadow-sm flex items-center justify-center gap-1.5"
+                  className="min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-50 text-white text-sm font-semibold transition-colors shadow-sm flex items-center justify-center gap-1.5"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                   <span>{saving ? "Đang lưu..." : "Lưu vào hệ thống"}</span>
@@ -642,7 +642,7 @@ export default function GrammarExerciseImportModal({
 
               {historyList.length === 0 ? (
                 <div className="p-8 rounded-2xl border border-dashed border-slate-300 dark:border-zinc-700 text-center text-sm text-slate-500 dark:text-zinc-400 space-y-2">
-                  <Layers className="w-8 h-8 mx-auto text-slate-400 dark:text-zinc-500" />
+                  <Layers className="w-8 h-8 mx-auto text-slate-400 dark:text-zinc-400" />
                   <p>Chưa có đợt nhập bài tập nào từ AI.</p>
                   <button
                     onClick={() => setActiveTab("import")}
@@ -792,7 +792,7 @@ export default function GrammarExerciseImportModal({
                   type="button"
                   onClick={handleCopyPrompt}
                   disabled={promptMode === "tenses" && selectedTenseList.length === 0}
-                  className="px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 text-white text-sm font-semibold transition-colors shadow-sm min-h-11 flex items-center justify-center gap-1.5 shrink-0"
+                  className="px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-50 text-white text-sm font-semibold transition-colors shadow-sm min-h-11 flex items-center justify-center gap-1.5 shrink-0"
                 >
                   {copiedPrompt ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>
@@ -812,7 +812,7 @@ export default function GrammarExerciseImportModal({
                   onClick={() => setPromptMode("tenses")}
                   className={`min-h-10 py-1.5 px-4 rounded-full text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 ${
                     promptMode === "tenses"
-                      ? "bg-teal-700 text-white dark:bg-teal-600"
+                      ? "bg-teal-700 text-white dark:bg-teal-700"
                       : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   }`}
                 >
@@ -824,7 +824,7 @@ export default function GrammarExerciseImportModal({
                   onClick={() => setPromptMode("chapter")}
                   className={`min-h-10 py-1.5 px-4 rounded-full text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 ${
                     promptMode === "chapter"
-                      ? "bg-teal-700 text-white dark:bg-teal-600"
+                      ? "bg-teal-700 text-white dark:bg-teal-700"
                       : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   }`}
                 >
@@ -1079,7 +1079,7 @@ export default function GrammarExerciseImportModal({
                       type="button"
                       onClick={handleCopyPrompt}
                       disabled={selectedTenseList.length === 0}
-                      className="px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 text-white text-sm font-semibold transition-colors shadow-sm min-h-11 flex items-center justify-center gap-1.5 shrink-0"
+                      className="px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-50 text-white text-sm font-semibold transition-colors shadow-sm min-h-11 flex items-center justify-center gap-1.5 shrink-0"
                     >
                       {copiedPrompt ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                       <span>

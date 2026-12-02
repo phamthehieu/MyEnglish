@@ -3,7 +3,7 @@ import type { ReviewCard } from "@/types/database";
 import { getRetrievabilityInfo, isLeech, type ExerciseType, type XPReward } from "@/services/smartReview";
 import type { StudyMode } from "@/hooks/useReviewSession";
 import { isSimpleMode } from "@/services/learnerProfile";
-import { memoryLabel, topicLabel } from "@/utils/labels";
+import { memoryLabel, topicLabel, formatPartOfSpeech } from "@/utils/labels";
 import { EXERCISE_LABEL_VN } from "./exerciseLabels";
 
 interface CardBadgesProps {
@@ -17,29 +17,7 @@ interface CardBadgesProps {
   onMarkKnown?: () => void;
 }
 
-const POS_MAP: Record<string, string> = {
-  noun: "Danh từ",
-  verb: "Động từ",
-  adjective: "Tính từ",
-  adverb: "Phó từ",
-  pronoun: "Đại từ",
-  preposition: "Giới từ",
-  conjunction: "Liên từ",
-  interjection: "Thán từ",
-  exclamation: "Thán từ",
-  determiner: "Từ hạn định",
-  article: "Mạo từ",
-};
-
-function formatPartOfSpeech(pos: string): string {
-  return pos
-    .split(/,\s*/)
-    .map((p) => {
-      const lower = p.trim().toLowerCase();
-      return POS_MAP[lower] || (lower.charAt(0).toUpperCase() + lower.slice(1));
-    })
-    .join(", ");
-}
+export { formatPartOfSpeech };
 
 /** Card top badges: part of speech, topic, memory state, often-forgotten flag, recall chance, XP popup, exercise type */
 export default function CardBadges({

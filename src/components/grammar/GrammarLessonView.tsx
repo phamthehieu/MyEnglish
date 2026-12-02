@@ -322,7 +322,7 @@ export default function GrammarLessonView({ lesson, chapterId, initialTab = "han
             onClick={() => goTab(id)}
             className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-center text-sm font-semibold leading-tight transition-colors ${
               tab === id
-                ? "bg-teal-700 text-white dark:bg-teal-600"
+                ? "bg-teal-700 text-white dark:bg-teal-700"
                 : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             }`}
           >

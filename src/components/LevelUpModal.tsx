@@ -103,7 +103,7 @@ export default function LevelUpModal() {
 
             <button
               onClick={closeLevelUp}
-              className="w-full min-h-12 rounded-2xl font-semibold text-base bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-sm transition-colors"
+              className="w-full min-h-12 rounded-2xl font-semibold text-base bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white shadow-sm transition-colors"
             >
               Tiếp tục học ngay
             </button>

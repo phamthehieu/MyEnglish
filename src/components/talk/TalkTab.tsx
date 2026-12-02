@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, MessageCircle, PlayCircle, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import { BookOpen, Loader2, MessageCircle, PlayCircle, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { dueLines } from "@/services/talk/review";
 import { getAllWords } from "@/services/db";
 import { bankStatus, buildWordIndex } from "@/services/reading";
@@ -17,7 +17,8 @@ import { getStudyLevels } from "@/services/vocabFeed";
 import { TALK_REVIEW_AUTOSTART_KEY, takeAutostart } from "../dashboard/runTask";
 import { isFoundationMode } from "@/services/learnerProfile";
 import { features } from "@/lib/platform";
-import { asrAvailable, speechUnavailableText } from "@/services/pronunciationCheck";
+import InfoTip from "../ui/InfoTip";
+import SpeechNoticeBanner from "../ui/SpeechNoticeBanner";
 import { PAGE_CONTAINER } from "../dashboard/shared";
 import { Badge, Button, Card } from "../ui/kit";
 import Conversation from "./Conversation";
@@ -97,7 +98,10 @@ function SituationCard({
         {stars > 0 && <span className="ml-1.5">· Thử thách {"⭐".repeat(stars)}</span>}
       </p>
       {learning > 0 && (
-        <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">📚 Có {learning} từ bạn đang học trong bài này</p>
+        <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-300">
+          <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Có {learning} từ bạn đang học trong bài này</span>
+        </p>
       )}
       <div className="grid grid-cols-2 gap-2">
         {/* Half a phone's width each: no wrapping label (the icons give way on a narrow screen) */}
@@ -259,7 +263,7 @@ function GenerateCard({ onCreated }: { onCreated: (s: Situation) => void }) {
             key={n}
             onClick={() => setCount(n)}
             disabled={busy || writing}
-            className={`min-w-[44px] min-h-10 px-3 rounded-full font-semibold ${count === n ? "bg-teal-700 text-white dark:bg-teal-600" : "border border-slate-200 text-slate-700 dark:border-zinc-700 dark:text-zinc-300"}`}
+            className={`min-w-[44px] min-h-10 px-3 rounded-full font-semibold ${count === n ? "bg-teal-700 text-white dark:bg-teal-700" : "border border-slate-200 text-slate-700 dark:border-zinc-700 dark:text-zinc-300"}`}
           >
             {n}
           </button>
@@ -390,11 +394,16 @@ export default function TalkTab({ resetKey }: { resetKey?: number }) {
       ) : (
         <div className="space-y-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-zinc-100">Trò chuyện tình huống</h2>
+            <div className="flex items-center gap-1">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-zinc-100">Trò chuyện tình huống</h2>
+              <InfoTip title="Cách luyện hội thoại" compact>
+                <p>Học vài câu cần dùng, rồi nói thử như ngoài đời. Chọn câu hoặc tự nói, máy sẽ nghe và báo lại.</p>
+              </InfoTip>
+            </div>
             <p className="text-sm text-slate-500 dark:text-zinc-400">
-              Học vài câu cần dùng, rồi nói thử như ngoài đời. Chọn câu hoặc tự nói, máy sẽ nghe và báo lại.
+              Học vài câu cần dùng rồi luyện nói theo tình huống thực tế.
             </p>
-            {!asrAvailable() && <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">{speechUnavailableText()}</p>}
+            <SpeechNoticeBanner className="mt-2" />
           </div>
           {showSuggested && (
             <SituationCard
@@ -431,7 +440,7 @@ export default function TalkTab({ resetKey }: { resetKey?: number }) {
                   onClick={() => setLevel(l)}
                   className={`shrink-0 px-4 min-h-10 rounded-full text-sm font-semibold border transition-colors ${
                     level === l
-                      ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-600 dark:border-teal-600"
+                      ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-700 dark:border-teal-700"
                       : "border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
                   }`}
                 >

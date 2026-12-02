@@ -79,7 +79,7 @@ export default function MicButton({
   const busy = mic.phase !== "idle";
   return (
     <button onClick={onStart} disabled={busy} className={WRAP}>
-      <span className={`${CIRCLE} ${busy ? "bg-teal-700/60 dark:bg-teal-600/60" : "bg-teal-700 group-hover:bg-teal-800 dark:bg-teal-600 dark:group-hover:bg-teal-500"}`}>
+      <span className={`${CIRCLE} ${busy ? "bg-teal-700/60 dark:bg-teal-700/60" : "bg-teal-700 group-hover:bg-teal-800 dark:bg-teal-700 dark:group-hover:bg-teal-800"}`}>
         {busy ? <Loader2 className="h-7 w-7 animate-spin" /> : <Mic className="h-7 w-7" />}
       </span>
       <span className="text-center text-teal-800 dark:text-teal-300">

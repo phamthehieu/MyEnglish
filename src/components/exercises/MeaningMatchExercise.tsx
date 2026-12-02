@@ -161,7 +161,7 @@ export default function MeaningMatchExercise({
                 className={`w-full min-h-14 px-4 py-3 rounded-2xl border text-left transition-colors flex items-center justify-between ${cell(state)}`}
               >
                 <span className="text-base font-semibold">{p.word}</span>
-                {matched.has(p.wordId) && <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400" />}
+                {matched.has(p.wordId) && <CheckCircle2 className="w-4 h-4 text-green-700 dark:text-green-400" />}
               </button>
             );
           })}
@@ -189,7 +189,7 @@ export default function MeaningMatchExercise({
 
       <div className="flex items-center justify-between text-sm px-1 min-h-[40px]">
         {done ? (
-          <span className="flex items-center gap-2 text-green-700 dark:text-green-400 font-semibold mx-auto">
+          <span className="flex items-center gap-2 text-green-700 dark:text-green-400 font-semibold mx-auto animate-feedback-ok">
             <CheckCircle2 className="w-4 h-4" />
             {targetMistakes === 0 && !byElimination
               ? `Chính xác! "${word.word}" đã được nối đúng ngay.`

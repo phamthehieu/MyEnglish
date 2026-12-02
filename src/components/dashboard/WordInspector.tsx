@@ -40,6 +40,7 @@ import { generateSmartMnemonic, getStoredMnemonic } from "@/services/aiMnemonic"
 import { formatNextReviewRelative } from "@/utils/reviewSchedule";
 import ReviewTrajectoryModal from "../review/ReviewTrajectoryModal";
 import ClickableIpa from "../review/ClickableIpa";
+import { formatPartOfSpeech } from "@/utils/labels";
 
 interface WordInspectorProps {
   requestDeleteWord: (wordId: string, wordText: string, e?: React.MouseEvent) => void;
@@ -246,7 +247,7 @@ export default function WordInspector({
                       key={p}
                       className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-zinc-800 dark:text-zinc-300"
                     >
-                      {p}
+                      {formatPartOfSpeech(p)}
                     </span>
                   ))}
                   {cefr && (
@@ -330,7 +331,7 @@ export default function WordInspector({
               <div className="ml-auto flex items-center gap-1.5">
                 <button
                   onClick={() => handleSpeak(w.word)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-teal-700 px-4 font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-teal-700 px-4 font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800"
                 >
                   <Volume2 className="w-4 h-4" /> Nghe
                 </button>
@@ -409,7 +410,7 @@ export default function WordInspector({
                 {senses.map((s, i) => (
                   <li key={i} className="flex gap-2 text-sm text-slate-800 dark:text-zinc-200">
                     <span className="font-mono text-xs text-slate-600 dark:text-zinc-400 w-4 shrink-0 pt-0.5">{i + 1}.</span>
-                    <span className="w-14 shrink-0 pt-0.5 text-xs italic text-slate-500 dark:text-zinc-400">{s.pos}</span>
+                    <span className="w-20 shrink-0 pt-0.5 text-xs italic text-slate-500 dark:text-zinc-400">{formatPartOfSpeech(s.pos)}</span>
                     <span>{s.vn}</span>
                   </li>
                 ))}
@@ -452,7 +453,7 @@ export default function WordInspector({
                         <span className="font-bold text-teal-700 dark:text-teal-300">#{idx + 1}</span>
                         {sense && (
                           <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-slate-700 dark:bg-zinc-700 dark:text-zinc-300">
-                            {sense.pos} · {sense.vn}
+                            {formatPartOfSpeech(sense.pos)} · {sense.vn}
                           </span>
                         )}
                         <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-slate-600 dark:bg-zinc-700 dark:text-zinc-300">{source}</span>
@@ -568,7 +569,7 @@ export default function WordInspector({
                 >
                   {copiedSnippet ? (
                     <>
-                      <CheckCircle className="w-3 h-3 text-green-600" /> Đã sao chép
+                      <CheckCircle className="w-3 h-3 text-green-700" /> Đã sao chép
                     </>
                   ) : (
                     <>

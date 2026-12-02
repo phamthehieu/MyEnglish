@@ -159,12 +159,12 @@ export default function DailyQuestsCard({
 
   return (
     <section
-      aria-label="Nhiệm vụ hôm nay"
+      aria-label="Thử thách hôm nay"
       className="rounded-2xl border border-amber-200 dark:border-amber-800/40 bg-white dark:bg-zinc-900 p-3.5 md:p-4 space-y-2.5"
       data-testid="daily-quests"
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">Nhiệm vụ hôm nay</h3>
+        <h3 className="text-sm font-bold text-slate-900 dark:text-white">Thử thách hôm nay</h3>
         <span className="text-xs font-semibold text-slate-600 dark:text-zinc-400">
           {doneCount}/{state.quests.length} xong
         </span>

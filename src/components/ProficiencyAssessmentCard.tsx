@@ -142,7 +142,7 @@ export default function ProficiencyAssessmentCard({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 dark:border-zinc-800 pb-5">
         <div className="flex min-w-0 items-start gap-4">
           <div
-            className="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-xl bg-teal-700 dark:bg-teal-600 flex-shrink-0 tracking-wider"
+            className="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-xl bg-teal-700 dark:bg-teal-700 flex-shrink-0 tracking-wider"
           >
             {profile.effectiveLevel}
           </div>
@@ -199,7 +199,7 @@ export default function ProficiencyAssessmentCard({
           <button
             onClick={() => setShowPlacement(true)}
             title="Từ vựng, ngữ pháp và nghe; khoảng 6–12 câu, 2–4 phút"
-            className="inline-flex min-h-11 items-center gap-1.5 px-4 text-sm font-semibold rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 px-4 text-sm font-semibold rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white transition-colors"
           >
             Kiểm tra trình độ
           </button>
@@ -468,7 +468,7 @@ export default function ProficiencyAssessmentCard({
             <button
               onClick={handleToggleAutoReplenish}
               className={`w-12 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors duration-200 ${
-                autoReplenishSettings.enabled ? "bg-teal-700 dark:bg-teal-600" : "bg-slate-300 dark:bg-zinc-700"
+                autoReplenishSettings.enabled ? "bg-teal-700 dark:bg-teal-700" : "bg-slate-300 dark:bg-zinc-700"
               }`}
               title="Bật/Tắt tự động sinh bài học mới"
             >
@@ -483,7 +483,7 @@ export default function ProficiencyAssessmentCard({
             <button
               onClick={handleTriggerManualReplenish}
               disabled={isManualGenerating}
-              className="inline-flex min-h-11 items-center gap-1.5 px-4 rounded-2xl text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex min-h-11 items-center gap-1.5 px-4 rounded-2xl text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isManualGenerating ? (
                 <>

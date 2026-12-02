@@ -177,7 +177,7 @@ export default function LineReview({ onBack }: { onBack: () => void }) {
             <>
               <div className="min-h-[3.25rem] rounded-xl border-2 border-dashed border-slate-200 dark:border-zinc-700 p-2 flex flex-wrap gap-1.5">
                 {chosen.map((t) => (
-                  <button key={t.id} onClick={() => setChosen((c) => c.filter((x) => x.id !== t.id))} className="px-3 min-h-11 rounded-xl bg-teal-700 text-white text-sm font-semibold dark:bg-teal-600">
+                  <button key={t.id} onClick={() => setChosen((c) => c.filter((x) => x.id !== t.id))} className="px-3 min-h-11 rounded-xl bg-teal-700 text-white text-sm font-semibold dark:bg-teal-700">
                     {t.text}
                   </button>
                 ))}
@@ -260,7 +260,7 @@ export default function LineReview({ onBack }: { onBack: () => void }) {
                     }}
                     aria-pressed={method === m}
                     className={`px-3 min-h-10 rounded-full text-sm font-semibold inline-flex items-center gap-1 ${
-                      method === m ? "bg-teal-700 text-white dark:bg-teal-600" : "border border-slate-200 text-slate-700 dark:border-zinc-700 dark:text-zinc-300"
+                      method === m ? "bg-teal-700 text-white dark:bg-teal-700" : "border border-slate-200 text-slate-700 dark:border-zinc-700 dark:text-zinc-300"
                     }`}
                   >
                     <Icon className="w-4 h-4" /> {METHOD_LABEL[m]}

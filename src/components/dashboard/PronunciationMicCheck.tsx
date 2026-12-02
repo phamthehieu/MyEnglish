@@ -321,8 +321,8 @@ export function MicCheck({
             disabled={phase !== "idle"}
             className={`w-full min-h-14 px-4 py-2.5 rounded-2xl text-white shadow-md flex items-center justify-center gap-3 transition-all active:scale-98 disabled:cursor-not-allowed ${
               phase === "idle"
-                ? "bg-teal-600 hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500 ring-4 ring-teal-500/15"
-                : "bg-teal-600/70 dark:bg-teal-600/60"
+                ? "bg-teal-600 hover:bg-teal-700 dark:bg-teal-700 dark:hover:bg-teal-800 ring-4 ring-teal-500/15"
+                : "bg-teal-600/70 dark:bg-teal-700/60"
             }`}
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20">

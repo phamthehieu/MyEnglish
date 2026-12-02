@@ -47,6 +47,44 @@ export interface LibraryStats {
  * (other screens call setActiveTab("…")); every tab belongs to exactly one section.
  */
 export type NavSectionId = "today" | "vocab" | "speak" | "grammar" | "me";
+
+/** Per-section semantic color styles shared across Sidebar, SubTabs and section headers */
+export const SECTION_ACCENT: Record<
+  NavSectionId,
+  { text: string; activeBg: string; underline: string; solid: string }
+> = {
+  today: {
+    text: "text-teal-700 dark:text-teal-300",
+    activeBg: "bg-teal-50 text-teal-800 dark:bg-teal-400/10 dark:text-teal-300",
+    underline: "bg-teal-700 dark:bg-teal-400",
+    solid: "bg-teal-700 text-white dark:bg-teal-700",
+  },
+  vocab: {
+    text: "text-skill-vocab-fg",
+    activeBg: "bg-skill-vocab-soft text-skill-vocab-fg",
+    underline: "bg-skill-vocab",
+    solid: "bg-skill-vocab text-white",
+  },
+  speak: {
+    text: "text-skill-speak-fg",
+    activeBg: "bg-skill-speak-soft text-skill-speak-fg",
+    underline: "bg-skill-speak",
+    solid: "bg-skill-speak text-white",
+  },
+  grammar: {
+    text: "text-skill-grammar-fg",
+    activeBg: "bg-skill-grammar-soft text-skill-grammar-fg",
+    underline: "bg-skill-grammar",
+    solid: "bg-skill-grammar text-white",
+  },
+  me: {
+    text: "text-teal-700 dark:text-teal-300",
+    activeBg: "bg-teal-50 text-teal-800 dark:bg-teal-400/10 dark:text-teal-300",
+    underline: "bg-teal-700 dark:bg-teal-400",
+    solid: "bg-teal-700 text-white dark:bg-teal-700",
+  },
+};
+
 export interface NavSection {
   id: NavSectionId;
   label: string;

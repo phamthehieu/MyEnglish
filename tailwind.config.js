@@ -60,6 +60,43 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        skill: {
+          vocab: {
+            DEFAULT: "hsl(var(--skill-vocab))",
+            soft: "hsl(var(--skill-vocab-soft))",
+            fg: "hsl(var(--skill-vocab-fg))",
+            border: "hsl(var(--skill-vocab-border))",
+          },
+          speak: {
+            DEFAULT: "hsl(var(--skill-speak))",
+            soft: "hsl(var(--skill-speak-soft))",
+            fg: "hsl(var(--skill-speak-fg))",
+            border: "hsl(var(--skill-speak-border))",
+          },
+          grammar: {
+            DEFAULT: "hsl(var(--skill-grammar))",
+            soft: "hsl(var(--skill-grammar-soft))",
+            fg: "hsl(var(--skill-grammar-fg))",
+            border: "hsl(var(--skill-grammar-border))",
+          },
+          sound: {
+            DEFAULT: "hsl(var(--skill-sound))",
+            soft: "hsl(var(--skill-sound-soft))",
+            fg: "hsl(var(--skill-sound-fg))",
+            border: "hsl(var(--skill-sound-border))",
+          },
+        },
+        streak: {
+          DEFAULT: "hsl(var(--streak))",
+          soft: "hsl(var(--streak-soft))",
+          fg: "hsl(var(--streak-fg))",
+        },
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          soft: "hsl(var(--success-soft))",
+          fg: "hsl(var(--success-fg))",
+          border: "hsl(var(--success-border))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",

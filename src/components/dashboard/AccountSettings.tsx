@@ -13,7 +13,7 @@ type Mode = "signin" | "signup" | "forgot";
 const field =
   "w-full min-h-12 px-3.5 py-2 rounded-xl text-base border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 placeholder:text-slate-500 focus:outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 dark:focus:border-teal-400";
 const primary =
-  "min-h-12 px-5 py-2 rounded-2xl text-base font-semibold bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 shadow-sm disabled:opacity-50 text-white inline-flex items-center justify-center gap-2";
+  "min-h-12 px-5 py-2 rounded-2xl text-base font-semibold bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 shadow-sm disabled:opacity-50 text-white inline-flex items-center justify-center gap-2";
 const secondary =
   "min-h-11 px-4 py-2 rounded-2xl text-sm font-semibold border border-teal-700/30 dark:border-teal-400/40 bg-white dark:bg-transparent text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-400/10 disabled:opacity-50 inline-flex items-center justify-center gap-1.5";
 
@@ -111,7 +111,7 @@ export default function AccountSettings() {
                 className={cn(
                   "min-h-11 px-4 py-2 rounded-full text-sm font-semibold border transition-colors",
                   mode === m
-                    ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-600 dark:border-teal-600"
+                    ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-700 dark:border-teal-700"
                     : "border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
                 )}
               >
@@ -337,7 +337,7 @@ export default function AccountSettings() {
               ) : sync.status === "error" ? (
                 <><CloudOff className="w-4 h-4 text-red-600" /> Chưa đồng bộ được</>
               ) : (
-                <><CheckCircle2 className="w-4 h-4 text-green-600" /> Tiến trình được đồng bộ</>
+                <><CheckCircle2 className="w-4 h-4 text-green-700" /> Tiến trình được đồng bộ</>
               )}
             </div>
             <div className="text-slate-500 dark:text-zinc-400">Lần gần nhất: {formatTime(sync.lastSyncAt)}</div>

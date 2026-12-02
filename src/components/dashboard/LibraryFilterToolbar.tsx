@@ -29,56 +29,56 @@ const BUCKET_CONFIGS: BucketConfig[] = [
     label: "Tất cả",
     hint: "mọi từ trong thư viện.",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "due",
     label: "Đến hạn",
     hint: "từ đã tới lúc ôn lại, nên ôn ngay.",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "today",
     label: "Hôm nay",
     hint: "từ sẽ tới hạn ôn trong hôm nay.",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "1-3d",
     label: "1 - 3 ngày",
     hint: "từ sẽ tới hạn ôn sau 1 đến 3 ngày nữa.",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "4-7d",
     label: "4 - 7 ngày",
     hint: "từ sẽ tới hạn ôn sau 4 đến 7 ngày nữa.",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "future",
     label: "> 7 ngày",
     hint: "từ nhớ khá chắc, hơn 7 ngày nữa mới phải ôn.",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "waiting",
     label: "Chờ lượt",
     hint: "từ chưa tới lượt học vì hôm nay đã đủ số từ mới. Sẽ tự xuất hiện khi còn chỗ.",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "new",
     label: "Chưa học",
     hint: "từ bạn chưa học lần nào.",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
 ];
 
@@ -236,7 +236,7 @@ export default function LibraryFilterToolbar({
         <button
           type="button"
           onClick={() => handleStartReview(topicDueCount > 0, selectedTopic)}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800"
           title={
             topicDueCount > 0
               ? `Ôn ${topicDueCount} từ đến hạn cấp ${topicLabel(selectedTopic)}`

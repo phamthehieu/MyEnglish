@@ -56,7 +56,7 @@ export default function FeedbackForm() {
 
   const hint = FEEDBACK_KINDS.find((k) => k.id === kind)?.hint;
   const field =
-    "w-full rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3.5 py-3 text-base text-slate-900 dark:text-zinc-100 placeholder:text-slate-500 dark:placeholder:text-zinc-500 focus:outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 dark:focus:border-teal-400";
+    "w-full rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-3.5 py-3 text-base text-slate-900 dark:text-zinc-100 placeholder:text-slate-500 dark:placeholder:text-zinc-400 focus:outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20 dark:focus:border-teal-400";
 
   return (
     <div className="space-y-3">
@@ -69,7 +69,7 @@ export default function FeedbackForm() {
             onClick={() => setKind(k.id)}
             className={`min-h-11 px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
               kind === k.id
-                ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-600 dark:border-teal-600"
+                ? "bg-teal-700 border-teal-700 text-white dark:bg-teal-700 dark:border-teal-700"
                 : "bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800"
             }`}
           >
@@ -111,7 +111,7 @@ export default function FeedbackForm() {
       <button
         onClick={submit}
         disabled={sending || !message.trim()}
-        className="min-h-12 px-5 py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-base font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-colors"
+        className="min-h-12 px-5 py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-base font-semibold inline-flex items-center justify-center gap-2 shadow-sm transition-colors"
       >
         {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
         {sending ? "Đang gửi..." : "Gửi góp ý"}

@@ -12,6 +12,7 @@ import {
   Sparkles,
   HelpCircle,
   GraduationCap,
+  Lightbulb,
   SkipForward,
 } from "lucide-react";
 import { getDueWordsFromDb, getWordsByIds, getWordsLite, isPlaceholderMeaning } from "@/services/db";
@@ -1459,7 +1460,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
             <div className="py-4 space-y-4">
               <div className="text-center space-y-1.5">
                 <div className="w-16 h-16 rounded-full bg-green-50 dark:bg-green-500/10 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-9 h-9 text-green-600 dark:text-green-400" />
+                  <CheckCircle2 className="w-9 h-9 text-green-700 dark:text-green-400" />
                 </div>
                 <h3 className="text-xl font-bold text-slate-900 dark:text-white">Hoàn thành phiên ôn tập!</h3>
                 <p className="text-sm text-slate-600 dark:text-zinc-400">
@@ -1476,7 +1477,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
                   {summary.items.map((it) => (
                     <li key={it.key} className="px-3.5 py-2.5 flex items-center gap-2.5">
                       {it.correct ? (
-                        <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-green-700 dark:text-green-400 shrink-0" />
                       ) : (
                         <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
                       )}
@@ -1500,7 +1501,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
               )}
               <button
                 onClick={handleClose}
-                className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
+                className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors"
               >
                 Đóng
                 <kbd className="px-1.5 py-0.5 bg-white/20 rounded text-[11px] font-mono">Enter</kbd>
@@ -1519,7 +1520,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
               </p>
               <button
                 onClick={handleClose}
-                className="mt-2 px-6 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-base font-semibold shadow-sm transition-colors"
+                className="mt-2 px-6 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm transition-colors"
               >
                 Đóng lại
               </button>
@@ -1574,7 +1575,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
               <button
                 onClick={finishIntro}
                 autoFocus
-                className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white text-base font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
+                className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white text-base font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
                 <span>Đã đọc, kiểm tra tôi</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1704,7 +1705,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
                             {choice.word}
                           </span>
                           {isAnswered && choice.isCorrect && (
-                            <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400 shrink-0" />
+                            <CheckCircle2 className="w-5 h-5 text-green-700 dark:text-green-400 shrink-0" />
                           )}
                           {isAnswered && isSelected && !choice.isCorrect && (
                             <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
@@ -1795,7 +1796,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
                       <button
                         type="submit"
                         disabled={!typedInput.trim()}
-                        className="flex-1 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 text-white text-base font-semibold transition-colors shadow-sm"
+                        className="flex-1 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-50 text-white text-base font-semibold transition-colors shadow-sm"
                       >
                         Kiểm tra đáp án
                       </button>
@@ -1826,7 +1827,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
                   {feedbackMsg && (
                     <div className="flex items-center gap-1.5 font-bold text-sm">
                       {isCorrect ? (
-                        <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-green-700 dark:text-green-400 shrink-0" />
                       ) : (
                         <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
                       )}
@@ -1887,15 +1888,16 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
                   )}
 
                   {mnemonic && (
-                    <div className="text-sm text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl px-2.5 py-1.5">
-                      💡 {mnemonic}
+                    <div className="flex items-start gap-2 text-sm text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl px-2.5 py-1.5">
+                      <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                      <span>{mnemonic}</span>
                     </div>
                   )}
 
                   <div className="pt-1 flex">
                     <button
                       onClick={advanceNextItem}
-                      className="w-full min-h-12 px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-base flex items-center justify-center gap-2 transition-colors shadow-sm"
+                      className="w-full min-h-12 px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold text-base flex items-center justify-center gap-2 transition-colors shadow-sm"
                     >
                       <span>Tiếp tục</span>
                       {nextReviewText && (
@@ -2020,7 +2022,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
                               {choice.word}
                             </span>
                             {isAnswered && choice.isCorrect && (
-                              <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400 shrink-0" />
+                              <CheckCircle2 className="w-5 h-5 text-green-700 dark:text-green-400 shrink-0" />
                             )}
                             {isAnswered && isSelected && !choice.isCorrect && (
                               <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
@@ -2089,7 +2091,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
                         <button
                           type="submit"
                           disabled={!typedInput.trim()}
-                          className="flex-1 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 text-white text-base font-semibold transition-colors shadow-sm"
+                          className="flex-1 min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-50 text-white text-base font-semibold transition-colors shadow-sm"
                         >
                           Kiểm tra đáp án
                         </button>
@@ -2119,7 +2121,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
                     {feedbackMsg && (
                       <div className="flex items-center gap-1.5 font-bold text-sm">
                         {isCorrect ? (
-                          <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-green-700 dark:text-green-400 shrink-0" />
                         ) : (
                           <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
                         )}
@@ -2150,7 +2152,10 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
                     {/* Giải thích ngữ pháp */}
                     {currentGrammar.exercise.explanation && (
                       <div className="text-sm text-slate-700 dark:text-zinc-300 bg-white dark:bg-zinc-900 p-2.5 rounded-xl border border-slate-200 dark:border-zinc-800">
-                        <span className="font-bold text-teal-700 dark:text-teal-300">💡 Giải thích: </span>
+                        <span className="inline-flex items-center gap-1 font-bold text-teal-700 dark:text-teal-300 mr-1">
+                          <Lightbulb className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          Giải thích:
+                        </span>
                         <span>{currentGrammar.exercise.explanation}</span>
                       </div>
                     )}
@@ -2168,7 +2173,7 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
                     <div className="pt-1 flex">
                       <button
                         onClick={advanceNextItem}
-                        className="w-full min-h-12 px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold text-base flex items-center justify-center gap-2 transition-colors shadow-sm"
+                        className="w-full min-h-12 px-4 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white font-semibold text-base flex items-center justify-center gap-2 transition-colors shadow-sm"
                       >
                         <span>Tiếp tục</span>
                         {nextReviewText && (

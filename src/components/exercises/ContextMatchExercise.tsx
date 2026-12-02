@@ -31,7 +31,7 @@ const PAIR_COLORS = [
     border: "border-slate-500 bg-slate-50 dark:border-zinc-500 dark:bg-zinc-800/50",
   },
   {
-    badge: "bg-amber-500 text-white",
+    badge: "bg-amber-700 text-white",
     border: "border-amber-500 bg-amber-50 dark:bg-amber-500/10",
   },
 ];
@@ -317,7 +317,7 @@ export default function ContextMatchExercise({
         <button
           onClick={handleCheck}
           disabled={!allMatched || isAnswered}
-          className="px-5 min-h-12 rounded-2xl text-base font-semibold bg-teal-700 hover:bg-teal-800 text-white dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-colors"
+          className="px-5 min-h-12 rounded-2xl text-base font-semibold bg-teal-700 hover:bg-teal-800 text-white dark:bg-teal-700 dark:hover:bg-teal-800 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-colors"
         >
           Kiểm tra kết quả
         </button>
@@ -326,8 +326,8 @@ export default function ContextMatchExercise({
       {/* Dedicated Stable Feedback Area - ALWAYS occupies 48px so layout NEVER jumps */}
       <div className="h-[48px] min-h-[48px] flex items-center justify-center w-full">
         {isAnswered && isCorrect ? (
-          <div className="w-full h-full px-3.5 rounded-2xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/40 text-green-800 dark:text-green-200 text-sm flex items-center gap-2 animate-in fade-in duration-150">
-            <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
+          <div className="w-full h-full px-3.5 rounded-2xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/40 text-green-800 dark:text-green-200 text-sm flex items-center gap-2 animate-feedback-ok">
+            <CheckCircle2 className="w-4 h-4 text-green-700 dark:text-green-400 shrink-0" />
             <span className="font-semibold">
               {byElimination
                 ? `Đúng hết, nhưng "${word.word}" là cặp cuối còn lại nên chưa tính là nhớ chắc. Bấm Tiếp tục.`
@@ -335,14 +335,14 @@ export default function ContextMatchExercise({
             </span>
           </div>
         ) : isAnswered && isCorrect === false ? (
-          <div className="w-full h-full px-3.5 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/40 text-red-800 dark:text-red-200 text-sm flex items-center gap-2 animate-in fade-in duration-150">
+          <div className="w-full h-full px-3.5 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/40 text-red-800 dark:text-red-200 text-sm flex items-center gap-2 animate-shake">
             <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
             <span className="font-semibold">
               Đã hiển thị các cặp ghép đúng. Từ "{word.word}" sẽ được ôn lại sớm. Bấm Tiếp tục.
             </span>
           </div>
         ) : isCorrect === false && !isAnswered ? (
-          <div className="w-full h-full px-3.5 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/40 text-red-800 dark:text-red-200 text-sm flex items-center justify-between animate-in fade-in duration-150">
+          <div className="w-full h-full px-3.5 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/40 text-red-800 dark:text-red-200 text-sm flex items-center justify-between animate-shake">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
               <span>Có cặp chưa khớp, đổi lại vị trí rồi thử tiếp nhé!</span>

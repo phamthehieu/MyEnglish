@@ -66,7 +66,7 @@ export default function ComebackCard({ comeback, onStart }: ComebackCardProps) {
         <div className="h-2 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
           <div className="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all" style={{ width: `${percent}%` }} />
         </div>
-        <p className="text-[11px] text-slate-500 dark:text-zinc-500">
+        <p className="text-[11px] text-slate-500 dark:text-zinc-400">
           {newWordsPerDay > 0
             ? `Số thẻ tồn đang giảm: mỗi ngày học thêm ${newWordsPerDay} từ mới.`
             : "Từ mới tạm dừng cho đến khi số thẻ tồn bắt đầu giảm."}

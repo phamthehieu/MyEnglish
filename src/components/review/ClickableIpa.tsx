@@ -84,7 +84,7 @@ export default function ClickableIpa({ ipa, word, className = "" }: ClickableIpa
                 void openPhoneme(t.lessonId!);
               }}
               aria-label={`Học âm /${t.canonicalSym}/`}
-              className={`rounded px-0.5 transition-colors hover:bg-teal-100 dark:hover:bg-teal-500/20 focus:outline-none focus:ring-1 focus:ring-teal-500 ${
+              className={`rounded px-0.5 transition-colors hover:bg-teal-100 dark:hover:bg-teal-800/20 focus:outline-none focus:ring-1 focus:ring-teal-500 ${
                 t.isPitfall
                   ? "text-amber-700 dark:text-amber-300 font-semibold underline decoration-dotted decoration-amber-500/70 underline-offset-4"
                   : "text-teal-700 dark:text-teal-300 hover:text-teal-900 dark:hover:text-teal-100"

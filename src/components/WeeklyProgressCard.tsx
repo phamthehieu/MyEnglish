@@ -149,7 +149,7 @@ function WeeklyChallenges({
     <div className="pt-3 border-t border-slate-100 dark:border-zinc-800 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-zinc-200">
-          {doneCount === list.length ? <Trophy className="w-4 h-4 text-green-600 dark:text-green-400" /> : <Target className="w-4 h-4 text-teal-700 dark:text-teal-300" />}
+          {doneCount === list.length ? <Trophy className="w-4 h-4 text-green-700 dark:text-green-400" /> : <Target className="w-4 h-4 text-teal-700 dark:text-teal-300" />}
           Thử thách tuần
         </span>
         <span className="text-xs text-slate-600 dark:text-zinc-400">

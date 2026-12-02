@@ -127,7 +127,7 @@ export default function MistakeReview({ mistakes, onDone }: MistakeReviewProps) 
                 Không nhớ
               </button>
             </div>
-            <button type="submit" disabled={!input.trim()} className="w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white text-[17px] font-semibold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+            <button type="submit" disabled={!input.trim()} className="w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white text-[17px] font-semibold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
               Kiểm tra
             </button>
           </div>
@@ -158,7 +158,7 @@ export default function MistakeReview({ mistakes, onDone }: MistakeReviewProps) 
             <button
               onClick={() => next(ok ? Rating.Good : Rating.Again)}
               autoFocus
-              className="w-full inline-flex items-center justify-center gap-2 min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 !text-white text-[17px] font-semibold shadow-sm"
+              className="w-full inline-flex items-center justify-center gap-2 min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 !text-white text-[17px] font-semibold shadow-sm"
             >
               Tiếp
               <ArrowRight className="w-4 h-4" />

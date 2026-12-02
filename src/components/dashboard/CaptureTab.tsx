@@ -10,6 +10,8 @@ import {
   Copy,
   Terminal,
   Layers,
+  Lightbulb,
+  Puzzle,
   Tag,
   RotateCw,
 } from "lucide-react";
@@ -82,7 +84,7 @@ export default function CaptureTab({
             value={inputWord}
             onChange={(e) => setInputWord(e.target.value)}
             placeholder="Nhập từ tiếng Anh (e.g. idempotent, telemetry, volatile, sanitize)..."
-            className="min-w-0 flex-1 bg-transparent px-1 py-2 text-base text-slate-900 placeholder:text-slate-500 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
+            className="min-w-0 flex-1 bg-transparent px-1 py-2 text-base text-slate-900 placeholder:text-slate-500 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400"
             autoFocus
             autoComplete="off"
             autoCorrect="off"
@@ -98,7 +100,7 @@ export default function CaptureTab({
           <button
             type="submit"
             disabled={!inputWord.trim()}
-            className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-600 dark:hover:bg-teal-500 sm:w-auto"
+            className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-teal-700 dark:hover:bg-teal-800 sm:w-auto"
           >
             <Sparkles className="w-4 h-4" />
             <span>Phân tích & Lưu</span>
@@ -395,7 +397,7 @@ export default function CaptureTab({
                               <span className="w-2 h-2 rounded-full bg-teal-500" />
                               Từ đồng nghĩa (Synonyms):
                             </span>
-                            <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-500">
+                            <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">
                               {enrichedData.synonyms.length} từ • click để xem phân tích
                             </span>
                           </div>
@@ -433,7 +435,7 @@ export default function CaptureTab({
                                           type="button"
                                           onClick={(e) => handleSpeak(s.word, e)}
                                           title="Phát âm"
-                                          className="text-slate-500 hover:text-teal-600 dark:text-zinc-500 dark:hover:text-teal-400 p-0.5 rounded transition-colors"
+                                          className="text-slate-500 hover:text-teal-600 dark:text-zinc-400 dark:hover:text-teal-400 p-0.5 rounded transition-colors"
                                         >
                                           <Volume2 className="w-3.5 h-3.5" />
                                         </button>
@@ -488,7 +490,7 @@ export default function CaptureTab({
                                                   type="button"
                                                   onClick={(e) => handleSpeak(ex.sentence_en, e)}
                                                   title="Nghe câu"
-                                                  className="text-slate-500 hover:text-teal-600 dark:text-zinc-500 dark:hover:text-teal-400 p-0.5 rounded shrink-0"
+                                                  className="text-slate-500 hover:text-teal-600 dark:text-zinc-400 dark:hover:text-teal-400 p-0.5 rounded shrink-0"
                                                 >
                                                   <Volume2 className="w-3.5 h-3.5" />
                                                 </button>
@@ -496,8 +498,9 @@ export default function CaptureTab({
 
                                               {ex.meaning_vn && (
                                                 <div className="p-2 rounded-lg bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-900/40 text-[11px] text-cyan-900 dark:text-cyan-200 leading-relaxed">
-                                                  <span className="font-bold text-cyan-700 dark:text-cyan-400 block mb-0.5">
-                                                    📖 Ý nghĩa của câu:
+                                                  <span className="font-bold text-cyan-700 dark:text-cyan-400 flex items-center gap-1 mb-0.5">
+                                                    <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                                    Ý nghĩa của câu:
                                                   </span>
                                                   {ex.meaning_vn}
                                                 </div>
@@ -505,8 +508,9 @@ export default function CaptureTab({
 
                                               {ex.structure && (
                                                 <div className="p-2 rounded-lg bg-teal-50 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-900/40 text-[11px] text-teal-900 dark:text-teal-200 font-mono leading-relaxed">
-                                                  <span className="font-bold text-teal-700 dark:text-teal-400 block mb-0.5 font-sans">
-                                                    🧩 Cấu trúc câu:
+                                                  <span className="font-bold text-teal-700 dark:text-teal-400 flex items-center gap-1 mb-0.5 font-sans">
+                                                    <Puzzle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                                    Cấu trúc câu:
                                                   </span>
                                                   {ex.structure}
                                                 </div>
@@ -514,8 +518,9 @@ export default function CaptureTab({
 
                                               {ex.why_used && (
                                                 <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
-                                                  <span className="font-bold text-amber-700 dark:text-amber-400 block mb-0.5">
-                                                    💡 Giải thích lý do dùng cấu trúc:
+                                                  <span className="font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1 mb-0.5">
+                                                    <Lightbulb className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                                    Giải thích lý do dùng cấu trúc:
                                                   </span>
                                                   {ex.why_used}
                                                 </div>
@@ -524,7 +529,7 @@ export default function CaptureTab({
                                           ))}
                                         </div>
                                       ) : (
-                                        <div className="py-2.5 text-[11px] text-slate-500 dark:text-zinc-500 italic text-center">
+                                        <div className="py-2.5 text-[11px] text-slate-500 dark:text-zinc-400 italic text-center">
                                           Từ này đã được tự động lưu vào thư viện từ vựng.
                                         </div>
                                       )}
@@ -545,7 +550,7 @@ export default function CaptureTab({
                               <span className="w-2 h-2 rounded-full bg-slate-500" />
                               Từ trái nghĩa (Antonyms):
                             </span>
-                            <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-500">
+                            <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">
                               {enrichedData.antonyms.length} từ • click để xem phân tích
                             </span>
                           </div>
@@ -583,7 +588,7 @@ export default function CaptureTab({
                                           type="button"
                                           onClick={(e) => handleSpeak(a.word, e)}
                                           title="Phát âm"
-                                          className="text-slate-500 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-400 p-0.5 rounded transition-colors"
+                                          className="text-slate-500 hover:text-slate-600 dark:text-zinc-400 dark:hover:text-zinc-400 p-0.5 rounded transition-colors"
                                         >
                                           <Volume2 className="w-3.5 h-3.5" />
                                         </button>
@@ -638,7 +643,7 @@ export default function CaptureTab({
                                                   type="button"
                                                   onClick={(e) => handleSpeak(ex.sentence_en, e)}
                                                   title="Nghe câu"
-                                                  className="text-slate-500 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-400 p-0.5 rounded shrink-0"
+                                                  className="text-slate-500 hover:text-slate-600 dark:text-zinc-400 dark:hover:text-zinc-400 p-0.5 rounded shrink-0"
                                                 >
                                                   <Volume2 className="w-3.5 h-3.5" />
                                                 </button>
@@ -646,8 +651,9 @@ export default function CaptureTab({
 
                                               {ex.meaning_vn && (
                                                 <div className="p-2 rounded-lg bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-900/40 text-[11px] text-cyan-900 dark:text-cyan-200 leading-relaxed">
-                                                  <span className="font-bold text-cyan-700 dark:text-cyan-400 block mb-0.5">
-                                                    📖 Ý nghĩa của câu:
+                                                  <span className="font-bold text-cyan-700 dark:text-cyan-400 flex items-center gap-1 mb-0.5">
+                                                    <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                                    Ý nghĩa của câu:
                                                   </span>
                                                   {ex.meaning_vn}
                                                 </div>
@@ -655,8 +661,9 @@ export default function CaptureTab({
 
                                               {ex.structure && (
                                                 <div className="p-2 rounded-lg bg-slate-50 dark:bg-zinc-950/20 border border-slate-200 dark:border-zinc-900/40 text-[11px] text-slate-900 dark:text-zinc-200 font-mono leading-relaxed">
-                                                  <span className="font-bold text-slate-700 dark:text-zinc-400 block mb-0.5 font-sans">
-                                                    🧩 Cấu trúc câu:
+                                                  <span className="font-bold text-slate-700 dark:text-zinc-400 flex items-center gap-1 mb-0.5 font-sans">
+                                                    <Puzzle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                                    Cấu trúc câu:
                                                   </span>
                                                   {ex.structure}
                                                 </div>
@@ -664,8 +671,9 @@ export default function CaptureTab({
 
                                               {ex.why_used && (
                                                 <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
-                                                  <span className="font-bold text-amber-700 dark:text-amber-400 block mb-0.5">
-                                                    💡 Giải thích lý do dùng cấu trúc:
+                                                  <span className="font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1 mb-0.5">
+                                                    <Lightbulb className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                                    Giải thích lý do dùng cấu trúc:
                                                   </span>
                                                   {ex.why_used}
                                                 </div>
@@ -674,7 +682,7 @@ export default function CaptureTab({
                                           ))}
                                         </div>
                                       ) : (
-                                        <div className="py-2.5 text-[11px] text-slate-500 dark:text-zinc-500 italic text-center">
+                                        <div className="py-2.5 text-[11px] text-slate-500 dark:text-zinc-400 italic text-center">
                                           Từ này đã được tự động lưu vào thư viện từ vựng.
                                         </div>
                                       )}
@@ -738,7 +746,7 @@ export default function CaptureTab({
                               <Code2 className="w-4 h-4" />
                               Ví dụ & Phân tích cú pháp:
                             </span>
-                            <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-500">
+                            <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">
                               {enrichedData.examples.length} câu ví dụ
                             </span>
                           </div>
@@ -762,7 +770,7 @@ export default function CaptureTab({
                                     type="button"
                                     onClick={() => handleSpeak(ex.sentence_en)}
                                     title="Nghe cả câu"
-                                    className="text-slate-500 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 p-1 rounded hover:bg-slate-200 dark:hover:bg-zinc-900 transition-colors shrink-0"
+                                    className="text-slate-500 hover:text-cyan-600 dark:text-zinc-400 dark:hover:text-cyan-400 p-1 rounded hover:bg-slate-200 dark:hover:bg-zinc-900 transition-colors shrink-0"
                                   >
                                     <Volume2 className="w-3.5 h-3.5" />
                                   </button>

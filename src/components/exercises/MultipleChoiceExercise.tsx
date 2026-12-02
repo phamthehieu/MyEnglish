@@ -198,7 +198,7 @@ export default function MultipleChoiceExercise({
             <button
               type="button"
               onClick={() => setOptionsOpen(true)}
-              className="min-h-14 rounded-2xl bg-teal-700 px-4 text-[17px] font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className="min-h-14 rounded-2xl bg-teal-700 px-4 text-[17px] font-semibold text-white shadow-sm hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800"
             >
               Nhớ rồi, xem lựa chọn
             </button>
@@ -226,7 +226,7 @@ export default function MultipleChoiceExercise({
             "min-h-14 rounded-2xl border px-4 py-3 md:py-4 text-left transition-colors duration-150 flex items-start gap-3 relative ";
           if (showSuccess) {
             btnClasses +=
-              "border-green-600 bg-green-50 text-green-800 dark:bg-green-500/10 dark:border-green-500 dark:text-green-200";
+              "border-green-600 bg-green-50 text-green-800 dark:bg-green-500/10 dark:border-green-500 dark:text-green-200 animate-feedback-ok";
           } else if (showFail) {
             btnClasses +=
               "border-red-600 bg-red-50 text-red-800 dark:bg-red-500/10 dark:border-red-500 dark:text-red-200";
@@ -265,7 +265,7 @@ export default function MultipleChoiceExercise({
               {/* Reserved icon slot so text width and button height never shift */}
               <div className="w-5 h-5 shrink-0 flex items-center justify-center">
                 {showSuccess && (
-                  <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400 shrink-0 animate-in zoom-in duration-150" />
+                  <CheckCircle2 className="w-5 h-5 text-green-700 dark:text-green-400 shrink-0 animate-in zoom-in duration-150" />
                 )}
                 {showFail && <XCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 animate-in zoom-in duration-150" />}
               </div>

@@ -286,9 +286,9 @@ export default function SentenceBuilderExercise({
       {/* Dedicated Stable Feedback Area - ALWAYS occupies 52px so layout NEVER jumps */}
       <div className="h-[52px] min-h-[52px] flex items-center justify-center w-full">
         {isAnswered && isCorrect ? (
-          <div className="w-full h-full px-4 rounded-2xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/40 text-green-800 dark:text-green-200 text-sm flex items-center justify-between animate-in fade-in duration-150">
+          <div className="w-full h-full px-4 rounded-2xl bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/40 text-green-800 dark:text-green-200 text-sm flex items-center justify-between animate-feedback-ok">
             <div className="flex items-center gap-2 min-w-0">
-              <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-green-700 dark:text-green-400 shrink-0" />
               <div className="truncate">
                 <span className="font-bold mr-1.5">Chính xác!</span>
                 <span className="text-green-700 dark:text-green-300">
@@ -305,7 +305,7 @@ export default function SentenceBuilderExercise({
             </button>
           </div>
         ) : isAnswered && isCorrect === false ? (
-          <div className="w-full h-full px-4 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/40 text-red-800 dark:text-red-200 text-sm flex items-center justify-between animate-in fade-in duration-150">
+          <div className="w-full h-full px-4 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/40 text-red-800 dark:text-red-200 text-sm flex items-center justify-between animate-shake">
             <div className="flex items-center gap-2 min-w-0">
               <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
               <div className="truncate">
@@ -361,7 +361,7 @@ export default function SentenceBuilderExercise({
           type="button"
           onClick={handleCheck}
           disabled={!allPlaced || isCorrect === false}
-          className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:pointer-events-none text-white font-semibold text-base shadow-sm transition-colors inline-flex items-center justify-center gap-2"
+          className="w-full min-h-12 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:pointer-events-none text-white font-semibold text-base shadow-sm transition-colors inline-flex items-center justify-center gap-2"
         >
           <span>Kiểm tra</span>
         </button>

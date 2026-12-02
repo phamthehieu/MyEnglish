@@ -159,7 +159,7 @@ export default function ForgottenTab({ onStartSession, onStartFocus, onRefreshWo
             <button
               onClick={() => onStartSession(sessionWords)}
               autoFocus
-              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 sm:flex-none"
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 sm:flex-none"
             >
               <Play className="w-4 h-4 fill-white" /> Ôn {sessionWords.length} từ hay quên
             </button>
@@ -192,7 +192,7 @@ export default function ForgottenTab({ onStartSession, onStartFocus, onRefreshWo
             onClick={() => setView(v)}
             className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
               view === v
-                ? "bg-teal-700 text-white dark:bg-teal-600"
+                ? "bg-teal-700 text-white dark:bg-teal-700"
                 : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             }`}
           >
@@ -301,7 +301,7 @@ export default function ForgottenTab({ onStartSession, onStartFocus, onRefreshWo
                   onClick={() => updateLeech({ threshold: t })}
                   className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
                     leechSettings.threshold === t
-                      ? "bg-teal-700 text-white dark:bg-teal-600"
+                      ? "bg-teal-700 text-white dark:bg-teal-700"
                       : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   }`}
                 >

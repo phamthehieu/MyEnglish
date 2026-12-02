@@ -14,6 +14,18 @@ const TASK_ICON: Record<TodayTaskId, typeof BookOpen> = {
   reflex: Zap,
 };
 
+const TASK_SKILL_COLOR: Record<TodayTaskId, string> = {
+  speaking: "bg-skill-speak-soft text-skill-speak-fg",
+  talkReview: "bg-skill-speak-soft text-skill-speak-fg",
+  vocab: "bg-skill-vocab-soft text-skill-vocab-fg",
+  vocabReview: "bg-skill-vocab-soft text-skill-vocab-fg",
+  vocabNew: "bg-skill-vocab-soft text-skill-vocab-fg",
+  weakGrammar: "bg-skill-grammar-soft text-skill-grammar-fg",
+  grammar: "bg-skill-grammar-soft text-skill-grammar-fg",
+  pronunciation: "bg-skill-sound-soft text-skill-sound-fg",
+  reflex: "bg-streak-soft text-streak-fg",
+};
+
 /** What the main button says for the first thing not done yet */
 function primaryLabel(task: TodayTask, first: boolean): string {
   if (task.id === "vocab") return `Học hôm nay (~${task.minutes} phút)`;
@@ -93,7 +105,7 @@ export default function TodayChecklist({
           <p className="min-w-0 flex-1 text-sm font-semibold text-amber-900 dark:text-amber-100">
             {streak > 0 ? `Sắp mất chuỗi ${streak} ngày, chỉ cần 1 phút` : "Tối rồi, 1 phút là đủ bắt đầu chuỗi ngày học"}
           </p>
-          <Button size="sm" onClick={onQuickStart} className="bg-amber-600 hover:bg-amber-700 dark:bg-amber-600 dark:hover:bg-amber-500">
+          <Button size="sm" onClick={onQuickStart} className="bg-amber-700 hover:bg-amber-800 dark:bg-amber-700 dark:hover:bg-amber-800">
             Học 1 phút
           </Button>
         </div>
@@ -125,6 +137,11 @@ export default function TodayChecklist({
         </Badge>
       </div>
 
+      <Button size="lg" block onClick={() => (flow ? onStartFlow!() : onRun(primary))}>
+        {label}
+        <ArrowRight className="h-5 w-5" />
+      </Button>
+
       <ol className="space-y-2">
         {[...core, ...extra].map((task, i) => {
           const Icon = TASK_ICON[task.id];
@@ -133,15 +150,15 @@ export default function TodayChecklist({
             <>
               <span
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-                  task.done ? "bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-500" : "bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300"
+                  task.done ? "bg-slate-100 text-slate-400 dark:bg-zinc-800 dark:text-zinc-400" : TASK_SKILL_COLOR[task.id]
                 }`}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
                 <span
                   className={`block font-semibold leading-snug ${
-                    task.done ? "text-slate-500 line-through decoration-slate-300 dark:text-zinc-500 dark:decoration-zinc-600" : "text-slate-900 dark:text-zinc-100"
+                    task.done ? "text-slate-500 line-through decoration-slate-300 dark:text-zinc-400 dark:decoration-zinc-600" : "text-slate-900 dark:text-zinc-100"
                   }`}
                 >
                   {task.title}
@@ -151,7 +168,7 @@ export default function TodayChecklist({
                 </span>
               </span>
               {task.done ? (
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white dark:bg-teal-600">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white dark:bg-teal-700">
                   <Check className="h-4 w-4" strokeWidth={3} />
                 </span>
               ) : (
@@ -171,8 +188,8 @@ export default function TodayChecklist({
                   onClick={() => onRun(task)}
                   className={`flex min-h-16 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
                     isPrimary
-                      ? "border-teal-600/60 bg-white dark:border-teal-500/50 dark:bg-zinc-900"
-                      : "border-slate-200 bg-white hover:border-teal-600/40 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-teal-500/40"
+                      ? "border-teal-600/50 bg-teal-50/35 dark:border-teal-500/50 dark:bg-teal-950/20"
+                      : "border-transparent bg-slate-50/80 hover:bg-slate-100/90 dark:bg-zinc-800/40 dark:hover:bg-zinc-800/75"
                   }`}
                 >
                   {body}
@@ -188,34 +205,34 @@ export default function TodayChecklist({
           <span className="text-slate-600 dark:text-zinc-400">
             {doneCount}/{core.length} việc · còn ~{minutesLeft} phút
           </span>
-          <span className="font-semibold text-teal-700 dark:text-teal-300">{percent}% hoàn thành</span>
         </div>
         <ProgressBar value={percent} />
       </div>
 
-      <Button size="lg" block onClick={() => (flow ? onStartFlow!() : onRun(primary))}>
-        {label}
-        <ArrowRight className="h-5 w-5" />
-      </Button>
-
       {(quickMode !== "hidden" || onFocus) && (
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-1 border-t border-slate-100 dark:border-zinc-800/80">
+        <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 pt-1 border-t border-slate-100 dark:border-zinc-800/80 text-xs text-slate-500 dark:text-zinc-400">
+          <span>Ít thời gian?</span>
           {quickMode !== "hidden" && (
             <button
+              type="button"
               onClick={onQuickStart}
-              title="3 thẻ ôn nhanh, đủ để giữ chuỗi ngày học"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-amber-500/10 px-3.5 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition-colors"
+              className={`inline-flex min-h-11 items-center px-2 font-semibold underline-offset-2 hover:underline ${
+                quickMode === "urgent"
+                  ? "text-amber-700 dark:text-amber-300"
+                  : "text-teal-700 dark:text-teal-300"
+              }`}
             >
-              <span>⚡ Học nhanh 1 phút (Giữ chuỗi)</span>
+              Học nhanh 1 phút (Giữ chuỗi)
             </button>
           )}
+          {quickMode !== "hidden" && onFocus && <span aria-hidden="true">·</span>}
           {onFocus && (
             <button
+              type="button"
               onClick={onFocus}
-              title="Học trong một phiên có hẹn giờ: ẩn mọi thứ khác, tắt nhắc nhở"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-teal-600/30 bg-teal-50/50 px-3.5 py-1.5 text-xs font-bold text-teal-800 dark:bg-teal-500/10 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-500/20 transition-colors"
+              className="inline-flex min-h-11 items-center px-2 font-semibold text-teal-700 dark:text-teal-300 underline-offset-2 hover:underline"
             >
-              <span>🎯 Tập trung {focusMinutes ?? 10} phút</span>
+              Tập trung {focusMinutes ?? 10} phút
             </button>
           )}
         </div>

@@ -21,3 +21,36 @@ export function memoryLabel(stability: number | null | undefined): string {
 
 /** The button that marks a word as not remembered (it comes back soon) */
 export const FORGOT_ACTION = "Không nhớ, xem đáp án";
+
+const POS_MAP: Record<string, string> = {
+  noun: "Danh từ",
+  verb: "Động từ",
+  adjective: "Tính từ",
+  adverb: "Phó từ",
+  preposition: "Giới từ",
+  conjunction: "Liên từ",
+  pronoun: "Đại từ",
+  exclamation: "Thán từ",
+  interjection: "Thán từ",
+  "phrasal verb": "Cụm động từ",
+  determiner: "Từ hạn định",
+  article: "Mạo từ",
+  modal: "Động từ khuyết thiếu",
+  "modal verb": "Động từ khuyết thiếu",
+  number: "Số từ",
+};
+
+/** Format stored English part-of-speech labels ("noun, verb") as readable Vietnamese ("Danh từ, Động từ") */
+export function formatPartOfSpeech(pos: string | null | undefined): string {
+  const raw = (pos ?? "").trim();
+  if (!raw) return "";
+  return raw
+    .split(/,\s*/)
+    .map((p) => {
+      const lower = p.trim().toLowerCase();
+      if (!lower) return "";
+      return POS_MAP[lower] || (lower.charAt(0).toUpperCase() + lower.slice(1));
+    })
+    .filter(Boolean)
+    .join(", ");
+}

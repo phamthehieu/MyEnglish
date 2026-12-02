@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { Sparkles, RefreshCw, Plus, X, Flame, Loader2, Zap, Crosshair, BellOff, UserRound, Search } from "lucide-react";
+import { Sparkles, RefreshCw, Plus, X, Flame, Loader2, Zap, Crosshair, BellOff, Search } from "lucide-react";
 import { openQuickDictionary } from "@/services/dictionary";
 import type { calculateStreakAndGoal } from "@/services/streak";
 import { triggerAutoReplenish } from "@/services/autoReplenish";
 import { useWordsStore } from "@/stores/wordsStore";
-import { useAuthStore } from "@/stores/authStore";
-import Avatar from "../Avatar";
 import { SubTabs } from "../ui/kit";
 import type { GlobalToastData } from "./DashboardBanners";
 import { canonicalSubTab, navSectionOf, type DashboardTab } from "./shared";
@@ -51,9 +49,6 @@ export default function DashboardHeader({
 }: DashboardHeaderProps) {
   const loading = useWordsStore((s) => s.loading);
   const refreshWords = useWordsStore((s) => s.refreshWords);
-  const accountUser = useAuthStore((s) => s.user);
-  const accountName = useAuthStore((s) => s.profile?.displayName);
-  const accountAvatar = useAuthStore((s) => s.profile?.avatar);
   const [isQuickReplenishing, setIsQuickReplenishing] = useState(false);
   const snooze = useReminderSnooze();
   const isMobile = typeof window !== "undefined" && !!(window as any).AndroidReminders;
@@ -90,7 +85,7 @@ export default function DashboardHeader({
     n > 0 ? (
       <span
         className={`min-w-5 px-1.5 rounded-full text-xs font-bold text-center ${
-          tone === "amber" ? "bg-amber-500 text-white" : tone === "red" ? "bg-red-600 text-white" : "bg-slate-200 text-slate-700 dark:bg-zinc-700 dark:text-zinc-200"
+          tone === "amber" ? "bg-amber-700 text-white" : tone === "red" ? "bg-red-600 text-white" : "bg-slate-200 text-slate-700 dark:bg-zinc-700 dark:text-zinc-200"
         }`}
       >
         {n}
@@ -190,10 +185,8 @@ export default function DashboardHeader({
           </button>
         )}
 
-        {/* Quick Review Button (the Today screen has its own, single main button). During a session it only
-            goes back to it: starting another one would restart from card 0 and grade cards twice. Only while
-            something is due or a session waits: otherwise the focus button above is the one action. */}
-        {onStartReview && activeTab !== "today" && activeTab !== "review" && (isReviewing || dueCount > 0) && (
+        {/* Quick Review Button (Today and Vocab section already foreground review actions cleanly). */}
+        {onStartReview && activeTab !== "today" && section.id !== "vocab" && (isReviewing || dueCount > 0) && (
           <button
             onClick={isReviewing ? () => setActiveTab("review") : onStartReview}
             title={
@@ -206,7 +199,7 @@ export default function DashboardHeader({
                   : "Bắt đầu buổi ôn tập nhanh (Flashcards & Bài tập)"
             }
             aria-label={isReviewing ? "Tiếp tục ôn" : `Ôn tập ${dueCount} thẻ`}
-            className="inline-flex items-center justify-center gap-1.5 min-h-10 min-w-10 px-2.5 sm:px-3 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold shadow-sm transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 min-h-10 min-w-10 px-2.5 sm:px-3 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-sm font-semibold shadow-sm transition-colors shrink-0"
           >
             <Zap className="w-4 h-4" />
             {/* Phones: the bolt and the count are enough, so the section's name in the title is never cut */}
@@ -234,27 +227,21 @@ export default function DashboardHeader({
         </button>
         )}
 
-        {/* Streak and today's goal: one chip (opens Tiến độ) */}
+        {/* Streak and today's goal: neutral pill at 0 days, highlighted orange once active >= 1 */}
         <button
           onClick={() => setActiveTab("analytics")}
           title={`Chuỗi: ${streakStats.currentStreak} ngày • Hôm nay: ${streakStats.todayCount}/${streakStats.dailyGoal} câu (bấm để xem tiến độ)`}
           aria-label={`Chuỗi ${streakStats.currentStreak} ngày, hôm nay ${streakStats.todayCount} trên ${streakStats.dailyGoal} câu. Bấm để xem tiến độ`}
-          className="inline-flex items-center gap-1.5 min-h-10 px-3 rounded-full bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300 text-sm font-bold shrink-0"
+          className={`inline-flex items-center gap-1.5 min-h-10 px-3 rounded-full text-sm font-bold shrink-0 transition-colors ${
+            streakStats.currentStreak > 0
+              ? "bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300"
+              : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300"
+          }`}
         >
           <Flame className="w-4 h-4" />
           <span>{streakStats.currentStreak}</span>
           <span className="hidden sm:inline font-semibold">ngày</span>
           {streakStats.goalReached && <span className="w-1.5 h-1.5 rounded-full bg-green-600" aria-hidden="true" />}
-        </button>
-
-        {/* Phones: the account (a computer has it at the bottom of the sidebar) */}
-        <button
-          type="button"
-          onClick={() => setActiveTab("account")}
-          aria-label={accountUser ? "Tài khoản" : "Đăng nhập"}
-          className="md:hidden shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-full bg-teal-700 text-white overflow-hidden"
-        >
-          {accountUser ? <Avatar id={accountAvatar} name={accountName ?? accountUser.email} size="sm" /> : <UserRound className="w-5 h-5" />}
         </button>
       </div>
     </header>
@@ -263,7 +250,7 @@ export default function DashboardHeader({
     {showOverlayPrompt && (
       <div className="bg-amber-500/10 border-b border-amber-500/25 px-3 md:px-6 py-2 flex items-center justify-between gap-2 text-xs shrink-0 animate-in fade-in slide-in-from-top-1 duration-200">
         <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 min-w-0">
-          <span className="text-base shrink-0">🦉</span>
+          <Sparkles className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
           <span className="leading-snug">
             Cần quyền <b>Xuất hiện trên cùng</b> để nhận nhắc học khi bạn dùng app khác
           </span>
@@ -296,6 +283,7 @@ export default function DashboardHeader({
       <div className="shrink-0 border-b border-slate-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 px-4 md:px-6">
         <SubTabs
           variant="underline"
+          accent={section.id}
           label={section.label}
           value={canonicalSubTab(activeTab)}
           onChange={setActiveTab}

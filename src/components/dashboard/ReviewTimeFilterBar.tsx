@@ -19,49 +19,49 @@ const BUCKET_CONFIGS: BucketConfig[] = [
     id: "all",
     label: "Tất cả",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "due",
     label: "Đến hạn",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "today",
     label: "Hôm nay",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "1-3d",
     label: "1 - 3 ngày",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "4-7d",
     label: "4 - 7 ngày",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "future",
     label: "> 7 ngày",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "waiting",
     label: "Chờ lượt",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
   {
     id: "new",
     label: "Chưa học",
     activeClass:
-      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-600 dark:border-teal-600",
+      "bg-teal-700 text-white border-teal-700 font-semibold dark:bg-teal-700 dark:border-teal-700",
   },
 ];
 
