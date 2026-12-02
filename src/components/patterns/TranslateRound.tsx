@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { Check, Lightbulb, RotateCcw, Send, Volume2, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Lightbulb, RotateCcw, Send, Volume2, X } from "lucide-react";
 import type { Pattern } from "@/types/pattern";
 import { handleSpeak } from "@/components/review/speech";
 import { asrAvailable } from "@/services/pronunciationCheck";
-import { judgeSpoken } from "@/services/talk/engine";
+import { judgeSpoken, type SpokenVerdict } from "@/services/talk/engine";
 import { lineOfSlot, patternSituation } from "@/services/patterns/engine";
 import { applyTranslate } from "@/services/patterns/session";
 import {
@@ -21,10 +21,20 @@ import { useKeepVisible } from "./useKeepVisible";
 import { IpaLine, IpaToggle } from "./Ipa";
 import ViText, { ViTextNote } from "@/components/talk/ViText";
 import { answeredSentence } from "@/services/learningLinks";
+import { playAnswerMotion, useAnswerMotion, type AnswerKind } from "@/lib/motion";
+import { DrawCheck, FeedbackNote } from "@/components/ui/Motion";
 
 const ROUND_SIZE = 10;
 
 const BTN_PRIMARY = "w-full min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50";
+
+/**
+ * The motion of a spoken answer (M1): right, right but the machine unsure ("close"), or a miss. A microphone
+ * problem or silence is not an answer: no motion. "Máy chưa nghe rõ" (unclear) stays still too: its note says the
+ * machine is the one unsure, a shake would say the learner was wrong.
+ */
+const spokenMotion = (kind: SpokenVerdict["kind"]): AnswerKind | null =>
+  kind === "ok" ? "ok" : kind === "shaky" ? "close" : kind === "other" ? "wrong" : null;
 
 /** The dots that stand for a word the learner has not found yet */
 const dots = (word: string) => "•".repeat(Math.min(10, Math.max(2, word.replace(/[^A-Za-z']/g, "").length)));
@@ -40,23 +50,35 @@ function Question({ item, forceNoHints = false, onDone }: { item: TranslateItem;
   const [hints, setHints] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [verdict, setVerdict] = useState<{ ok: boolean; points: number; ms: number; message: string } | null>(null);
+  // `n` changes with each new note, so the same words a second time still come in as new
+  const [feedback, setNote] = useState<{ text: string; n: number } | null>(null);
+  const setFeedback = (text: string | null) => setNote((p) => (text === null ? null : { text, n: (p?.n ?? 0) + 1 }));
+  const [verdict, setVerdict] = useState<{ ok: boolean; points: number; ms: number; message: string; motion: AnswerKind | null } | null>(null);
+  // M1: a miss moves the box or the microphone it came from; the final verdict moves its own box
+  const spoken = useAnswerMotion();
+  const result = useAnswerMotion();
   const { area, input } = useKeepVisible<HTMLDivElement, HTMLTextAreaElement>();
   const startedAt = useRef(Date.now());
   const settled = useRef(false);
   const state = useRef({ hints, mistakes });
   state.current = { hints, mistakes };
 
-  const settle = (ok: boolean, message: string) => {
+  /** `motion`: how the verdict box moves in (none when time ran out with no answer) */
+  const settle = (ok: boolean, message: string, motion: AnswerKind | null = null) => {
     if (settled.current) return;
     settled.current = true;
     mic.cancel();
     const ms = Math.min(limit, Date.now() - startedAt.current);
     const points = pointsFor(ok, state.current.hints, state.current.mistakes, ms, limit);
-    setVerdict({ ok, points, ms, message });
+    setVerdict({ ok, points, ms, message, motion });
     handleSpeak(item.en);
   };
+
+  // The verdict replaces the answer box: it is moved once it is on screen (before the paint, nothing waits for it)
+  const playResult = result.play;
+  useLayoutEffect(() => {
+    if (verdict?.motion) playResult(verdict.motion);
+  }, [verdict, playResult]);
 
   // The clock waits while the microphone is being prepared and while the machine checks what it heard
   const preparing = useRef(false);
@@ -71,7 +93,7 @@ function Question({ item, forceNoHints = false, onDone }: { item: TranslateItem;
       setElapsed(e);
       // What was typed in time and not sent yet still counts
       if (e >= limit) {
-        if (isTranslation(typedNow.current, item.en)) settle(true, "Đúng rồi!");
+        if (isTranslation(typedNow.current, item.en)) settle(true, "Đúng rồi!", "ok");
         else settle(false, "Hết giờ rồi.");
       }
     }, 100);
@@ -97,8 +119,9 @@ function Question({ item, forceNoHints = false, onDone }: { item: TranslateItem;
 
   const check = () => {
     if (isTranslation(typed, item.en)) {
-      settle(true, "Đúng rồi!");
+      settle(true, "Đúng rồi!", "ok");
     } else {
+      playAnswerMotion(input.current, "wrong");
       setMistakes((m) => m + 1);
       setFeedback(level === "full" ? "Chưa đúng, xem lại các ô rồi sửa nhé." : "Chưa đúng, sửa lại rồi kiểm tra tiếp nhé.");
     }
@@ -108,13 +131,15 @@ function Question({ item, forceNoHints = false, onDone }: { item: TranslateItem;
     mic.begin(
       patternSituation(item.pattern),
       [lineOfSlot(item.pattern, item.slot)],
-      (result, grammar) => {
+      (heardResult, grammar) => {
         const line = lineOfSlot(item.pattern, item.slot);
-        const v = judgeSpoken(result, grammar, new Set([line.id]));
+        const v = judgeSpoken(heardResult, grammar, new Set([line.id]));
         // The right sentence with the machine only unsure is right; a microphone problem is not a mistake
-        if (v.kind === "ok" || v.kind === "shaky") settle(true, "Máy nghe đúng. Tốt lắm!");
+        if (v.kind === "ok" || v.kind === "shaky") settle(true, "Máy nghe đúng. Tốt lắm!", spokenMotion(v.kind));
         else if (v.kind === "error" || v.kind === "silent") setFeedback(v.message);
         else if (!settled.current) {
+          const motion = spokenMotion(v.kind);
+          if (motion) spoken.play(motion);
           setMistakes((m) => m + 1);
           setFeedback(v.message);
         }
@@ -193,21 +218,27 @@ function Question({ item, forceNoHints = false, onDone }: { item: TranslateItem;
             placeholder="Gõ câu tiếng Anh…"
             className="w-full rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2.5 text-base text-slate-900 dark:text-zinc-100 resize-none focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
           />
-          {feedback && <p className="rounded-xl border border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200 px-3 py-2 text-sm">{feedback}</p>}
+          {feedback && (
+            <FeedbackNote tone="warn" motionKey={feedback.n}>
+              {feedback.text}
+            </FeedbackNote>
+          )}
           <div className="flex gap-2">
             {/* The hint opens a box of the sentence's skeleton: without the skeleton it would cost points and show nothing */}
             {level === "full" && (
               <button onClick={hint} className="min-h-14 px-5 rounded-2xl border border-teal-700/30 bg-white text-teal-800 hover:bg-teal-50 font-semibold inline-flex items-center justify-center gap-2 dark:border-teal-400/40 dark:bg-transparent dark:text-teal-300">
-                <Lightbulb className="w-4 h-4" /> Gợi ý
+                <Lightbulb className="w-4 h-4" aria-hidden="true" /> Gợi ý
               </button>
             )}
             <button onClick={check} disabled={!typed.trim()} className="flex-1 min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50">
-              <Send className="w-5 h-5" /> Kiểm tra
+              <Send className="w-5 h-5" aria-hidden="true" /> Kiểm tra
             </button>
           </div>
           {canSpeak && (
             <>
-              <MicButton mic={mic} onStart={() => void say()} idleLabel="Hoặc bấm để nói" />
+              <div ref={spoken.ref}>
+                <MicButton mic={mic} onStart={() => void say()} idleLabel="Hoặc bấm để nói" />
+              </div>
               {mic.problem && <p className="text-sm text-red-700 dark:text-red-300">{mic.problem}</p>}
             </>
           )}
@@ -217,25 +248,21 @@ function Question({ item, forceNoHints = false, onDone }: { item: TranslateItem;
         </>
       ) : (
         <>
-          <div
-            className={`rounded-xl border px-3 py-2 text-sm space-y-1 ${
-              verdict.ok
-                ? "border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/30 text-green-800 dark:text-green-200"
-                : "border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200"
-            }`}
-          >
-            <p className="inline-flex items-center gap-2">
-              {verdict.ok ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}
-              {verdict.message} {verdict.ok && <span className="font-semibold">+{verdict.points} điểm</span>}
-              {verdict.ok && <span className="text-xs">({(verdict.ms / 1000).toFixed(1)} giây)</span>}
-            </p>
-            <p className="font-semibold inline-flex items-center gap-2">
-              {item.en}
-              <button onClick={() => handleSpeak(item.en)} aria-label="Nghe câu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 hover:bg-teal-100 dark:bg-teal-400/10 text-teal-700 dark:text-teal-300">
-                <Volume2 className="w-4 h-4" />
-              </button>
-            </p>
-            <IpaLine ipa={item.slot.ipa} />
+          <div ref={result.ref}>
+            <FeedbackNote tone={verdict.ok ? "ok" : "warn"}>
+              <p className="inline-flex items-center gap-2">
+                {verdict.ok ? <DrawCheck className="w-4 h-4" strokeWidth={2} /> : <X className="w-4 h-4" aria-hidden="true" />}
+                {verdict.message} {verdict.ok && <span className="font-semibold">+{verdict.points} điểm</span>}
+                {verdict.ok && <span className="text-xs">({(verdict.ms / 1000).toFixed(1)} giây)</span>}
+              </p>
+              <p className="font-semibold inline-flex items-center gap-2">
+                {item.en}
+                <button onClick={() => handleSpeak(item.en)} aria-label="Nghe câu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 hover:bg-teal-100 dark:bg-teal-400/10 text-teal-700 dark:text-teal-300">
+                  <Volume2 className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </p>
+              <IpaLine ipa={item.slot.ipa} />
+            </FeedbackNote>
           </div>
           <button
             onClick={() => {
@@ -366,7 +393,7 @@ export default function TranslateRound({
               {missed.map((m, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <button onClick={() => handleSpeak(m.en)} aria-label="Nghe câu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 hover:bg-teal-100 dark:bg-teal-400/10 text-teal-700 dark:text-teal-300">
-                    <Volume2 className="w-4 h-4" />
+                    <Volume2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                   <div className="min-w-0">
                     <p className="text-[15px] font-semibold text-slate-900 dark:text-zinc-100">{m.en}</p>
@@ -378,7 +405,7 @@ export default function TranslateRound({
           )}
           <div className="grid grid-cols-2 gap-2">
             <button onClick={again} className="min-h-14 px-5 rounded-2xl border border-teal-700/30 bg-white text-teal-800 hover:bg-teal-50 font-semibold inline-flex items-center justify-center gap-2 dark:border-teal-400/40 dark:bg-transparent dark:text-teal-300">
-              <RotateCcw className="w-5 h-5" /> Chơi lại
+              <RotateCcw className="w-5 h-5" aria-hidden="true" /> Chơi lại
             </button>
             <button onClick={() => (onDone ? onDone() : onExit())} className="min-h-14 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-[17px] font-semibold shadow-sm inline-flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50">
               {onDone ? "Tiếp tục" : "Xong"}

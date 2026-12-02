@@ -11,6 +11,8 @@ import {
   formInSentence,
   normalizeTypedText,
   prepareContextMatch,
+  prepareMeaningMatch,
+  batchMeaningMatchGroup,
   contractionVariants,
   fillPromptBlanks,
   isGrammarAnswerCorrect,
@@ -449,7 +451,7 @@ describe("word mastery & unmastered limit helpers", () => {
     });
     expect(isUsableExample(fakeOnly.examples![0], "quasar")).toBe(false);
     expect(pickExample(fakeOnly)).toBeUndefined();
-    expect(["listening", "multiple_choice"]).toContain(selectExerciseType(fakeOnly));
+    expect(["listening", "multiple_choice", "letter_tiles"]).toContain(selectExerciseType(fakeOnly));
     expect(["cloze", "reverse_cloze", "context_match"]).not.toContain(
       selectExerciseType({ ...fakeOnly, direction: "production" })
     );
@@ -481,3 +483,58 @@ describe("word mastery & unmastered limit helpers", () => {
   });
 });
 
+
+describe("new-word groups end with a meaning match (C1)", () => {
+  const none = new Set<number>();
+  const recallsOf = (...counts: number[]) => new Map(counts.map((c, i) => [`w${i}:recognition`, c] as const));
+
+  it("takes the second recall of the group's last word, once the other four had both recalls", () => {
+    const recalls = recallsOf(2, 2, 2, 2, 1);
+    expect(batchMeaningMatchGroup(recalls, "w4:recognition", { matched: none, moreNewComing: false })).toEqual({
+      index: 0,
+      keys: ["w0:recognition", "w1:recognition", "w2:recognition", "w3:recognition", "w4:recognition"],
+    });
+    // Another word still waits for its second recall: not the end of the group yet
+    expect(batchMeaningMatchGroup(recallsOf(2, 1, 2, 2, 1), "w4:recognition", { matched: none, moreNewComing: false })).toBeNull();
+    // Its first recall is not the turn
+    expect(batchMeaningMatchGroup(recallsOf(2, 2, 2, 2, 0), "w4:recognition", { matched: none, moreNewComing: false })).toBeNull();
+  });
+
+  it("closes the word missed in the group when it comes back last, and only once", () => {
+    // w1 failed its second recall (still 1) while the others finished: its return is the group's end
+    const recalls = recallsOf(2, 1, 2, 2, 2);
+    expect(batchMeaningMatchGroup(recalls, "w1:recognition", { matched: none, moreNewComing: false })?.index).toBe(0);
+    expect(batchMeaningMatchGroup(recalls, "w1:recognition", { matched: new Set([0]), moreNewComing: false })).toBeNull();
+  });
+
+  it("counts groups of five in the order the words were introduced", () => {
+    const recalls = recallsOf(2, 2, 2, 2, 2, 2, 2, 2, 2, 1);
+    expect(batchMeaningMatchGroup(recalls, "w9:recognition", { matched: new Set([0]), moreNewComing: false })).toEqual({
+      index: 1,
+      keys: ["w5:recognition", "w6:recognition", "w7:recognition", "w8:recognition", "w9:recognition"],
+    });
+  });
+
+  it("closes a short last group (3+ words) only when no new word is still to come", () => {
+    const three = recallsOf(2, 2, 1);
+    expect(batchMeaningMatchGroup(three, "w2:recognition", { matched: none, moreNewComing: true })).toBeNull();
+    expect(batchMeaningMatchGroup(three, "w2:recognition", { matched: none, moreNewComing: false })?.keys).toHaveLength(3);
+    expect(batchMeaningMatchGroup(recallsOf(2, 1), "w1:recognition", { matched: none, moreNewComing: false })).toBeNull();
+  });
+
+  it("matches the group's own words first, even when the pool's copies look unmet", () => {
+    const met = { srs: reviewSrs(5, 2) };
+    const group = ["g0", "g1", "g2", "g3", "g4"].map((id, i) => makeWord(id, { ...met, meaning_vn: `nhóm ${i}` }));
+    const others = Array.from({ length: 8 }, (_, i) => makeWord(`o${i}`, { ...met, meaning_vn: `khác ${i}` }));
+    // The pool holds stale copies of the group's words (never reviewed): they would be skipped as unmet
+    const pool = [...group.map((w) => makeWord(w.id, { meaning_vn: w.meaning_vn })), ...others];
+    for (let round = 0; round < 20; round++) {
+      const pairs = prepareMeaningMatch(group[4], pool, new Set(), 5, group);
+      expect(pairs.map((p) => p.wordId).sort()).toEqual(["g0", "g1", "g2", "g3", "g4"]);
+    }
+    // A word still to come in the session is never shown, even from the group
+    const pairs = prepareMeaningMatch(group[4], pool, new Set(["g2"]), 5, group);
+    expect(pairs.map((p) => p.wordId)).not.toContain("g2");
+    expect(pairs).toHaveLength(5);
+  });
+});

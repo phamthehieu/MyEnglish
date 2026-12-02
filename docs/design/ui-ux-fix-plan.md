@@ -1,338 +1,313 @@
-# Kế hoạch sửa giao diện MyEnglish: thân thiện hơn với người học
+# Kế hoạch: MyEnglish đưa người mất gốc đến giao tiếp được, nhanh nhất có thể
 
-Tài liệu giao việc cho AI lập trình (Claude Code, Codex…). Viết ngày 2026-12-02, dựa trên:
-- Chạy app trên iOS Simulator (iPhone 17 Pro Max, tài khoản mới) và chụp cả 5 tab.
-- Tra bộ dữ liệu của skill **ui-ux-pro-max** (`~/.agents/skills/ui-ux-pro-max`).
-- Đọc code trong `src/`.
+Tài liệu giao việc cho AI lập trình (Claude Code, Codex…). Viết ngày 2026-12-02. Thay cho bản kế hoạch giao diện trước đó; các việc giao diện của bản cũ đã làm xong và được commit.
 
-Số dòng ghi "~" là vị trí lúc viết, có thể đã lệch. Luôn tìm theo chuỗi được trích.
+Căn cứ để viết:
+- Chạy app trên iOS Simulator (iPhone 17 Pro Max), tài khoản mới.
+- Đọc code trong `src/`. Các con số về thời gian bên dưới tính bằng đúng công thức `estimateDays` trong code.
+- Nguyên tắc UI/UX lấy từ skill **ui-ux-pro-max** (`~/.agents/skills/ui-ux-pro-max`).
 
----
-
-## 0. Trước khi sửa
-
-1. Đọc `~/.agents/skills/ui-ux-pro-max/SKILL.md`. Script tra cứu (chỉ cần Python 3, không dùng mạng):
-   ```bash
-   python3 ~/.agents/skills/ui-ux-pro-max/scripts/search.py "<truy vấn>" --domain <ux|style|color|icons|web> -n 3
-   ```
-2. Đọc `docs/design/redesign-brief.md` (danh sách đầy đủ tính năng) để không xóa nhầm tính năng.
-3. Stack: React 18 + TypeScript + Tailwind 3 (`darkMode: ["class"]`) + `tailwindcss-animate` + `lucide-react`, chạy trong Tauri 2 (Android, iOS, desktop) và bản web. Cùng một mã nguồn cho điện thoại và máy tính, nên mọi thay đổi phải giữ nguyên bố cục desktop (Sidebar).
-4. Chạy `npm run check` và `npm test` để ghi lại trạng thái ban đầu.
-
-## 1. Bối cảnh và chẩn đoán
-
-**Người dùng:** người Việt mới bắt đầu hoặc người đi làm muốn lấy lại gốc (A1–B2). Học khoảng 10 phút mỗi ngày, chủ yếu trên điện thoại.
-
-**Vì sao app trông "đơn giản":**
-- Chỉ có một màu chủ đạo: class `teal-*` xuất hiện khoảng 3.000 lần trong `src/`, màu đứng thứ hai là `amber-*` với khoảng 500 lần.
-- Mọi thẻ cùng một kiểu xám đậm, bo góc, có viền. Mọi icon đều màu teal trên nền tròn teal đậm.
-- Không có hình minh họa nào: `public/` chỉ chứa icon app.
-- Ba tab Từ vựng, Nói, Ngữ pháp trông giống nhau.
-
-**Vì sao app "không thân thiện":**
-- Màn nào cũng mở đầu bằng 1–2 đoạn giải thích.
-- Màn Hôm nay có khoảng 8 chỗ để bắt đầu học, nút chính lại nằm dưới, phải cuộn mới thấy.
-- Người mới gặp toàn số 0, kèm các mốc "Dự kiến hoàn thành sau ~15 tháng", "còn khoảng 22 tháng".
-- Nhiều thuật ngữ khó hiểu, có nhãn tiếng Anh ("exclamation", "noun") lẫn trong giao diện tiếng Việt.
-- iOS không chấm được giọng nói, và thông báo về việc này lại nói "trên máy tính" dù người dùng đang cầm iPhone.
-
-## 2. Hướng thiết kế (từ ui-ux-pro-max, có điều chỉnh)
-
-Skill trả về cho "Language Learning App" (domain `product`):
-- Phong cách chính: Claymorphism + Vibrant & Block-based. Phong cách phụ: Micro-interactions, Flat Design.
-- Màu: "Playful colors + Progress indicators". Bảng màu gợi ý: indigo cho học tập `#4F46E5`, xanh lá cho tiến độ `#16A34A`.
-- Lỗi cần tránh: "Boring design", "No motivation".
-
-Bảng dưới ghi phần nào lấy, phần nào không lấy và lý do:
-
-| Lấy | Không lấy (lý do) |
-|---|---|
-| Bo góc lớn 16–24px; nút "dày" có bóng đáy; hiệu ứng nhấn mềm 150–200ms | Font Baloo 2 / Comic Neue: dành cho trẻ em. Giữ Google Sans Flex vì có đủ dấu tiếng Việt và ký hiệu IPA |
-| Mỗi kỹ năng một màu; thanh tiến độ rõ ràng | Màu neon của Vibrant (`#39FF14`, `#BF00FF`…) |
-| Micro-interaction khi trả lời đúng, sai, hoặc hoàn thành | Pattern "Hero + Testimonials + CTA": đó là bố cục landing page, đây là app |
-| Indigo cho Ngữ pháp, xanh lá cho đúng / hoàn thành | Đổi màu thương hiệu teal: đã dùng ở khoảng 3.000 chỗ, giữ teal làm màu chính |
-| | GSAP: dự án đã dùng CSS + `tailwindcss-animate`, không thêm thư viện |
-| | Phosphor icons: skill mặc định dùng Phosphor, nhưng skill cũng yêu cầu một bộ icon thống nhất. Dự án đang dùng `lucide-react` nên giữ lucide |
-
-**Quy tắc của skill phải tuân theo:**
-- Chữ thường có độ tương phản ≥4.5:1. Icon và viền mang ý nghĩa ≥3:1. Áp dụng cho cả giao diện sáng và tối.
-- Không dùng emoji làm icon trong nút, tab hay chip ("No Emoji as Structural Icons").
-- Không truyền thông tin chỉ bằng màu. Luôn có màu + icon + chữ ("Color Only", mức High).
-- Nhãn trong chip/pill không được xuống dòng ("Compact Label Overflow", mức High).
-- Màn trống phải có lời nhắn và một hành động ("Empty States").
-- Hành động thành công phải được xác nhận rõ ("Success Feedback").
-- Mỗi màn tối đa 1–2 phần tử chuyển động ("Excessive Motion", mức High). Phải tôn trọng `prefers-reduced-motion` ("Reduced Motion", mức High).
-- Hiệu ứng nhấn không được làm xê dịch bố cục: dùng `transform` hoặc `box-shadow`, không đổi border hay chiều cao.
-- Vùng chạm ≥44pt (iOS) / 48dp (Android).
-- Dùng token màu có ngữ nghĩa, không viết mã hex cứng trong component.
-
-## 3. Token màu theo kỹ năng
-
-Độ tương phản WCAG đã được đo trên nền thẻ tối `#18181b` và nền trắng `#ffffff`:
-
-| Token | Dùng cho | Giao diện tối | Tương phản | Giao diện sáng | Tương phản |
-|---|---|---|---|---|---|
-| `skill-vocab` | Từ vựng, Ôn tập | teal-300 `#5eead4` | 11.98 | teal-700 `#0f766e` | 5.47 |
-| `skill-speak` | Nói, Hội thoại, Mẫu câu | orange-300 `#fdba74` | 10.51 | orange-700 `#c2410c` | 5.18 |
-| `skill-grammar` | Ngữ pháp & Viết | indigo-300 `#a5b4fc` | 8.89 | indigo-600 `#4f46e5` | 6.29 |
-| `skill-sound` | Phát âm, Shadowing | sky-300 `#7dd3fc` | 10.63 | sky-700 `#0369a1` | 5.93 |
-| `streak` | Chuỗi ngày, XP | amber-300 `#fcd34d` | 12.29 | amber-700 `#b45309` | 5.02 |
-| `success` | Trả lời đúng, hoàn thành | green-400 `#4ade80` | 10.17 | green-700 `#15803d` | 5.02 |
-
-**Lỗi tương phản đang có, sửa cùng lúc với việc thêm token:**
-- Nút nền `dark:bg-teal-600` với chữ trắng chỉ đạt **3.74:1** (`dark:bg-teal-600` xuất hiện 205 lần, phần lớn đi kèm `text-white`). Mức này chưa đạt 4.5:1 cho chữ thường.
-  - Đổi nút chính sang `dark:bg-teal-700` (5.47:1).
-  - Nếu có class hoặc component nút dùng chung thì sửa ở đó. Nếu không, chỉ thay những chỗ `dark:bg-teal-600` đi cùng `text-white`, rồi chụp lại màn hình để kiểm tra.
-- `dark:text-zinc-500` trên thẻ tối chỉ đạt **3.67:1** (36 chỗ). Đổi thành `dark:text-zinc-400` (6.91:1).
-- `green-600 #16a34a` trên nền trắng chỉ đạt 3.30:1, nên không dùng làm màu chữ ở giao diện sáng. Nếu dùng làm nền nút thì chữ trên nút phải màu tối (skill ghi "On Accent: #000000").
-- Nền nhạt cho icon hoặc thẻ: dùng chính màu kỹ năng với độ mờ 10–15% (ví dụ `bg-orange-400/10`), viền dùng độ mờ `/20`.
-
-**Cách khai báo:**
-- Thêm biến HSL vào `:root` và `.dark` trong `src/index.css`, đặt cạnh `--primary`.
-- Khai báo trong `tailwind.config.js`: `colors.skill.{vocab,speak,grammar,sound}`, `colors.streak`, `colors.success`.
-- Component chỉ được dùng token, không viết hex.
+Số dòng ghi "~" là vị trí lúc viết, có thể đã lệch. Luôn tìm theo chuỗi hoặc tên được trích.
 
 ---
 
-## 4. Các việc cần làm
+## 0. Mục tiêu sản phẩm
 
-Làm theo thứ tự Giai đoạn 1 → 2 → 3. **Giai đoạn 4 chỉ làm khi người dùng đồng ý.**
+**Người dùng:** người Việt mất gốc (A0–A1), phần lớn là người đi làm, học bằng điện thoại.
 
-Sau mỗi giai đoạn:
-- Chạy `npm run check` và `npm test`.
-- Chụp lại 5 tab.
+**"Giao tiếp được" nghĩa là gì (để đo được):**
+- Sau **12 tuần**, học khoảng **30 phút mỗi ngày**, người học **tự nói bằng giọng** trọn vẹn được **24 hội thoại sinh tồn của cấp A1**: chào hỏi, giới thiệu bản thân, gia đình, gọi món, mua sắm, hỏi đường, giờ giấc, công việc, nhờ giúp, khi không hiểu thì hỏi lại…
+- Nghe hiểu được câu hỏi ở tốc độ chậm đến vừa.
+- Phát âm đủ để người nghe hiểu.
+- Tương đương kỹ năng nói A1+ trong các tình huống quen thuộc. **Không hứa "lưu loát".**
 
-### Giai đoạn 1: bớt chữ, bớt lựa chọn, bớt số 0 (chưa đổi màu)
+**Thực tế về thời gian:**
+- Theo ước tính phổ biến của Cambridge, đạt A2 toàn diện cần khoảng 180–200 giờ học có hướng dẫn.
+- Học 10 phút mỗi ngày thì phải mất nhiều năm.
+- Vì vậy "nhanh nhất" phải đạt bằng hai cách: **thu hẹp phạm vi** vào giao tiếp sinh tồn, và **dành phần lớn thời gian cho nghe và nói thật**. Không thể đạt bằng cách dạy dàn trải mọi thứ.
 
-#### 1.1 Màn Hôm nay chỉ có một nút chính
-**File:**
-- `src/components/dashboard/TodayChecklist.tsx`: nút chính ở ~dòng 86 ("Bắt đầu hôm nay" / "Tiếp tục hôm nay"), "⚡ Học nhanh 1 phút (Giữ chuỗi)" ở ~209, "🎯 Tập trung" ở ~218.
-- `src/components/dashboard/TodayTab.tsx`.
+**Chỉ số theo dõi (lưu trên máy, xem mục 3 giai đoạn D):**
+1. Số ngày từ lúc cài app đến hội thoại đầu tiên nói bằng giọng. Mục tiêu: ngay ngày 1.
+2. Số tình huống đã nói trọn vẹn. Mục tiêu: 24 sau 12 tuần.
+3. Số phút thực sự nói mỗi ngày.
+4. Tỉ lệ quay lại sau 1 ngày, 7 ngày, 30 ngày.
 
-**Hiện trạng:**
-- Trên iPhone 17 Pro Max phải cuộn mới thấy "Bắt đầu hôm nay".
-- Có khoảng 8 điểm bắt đầu khác nhau: 4 việc, nút chính, Học nhanh, Tập trung, thẻ "Phản xạ nhanh · Chơi", "Xem thêm".
+## 1. Đánh giá hiện trạng theo mục tiêu
 
-**Cần làm:**
-- Đưa nút chính lên ngay dưới tiêu đề "Nhiệm vụ học hôm nay", nằm trên danh sách việc. Cách khác: ghim nút ở đáy màn hình, trên thanh tab. Nếu ghim thì phải chừa safe-area và thêm padding đáy để nội dung không bị che.
-- Gộp "Học nhanh 1 phút" và "Tập trung 10 phút" thành một dòng phụ, ví dụ "Ít thời gian? Học nhanh 1 phút · Tập trung 10 phút". Dùng link dạng chữ nhưng vùng chạm vẫn cao ≥44pt.
-- Thẻ "Phản xạ nhanh · Chơi" (TodayTab ~507) trùng với việc "Luyện phản xạ" trong mục "Thêm nếu muốn". Bỏ thẻ riêng, chỉ giữ một chỗ.
+### Những phần đã có, cần giữ và dựa vào
+- **Lộ trình nói theo mẫu câu.** Cấp A1 có 24 chủ đề sinh tồn, 90 mẫu câu (`src/data/patterns/a1.json`). Chủ đề nào cũng có hội thoại đi kèm (`STAGE_CONVERSATION` trong `src/services/roadmap/stages.ts`). Chặng "Chào hỏi" luôn đứng đầu. **Đây chính là lõi giao tiếp.**
+  - Mỗi mẫu câu đã có sẵn: `frame_en`/`frame_vi`, các chỗ trống kèm IPA, `note_vi` (ghi chú ngữ pháp ngắn), và `asks` (những câu hỏi khiến người ta dùng mẫu này để trả lời).
+- **250 hội thoại tình huống** (`src/components/talk/`). Có các cách trả lời Chọn câu / Ghép từ / Gõ / Nói, có giọng đối phương đọc chậm (`talk.slowPartner`), có chế độ rảnh tay, và tự ôn lại những câu nói hỏng (`talkReview`).
+- **Lịch ôn FSRS**, phần **phát âm** nhắm vào lỗi của người Việt (âm cuối, trọng âm, nối âm), thẻ **"Tôi có thể…"** (`src/components/CanSpeakCard.tsx`).
+- **Đoán nghĩa trước, không phạt khi sai.** Cách này hợp với người mất gốc, vốn hay sợ sai.
 
-**Đạt khi:**
-- Nút chính hiện mà không cần cuộn, cả trên màn cao 956pt (Pro Max) lẫn 667pt (iPhone SE).
-- Màn Hôm nay chỉ có đúng một nút dạng "filled".
+### Những điểm đang chặn mục tiêu (xếp theo mức ảnh hưởng)
 
-#### 1.2 Chỉ một mục tiêu cho mỗi ngày
-**File:** `TodayTab.tsx` ~386 (vòng tròn "0/30 câu · Mục tiêu ngày") và thanh "0/3 việc · còn ~10 phút · 0% hoàn thành" trong `TodayChecklist.tsx`.
+**N1. Nhịp lộ trình bị khóa cứng, học nhiều cũng không nhanh hơn**
+- `PATTERNS_A_DAY = 2` (`src/services/roadmap/plan.ts` ~32): mỗi ngày chỉ được học 2 mẫu câu, mỗi mẫu tối thiểu 3 ngày.
+- Test `roadmap.test.ts` ("works on two patterns a day…") khẳng định: dù còn 25 phút, đã học 2 mẫu trong ngày thì lộ trình không giao thêm việc gì.
+- Hệ quả, với **A1 có khoảng 16.7 giờ nội dung luyện nói**:
 
-**Cần làm:**
-- Vòng tròn ở đầu màn hiển thị số việc đã xong trong ngày (x/3 việc).
-- Chuyển con số "30 câu" sang Cài đặt hoặc màn Thống kê.
-- "0/3 việc" và "0% hoàn thành" nói cùng một điều. Chỉ giữ một.
+  | Gói mỗi ngày | Phút nói mỗi ngày (50%) | Thời gian xong A1 |
+  |---|---|---|
+  | 5 phút | 2 phút | ~501 ngày (16.7 tháng) |
+  | 10 phút | 5 phút | ~201 ngày (6.7 tháng) |
+  | 15 phút | 8 phút | ~165 ngày (5.5 tháng) |
+  | 30 phút | 21 phút | **vẫn ~165 ngày**, vì bị nhịp khóa |
 
-**Đạt khi:** màn Hôm nay chỉ còn một con số mục tiêu.
+**N2. Thời gian mỗi ngày quá ít và bị chia nhỏ**
+- `DAILY_PLANS` (`src/services/onboarding.ts` ~28) chỉ có các gói 5 / 10 / 15 phút.
+- `allocateDailyBudget` (`src/components/dashboard/todayPlan.ts` ~106) chỉ dành 50% cho nói.
+- Phần còn lại chia cho từ đơn theo danh sách Oxford, ngữ pháp (394 bài), phát âm và luyện phản xạ.
 
-#### 1.3 Người mới không phải thấy một loạt số 0
-**File:**
-- `TodayTab.tsx` ~395–420: các ô "từ nhớ lâu", "từ đang học", "~46% hiểu văn bản".
-- `src/components/AnalyticsView.tsx`: ~240 "Khả năng ghi nhớ", ~294 "Kỷ lục cao nhất".
-- `src/components/BeginnerProgressCard.tsx` ~40: "Nền tảng của bạn".
-- `src/components/dashboard/ReviewTab.tsx`: khối "Tuần này".
+**N3. Có thể đi hết phần "nói" mà không cần nói**
+- Hội thoại mặc định trả lời bằng Ghép từ (`useState<Method>("tiles")` trong `Conversation.tsx` ~229). "Nói" chỉ là 1 trong 4 lựa chọn.
+- iOS không có micro.
+- Android chỉ nhận dạng giọng theo danh sách câu cho sẵn (`AsrBridge.kt`).
 
-**Cần làm:**
-- Khi chưa có dữ liệu (chưa gặp từ nào, chưa có lượt ôn nào), thay cả khối số liệu bằng **một** thẻ màn trống gồm:
-  - một hình minh họa nhỏ (làm ở Giai đoạn 2),
-  - một câu khích lệ,
-  - một nút hành động.
+**N4. Từ vựng tách rời giao tiếp**
+- Việc "Học từ mới" lấy từ đơn theo thứ tự danh sách Oxford (hello, name, good…).
+- Từ thuộc chặng nói hiện tại chỉ được nhắc khéo ("Có 4 từ bạn đang học trong bài này"), không được học trước.
 
-  Ví dụ: "Học 5 từ đầu tiên để bắt đầu theo dõi trí nhớ của bạn" kèm nút "Học 5 từ".
-- Ô nào đã có dữ liệu thật thì hiện ô đó.
-- Chip lửa trên thanh đầu trang: khi chuỗi = 0, dùng màu trung tính (xám) thay cho màu cam. Chỉ dùng màu `streak` khi chuỗi từ 1 ngày trở lên.
+**N5. Thứ tự phát âm chưa ưu tiên "người nghe hiểu được"**
+- Người mất gốc gặp âm /θ/ ngay ngày đầu (`pickDailyBeginnerSound` trong `src/services/pronunciation.ts` ~193).
+- Theo Lingua Franca Core (Jenkins), /θ/ và /ð/ không thuộc nhóm cốt lõi quyết định người nghe có hiểu hay không. Với người Việt, âm cuối, cụm phụ âm, độ dài nguyên âm và trọng âm quan trọng hơn.
+- App đã có bài "Bật âm cuối" nhưng không được ưu tiên.
 
-**Đạt khi:** với tài khoản mới, tab Tôi > Tiến độ không còn ô nào chỉ hiện "0" hoặc "—".
+**N6. Luyện nghe hiểu còn ít**
+- Người mất gốc giao tiếp hỏng thường vì không hiểu người kia nói gì.
+- Trong hội thoại, câu của đối phương hiện chữ và bản dịch ngay từ đầu, nên người học đọc thay vì nghe.
+- Chưa có vòng "nghe trước, chưa xem chữ".
 
-#### 1.4 Không hiện mốc thời gian dài cho người mới
-**File:**
-- `src/components/dashboard/VocabTab.tsx` ~1134: "Dự kiến hoàn thành sau {formatEta(etaDays)}".
-- `src/components/patterns/PatternsTab.tsx` ~324 và `src/components/roadmap/RoadmapTodayCard.tsx` ~72: "còn {etaText} nếu học {minutes} phút mỗi ngày".
+**N7. Chưa có hội thoại tự do**
+- AI (Gemini, người dùng phải tự nhập key, xem `src-tauri/src/ai_api.rs`) chỉ dùng để chấm câu tự viết, gợi ý mẹo nhớ và đánh giá trình độ.
+- Chưa có chế độ nhập vai mở.
 
-**Cần làm:**
-- Chỉ hiện thời gian dự kiến khi đã có tiến độ thật, ví dụ đã xong ≥3 chặng hoặc ≥50 từ.
-- Trước mốc đó, thay bằng một mục tiêu gần, ví dụ "Chặng tiếp theo: ~4 phút" hoặc "Hôm nay: 5 từ mới".
+**N8. Người mới gần như không gặp trò chơi**
+- 11 dạng bài từ vựng, nhưng `selectExerciseType` (`src/services/smartReview.ts` ~1556) chỉ đưa cho từ mới: thẻ lật, trắc nghiệm và xếp chữ.
+- Trò phản xạ bị khóa cho đến khi học đủ 30 từ (`MIN_REFLEX_STUDIED_WORDS`), vậy mà màn Hôm nay vẫn mời người mới vào chơi.
+- Thanh combo bị ẩn ở chế độ đơn giản.
 
-#### 1.5 Rút gọn các đoạn giới thiệu
-**Những chỗ cần sửa (tìm theo chuỗi):**
-- `PatternsTab.tsx`: tiêu đề "Lộ trình nói", đoạn "Mỗi chặng một chủ đề…" và đoạn nói về micro.
-- `src/components/talk/TalkTab.tsx`: "Trò chuyện tình huống" và 2 đoạn bên dưới.
-- `src/components/grammar/GrammarHub.tsx`: "Mỗi ngày học một bài mới…".
-- `VocabTab.tsx`, phần đầu tab: dòng "5.004 từ vựng chuẩn Oxford…", đoạn mô tả bộ từ và 4 nhãn.
-- `src/components/dashboard/PronunciationTab.tsx`: "Phát âm & Giao tiếp chuẩn" và đoạn mô tả.
-- `AnalyticsView.tsx`: "Các con số chính, tuần này và lịch học mỗi ngày".
+**N9. Ngày đầu chưa có "chiến thắng"**
+- Với nhịp hiện tại, phải khoảng 7 ngày người học mới tới được hội thoại của chặng đầu tiên.
 
-**Cần làm:**
-- Mỗi màn chỉ còn tối đa một dòng phụ đề, khoảng 60 ký tự.
-- Phần giải thích dài chuyển vào nút (i) mở bottom sheet, hoặc vào `<details>`, hoặc chỉ hiện ở lần đầu (lưu cờ "đã xem" trong localStorage).
-- Lưu ý: tooltip dùng `title=` không hiện trên màn cảm ứng. Ví dụ ô "hiểu văn bản" trong TodayTab đang để lời giải thích trong `title`. Lời giải thích nào cần thiết thì phải chạm vào mới xem được.
-- Việc "Phát âm nền tảng": `TodayTab.tsx` ~179 ghép `` `Âm hôm nay: ${title} — ${tagline}` `` nên tạo ra câu lặp: Âm /θ/ như trong "think" — Nghe, đọc và phân biệt âm /θ/ trong "think". Chỉ dùng `title`, hoặc một tagline ngắn không lặp ý.
+---
 
-**Đạt khi:** không màn nào có quá 2 dòng chữ phụ đứng trước nội dung chính.
+## 2. Hướng giải: "Lộ trình Giao tiếp cấp tốc" (12 tuần)
 
-#### 1.6 Thay thuật ngữ khó bằng từ dễ hiểu
-Khi vẫn cần giữ thuật ngữ cho người dùng nâng cao, dùng component có sẵn `src/components/Jargon.tsx`. Component nhận `term` / `plain` / `hint` và tự đổi theo chế độ đơn giản.
+Đây là **một lộ trình (track) mới**, chạy song song với lộ trình đầy đủ hiện có:
+- Mặc định cho người mới có trình độ A0/A1 khi họ chọn mục tiêu "giao tiếp".
+- Người dùng hiện tại vẫn giữ nguyên lộ trình đầy đủ (gọi là "Học toàn diện") và chỉ được mời chuyển sang, không bị đổi tự động.
 
-| Hiện tại | Đề xuất |
-|---|---|
-| "~46% hiểu văn bản" | "Đọc hiểu ~46%" + (i): "Phần trăm từ bạn nhận ra trong văn bản giao tiếp & công việc thực tế" (câu này đang nằm trong `title` của ô) |
-| "Gói ôn mỗi hiệp:" | "Mỗi lượt ôn:" |
-| "Hết (5) / Toàn bộ" | "Tất cả (5)" |
-| "Nhớ lâu (từ 21 ngày)" | "Đã nhớ chắc" + (i) |
-| "tự gõ ra từ lần đầu" | "Gõ đúng ngay lần đầu" |
-| "Đang học cấp A1 (Chạm để đổi)" | "Đang học A1 · Đổi" |
+**Nhịp học:**
+- 2 chặng mỗi tuần, 24 chặng A1 trong 12 tuần.
+- Cuối mỗi tuần có một bài kiểm tra mốc: nói trọn 2 hội thoại của tuần, không xem gợi ý.
+- 12 tuần × 30 phút mỗi ngày ≈ 42 giờ.
 
-**Nhãn loại từ:** `src/components/review/RevealedWordContent.tsx` ~152 đang in thẳng `{sense.pos}`, nên hiện "exclamation", "noun". File `src/components/review/CardBadges.tsx` đã có sẵn `POS_MAP` và `formatPartOfSpeech`. Export hàm này ra và dùng lại.
+**Một buổi học khoảng 30 phút (gói 20 phút thì rút gọn theo tỉ lệ):**
 
-#### 1.7 Gọn thanh đầu trang
-**File:** `src/components/dashboard/DashboardHeader.tsx`.
-
-**Cần làm:**
-- Số thẻ đến hạn đang hiện 3 lần: nút ⚡ trên thanh đầu trang, tab con "Ôn tập 5" và chấm số trên tab dưới.
-  - Giữ chấm số trên tab dưới và tab con.
-  - Ẩn nút ⚡ khi đang ở bất kỳ tab con nào của Từ vựng, vì tab "Ôn tập" đã nằm ngay bên dưới.
-- Trên điện thoại (`isPhoneApp()` trong `src/lib/platform.ts`, hoặc khi màn hẹp), ẩn nút avatar vì đã có tab "Tôi" làm việc này.
-
-**Đạt khi:** trên điện thoại, phía phải thanh đầu trang có tối đa 3 phần tử.
-
-#### 1.8 Nhãn cấp độ không được xuống dòng
-**File:** `src/components/dashboard/StudyLevelBar.tsx` ~45. Nhãn "Cấp đang học: A1 – A2 · Đổi cấp" hiện đang vỡ thành 2 dòng.
-
-**Cần làm:**
-- Rút gọn thành "Cấp A1–A2 · Đổi".
-- Dùng `whitespace-nowrap`. Phần chữ được phép co lại (`min-w-0`, `truncate`) nhưng người dùng vẫn phải xem được đầy đủ nội dung (quy tắc Compact Label Overflow của skill).
-
-#### 1.9 Thông báo về micro phải đúng nền tảng
-**File:** `src/services/pronunciationCheck.ts`, hàm `speechUnavailableText()` (~570). Dùng `platformKind()` trong `src/lib/platform.ts`, hàm này đã có giá trị `"ios"`.
-
-**Cần làm:**
-- iOS: "Bản iPhone chưa chấm được giọng nói. Bạn vẫn nghe mẫu và tự đọc theo được."
-- Desktop: giữ câu "Trên máy tính…" như hiện tại.
-- Không hứa hẹn tính năng chưa có.
-- Trên iOS, đưa thông báo này về một chỗ duy nhất (một banner nhỏ có nút tắt), thay vì lặp lại ở đầu mỗi màn Mẫu câu và Hội thoại.
-
-### Giai đoạn 2: màu, icon, minh họa
-
-#### 2.1 Thêm token màu
-Làm theo mục 3, sửa `src/index.css` và `tailwind.config.js`.
-
-#### 2.2 Áp màu theo kỹ năng
-- Icon của từng việc trong `TodayChecklist.tsx`:
-  - Lộ trình nói → `skill-speak`
-  - Học từ mới, Ôn tập → `skill-vocab`
-  - Phát âm → `skill-sound`
-  - Ngữ pháp → `skill-grammar`
-  - Luyện phản xạ → `streak`
-
-  Nền của icon là màu tương ứng với độ mờ 10–15%.
-- Tab con đang chọn (gạch chân) và tiêu đề trang của mỗi tab chính dùng màu kỹ năng: Từ vựng teal, Nói cam, Ngữ pháp indigo. Trên tab dưới, icon đang chọn cũng dùng màu kỹ năng.
-- Phần đầu (hero) của mỗi tab dùng gradient nhạt theo màu kỹ năng. VocabTab hiện có gradient tím viết cứng, cần chuyển sang dùng token.
-- Không chỉ dựa vào màu: luôn giữ icon và chữ đi kèm.
-
-#### 2.3 Thay emoji làm icon bằng lucide
-
-| Vị trí | Hiện tại | Thay bằng |
+| Bước | Thời gian | Nội dung |
 |---|---|---|
-| `TodayChecklist.tsx` ~209 | ⚡ Học nhanh | `Zap` |
-| `TodayChecklist.tsx` ~218 | 🎯 Tập trung | `Crosshair` (thanh đầu trang đang dùng icon này cho Tập trung) |
-| `MainDashboard.tsx` ~1639 | 🎬 Nhại câu (Shadowing) | `AudioLines` |
-| Thanh chọn trong tab Phát âm | 🎙 Luyện âm & Từ | `Mic` |
-| `grammar/PathPicker.tsx` ~885 / ~901 / ~917 | 📅 📚 💬 | `CalendarDays` / `BookOpen` / `MessageCircle` |
-| `talk/TalkTab.tsx` ~100 | 📚 Có n từ bạn đang học… | `BookMarked` |
-| `review/PretestCard.tsx` ~96 | 🎯 Đoán đúng từ ngữ cảnh! | `CircleCheck` (màu `success`) |
-| Chip "✨ Từ mới" trên thẻ học | ✨ | `Sparkles` |
+| 1. Nghe trước | 2′ | Nghe hội thoại của chặng, chưa hiện chữ. Trả lời 1 câu hỏi về ý chính |
+| 2. Học mẫu câu | 6′ | 2–4 mẫu câu: nghe, nhắc lại thành tiếng, thay từ vào chỗ trống |
+| 3. Hỏi – đáp phản xạ | 5′ | Nghe câu hỏi (dùng dữ liệu `asks`), trả lời bằng giọng |
+| 4. Nhập vai | 6′ | Hội thoại của chặng, mặc định trả lời bằng giọng |
+| 5. Ôn câu | 6′ | Ôn theo lịch các **câu / cụm** của những chặng trước, không chỉ từ đơn |
+| 6. Một điểm phát âm | 3′ | Theo thứ tự ưu tiên người nghe hiểu được (việc A7) |
 
-- Icon trang trí đứng cạnh chữ phải có `aria-hidden="true"`.
-- Giữ cùng độ dày nét (lucide mặc định là 2). Kích thước icon theo bậc 16 / 20 / 24.
-- Tìm các emoji còn sót trong nút, tab, chip:
-  ```bash
-  grep -rnP "[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]" src/components
-  ```
-  Emoji nằm trong câu chúc mừng thì có thể giữ.
-
-#### 2.4 Hình minh họa
-- Tạo một bộ SVG inline nhỏ, phong cách phẳng, đặt trong `src/components/ui/illustrations/`. Màu lấy từ token để tự đổi theo giao diện sáng / tối.
-- Cần các hình cho: màn trống chung, chưa có từ nào, hoàn thành ngày, chuỗi ngày, lỗi mạng hoặc lỗi micro.
-- Hình và nhân vật phải là thiết kế riêng, không bắt chước mascot của app học ngôn ngữ khác.
-- Dùng ở các chỗ sau:
-  - các thẻ màn trống ở mục 1.3,
-  - `src/components/dashboard/DayCloseCard.tsx`,
-  - màn tổng kết cuối phiên học,
-  - `src/components/OnboardingFlow.tsx`.
-- Chỉ dùng hình vector, không dùng PNG.
-
-#### 2.5 Kiểu "clay nhẹ" cho nút và thẻ
-- **Nút chính:**
-  - `rounded-2xl`, cao ≥52px.
-  - Có bóng đáy đặc, ví dụ `shadow-[0_4px_0_0_<màu đậm hơn một bậc>]`.
-  - Khi nhấn: `active:translate-y-[2px]` và bóng ngắn lại. `transform` không đẩy các phần tử xung quanh.
-  - Thời gian chuyển 150ms, ease-out.
-- **Bớt thẻ lồng trong thẻ:** các mục con bên trong một thẻ dùng nền hơi khác màu, bỏ lớp viền thứ hai. Ví dụ: danh sách việc trong "Nhiệm vụ học hôm nay", các ô số liệu trong phần đầu màn Hôm nay.
-- Gom các style lặp lại vào component hoặc hằng dùng chung (ví dụ trong `src/components/ui/`), không chép chuỗi class dài vào từng file.
-
-### Giai đoạn 3: phản hồi và chuyển động
-
-#### 3.1 Phản hồi khi trả lời đúng / sai
-**File:** `src/components/review/PretestCard.tsx`, các bài tập trong `src/components/exercises/`, `src/components/review/GradingBar.tsx`.
-
-**Cần làm:**
-- Trả lời đúng: lựa chọn chuyển sang màu `success`, hiện icon dấu tích, phóng nhẹ 1 → 1.03 → 1 trong 180ms.
-- Trả lời sai: màu destructive, hiện icon X, lắc ngang 200ms. Luôn hiện đáp án đúng.
-- Dự án hiện chưa có âm thanh hiệu ứng. Không tự thêm âm thanh bật sẵn. Nếu muốn có âm thanh, thêm một tùy chọn trong `DisplaySettings.tsx`, mặc định tắt, và hỏi người dùng trước.
-
-#### 3.2 Ghi nhận tiến độ
-- Khi tích xong một việc ở màn Hôm nay: vòng tiến độ chạy tới giá trị mới trong 300ms, và chữ "+XP" bay lên rồi mờ dần.
-- Khi xong cả 3 việc: gọi `triggerConfetti` một lần. Hàm nằm ở `src/utils/confetti.ts` và đã được dùng trong `LevelUpModal`, `DailyQuestsCard`, `useReviewSession`.
-- Mỗi màn tối đa 1–2 chuyển động.
-
-#### 3.3 Tôn trọng chế độ giảm chuyển động
-- Mọi keyframe mới đặt trong `src/index.css`. Mỗi keyframe phải có nhánh tương ứng trong các khối `@media (prefers-reduced-motion: reduce)` đã có (~275, ~319, ~381): khi bật chế độ này thì hiện ngay trạng thái cuối, không chạy animation.
-- `src/utils/confetti.ts` hiện **chưa** kiểm tra reduced-motion. Thêm đoạn kiểm tra `window.matchMedia("(prefers-reduced-motion: reduce)")` vào đầu `triggerConfetti` và thoát sớm nếu chế độ đang bật.
-
-#### 3.4 Rung khi chạm (tùy chọn, phải hỏi người dùng trước)
-Cần thêm `@tauri-apps/plugin-haptics`, plugin này có cả phần Rust. Không tự thêm.
-
-### Giai đoạn 4: việc lớn (chỉ làm khi người dùng duyệt)
-- **Thiết kế lại màn Hôm nay thành một "đường học" trực quan:** các chặng nối nhau, chặng hiện tại được phóng to, chặng đã xong có dấu tích.
-- **Chấm giọng nói trên iOS:**
-  - Android hiện chấm qua `window.AndroidASR` (file `src-tauri/gen/android/.../AsrBridge.kt`, giao diện `AsrBridge` trong `pronunciationCheck.ts`).
-  - Trong app Tauri trên iOS, WKWebView không có Web Speech API.
-  - Cần viết một cầu nối Swift dùng `SFSpeechRecognizer`, có cùng giao diện với `AsrBridge`, rồi đăng ký nó trong hàm `bridge()` của `pronunciationCheck.ts`.
+**Phần nào vào màn Hôm nay:**
+- Ngữ pháp: chỉ dùng `note_vi` của mẫu câu và mục "Ngữ pháp cho nói" của chặng.
+- Thư viện 394 bài ngữ pháp và bộ từ Oxford vẫn nằm trong tab của chúng, nhưng **không** đưa vào màn Hôm nay ở lộ trình cấp tốc.
 
 ---
+
+## 3. Các việc cần làm
+
+Làm theo thứ tự A → B → C → D. **Việc nào ghi "cần duyệt" thì phải hỏi người dùng trước khi làm.**
+
+Sau mỗi việc:
+- Chạy `npm run check` và `npm test`.
+- Cập nhật hoặc thêm test cho phần logic vừa đổi.
+
+### Giai đoạn A: mở khóa tốc độ (ít công, tác động lớn)
+
+#### A1. Thêm lộ trình "cấp tốc"
+- Thêm `learningTrack: "fast" | "full"` vào hồ sơ người học (`src/services/learnerProfile.ts`), kèm hàm đọc / ghi và sự kiện báo thay đổi, theo mẫu `isSimpleMode` / `setSimpleMode`.
+- Trong onboarding (`src/components/OnboardingFlow.tsx`), ở bước "Bạn học tiếng Anh để làm gì?", thêm lựa chọn: **"Giao tiếp được nhanh nhất (12 tuần)"** hoặc **"Học toàn diện"**.
+  - Mặc định chọn `fast` khi trình độ là A0/A1.
+- Thêm công tắc trong Cài đặt.
+- Người dùng cũ: mặc định `full`. Hiện một thẻ mời chuyển sang (có thể tắt), không tự đổi.
+
+**Đạt khi:** người mới chọn A0/A1 thì tự vào lộ trình `fast`, và dữ liệu của người dùng cũ không thay đổi.
+
+#### A2. Nhịp lộ trình nói theo số phút học
+**File:** `src/services/roadmap/plan.ts` (`PATTERNS_A_DAY`, `buildDayPlan`), `src/services/roadmap/stages.ts` (`estimateDays`).
+
+**Cần làm:**
+- Đổi số mẫu câu học mỗi ngày từ hằng số thành hàm theo phút nói trong ngày:
+
+  | Phút nói mỗi ngày | Số mẫu câu mỗi ngày |
+  |---|---|
+  | dưới 10 phút | 2 |
+  | 10–19 phút | 3 |
+  | từ 20 phút | 4 |
+
+- **Giữ nguyên** khoảng cách lặp lại của từng mẫu câu (mỗi bước sang ngày hôm sau). Chỉ tăng số mẫu chạy song song.
+- `estimateDays` dùng cùng hàm này.
+- Sửa các test đang khẳng định "two patterns a day" để phản ánh quy tắc mới, và giữ lại một test cho trường hợp dưới 10 phút.
+
+**Đạt khi:** với lộ trình `fast`, gói 30 phút, `estimateDays` của 24 chặng A1 cho ra **≤ 90 ngày**. Viết test cho điều này.
+
+#### A3. Gói thời gian và tỉ lệ cho phần nói
+- Thêm gói 20 và 30 phút vào `DAILY_PLANS`. Kiểu `DailyMinutes` và màn onboarding chọn số phút phải hiện được các gói mới.
+- Trong `allocateDailyBudget`, khi lộ trình là `fast` thì phần nói (bao gồm nghe, nói, ôn câu) chiếm ≥75%.
+- Gói mặc định của `fast` là 20 phút. Trên màn chọn, ghi rõ: "30 phút/ngày → xong 24 tình huống trong ~12 tuần".
+
+#### A4. Màn Hôm nay khi ở lộ trình cấp tốc
+**File:** `src/components/dashboard/todayPlan.ts` (`buildTodayTasks`), `src/components/dashboard/TodayTab.tsx`, `src/components/dashboard/TodayChecklist.tsx`.
+
+**Cần làm:**
+- Thứ tự việc: Lộ trình nói (theo các bước ở mục 2) → Ôn câu → Phát âm.
+- "Học từ mới" lấy từ `wordContexts` của chặng hiện tại và chặng kế tiếp (`Stage.wordContexts` trong `stages.ts`). Từ này phải đi kèm câu mẫu, không lấy theo thứ tự danh sách Oxford.
+- Ẩn khỏi màn Hôm nay: bài ngữ pháp mới, luyện phản xạ khi chưa đủ điều kiện, các mốc thời gian tính bằng tháng.
+- Thay dòng thời gian dự kiến bằng: **"Tuần 3/12 · 6/24 tình huống"**.
+
+**Đạt khi:** tài khoản `fast` mới mở màn Hôm nay chỉ thấy các việc phục vụ nghe và nói.
+
+#### A5. Thắng ngay trong ngày đầu tiên
+- Buổi học đầu tiên của lộ trình `fast`, gói gọn trong ≤15 phút:
+  - Học 3 mẫu câu của chặng "greetings-introductions" ("My name is ___", quê quán, nghề nghiệp).
+  - Rồi làm **ngay** một bản rút gọn của hội thoại `introduce-yourself`.
+- Khi xong: hiện màn chúc mừng "Bạn vừa tự giới thiệu bằng tiếng Anh!", dùng minh họa có sẵn trong `src/components/ui/illustrations/`, gọi `triggerConfetti` một lần, và ghi mục "Tôi có thể giới thiệu bản thân" vào `CanSpeakCard`.
+
+**Đạt khi:** một người dùng mới, từ lúc mở app lần đầu đến khi nói xong phần tự giới thiệu, mất ≤15 phút.
+
+#### A6. Mặc định trả lời bằng giọng
+**File:** `src/components/talk/Conversation.tsx` (~229 `method`, ~521 `methods`), `src/components/patterns/PatternRunner.tsx`.
+
+**Cần làm:**
+- Khi `canSpeak` đúng: chọn `"say"` làm mặc định. Ghép từ và Chọn câu chuyển thành phương án "Cần gợi ý".
+- Khi không có micro (iOS, desktop): thêm cách trả lời **"Tự nói"**:
+  1. Ẩn đáp án.
+  2. Người học nói thành tiếng.
+  3. Bấm "Đã nói".
+  4. App hiện đáp án và đọc mẫu.
+  5. Người học tự chấm: Đúng / Gần đúng / Chưa.
+
+  Ghi kết quả vào lịch ôn như các cách trả lời khác.
+- Vẫn giữ nút "Không nói to được lúc này" (đã có) cho người đang ở nơi công cộng.
+
+#### A7. Thứ tự phát âm ưu tiên "người nghe hiểu được"
+**File:** `pickDailyBeginnerSound` (`src/services/pronunciation.ts` ~193) và dữ liệu thứ tự bài trong phần phát âm.
+
+**Cần làm (khi lộ trình là `fast`), theo thứ tự ưu tiên:**
+1. Âm cuối (/t/, /d/, /k/, /s/, /z/)
+2. Trọng âm từ
+3. Cụm phụ âm đầu từ
+4. Nguyên âm dài / ngắn
+5. Nối âm
+6. Các cặp dễ nhầm (/l/–/r/…)
+7. /θ/, /ð/ để cuối
+
+Mỗi ngày dạy 1 điểm và gắn với từ của chặng đang học.
+
+### Giai đoạn B: nghe thật, nói thật
+
+#### B1. Vòng "nghe trước" trong mỗi chặng và hội thoại
+- Trước tiên, kiểm tra trong "Tùy chọn" của hội thoại xem đã có chế độ ẩn chữ / ẩn bản dịch chưa. Nếu có thì dùng lại, không làm thêm.
+- Lộ trình `fast`, lần đầu vào một hội thoại:
+  1. Câu của đối phương chỉ phát âm thanh.
+  2. Chữ tiếng Anh hiện sau khi người học trả lời hoặc bấm "Xem chữ".
+  3. Bản dịch tiếng Việt hiện sau đó nữa.
+- Mỗi câu có nút nghe chậm (dùng lại `PARTNER_SLOW`).
+
+#### B2. Ôn câu theo lịch (sentence SRS)
+- Cho câu mẫu đã điền đủ và các câu của hội thoại cùng chạy trong một lịch ôn chung, dạng: **nghe tiếng Anh → nói lại**, hoặc **thấy tiếng Việt → nói tiếng Anh**.
+- Trước khi làm, đọc `src/services/patterns/` và `talkReview` để tận dụng trạng thái ôn đã có. Không tạo lịch thứ hai cho cùng một câu.
+- Trong lộ trình `fast`, việc "Ôn câu" thay cho "Ôn từ" ở màn Hôm nay. Từ đơn vẫn được ôn nhưng chỉ là phần phụ.
+
+#### B3. Thu âm rồi nghe lại để tự so sánh (cần duyệt)
+- Trước tiên, kiểm tra khả thi: `getUserMedia` + `MediaRecorder` trong WKWebView của Tauri iOS. Cần khai báo `NSMicrophoneUsageDescription` và xử lý quyền.
+- Nếu khả thi: sau khi người học nói, cho nghe lại giọng mình rồi nghe giọng mẫu.
+- Android đã có `playRecording()`.
+
+#### B4. Chấm giọng trên iOS (cần duyệt, có code native)
+- Viết cầu nối Swift dùng `SFSpeechRecognizer`, có cùng giao diện với `AsrBridge` trong `src/services/pronunciationCheck.ts`, rồi đăng ký trong hàm `bridge()`.
+
+#### B5. Nhập vai tự do với AI (cần duyệt, tốn chi phí API)
+- Chỉ bật khi người dùng đã có key Gemini.
+- Phạm vi nhập vai giới hạn trong chủ đề của chặng. AI nói câu ngắn ở trình độ A1, sửa lỗi nhẹ nhàng sau mỗi lượt.
+- Không bật mặc định. Không gửi dữ liệu cá nhân trong prompt.
+
+### Giai đoạn C: trò chơi phục vụ nghe và nói
+
+#### C1. Trộn dạng bài từ sớm
+- Trong `selectExerciseType`: với từ còn non (vừa học), xoay vòng giữa trắc nghiệm Anh → Việt, `listening` (Nghe và chọn nghĩa) và `letter_tiles` (Xếp chữ). Đây đều là mức nhận biết, nên vẫn đúng nguyên tắc sư phạm.
+- Mỗi nhóm 5 từ mới kết thúc bằng một lượt `meaning_match` (nối 5 từ với 5 nghĩa).
+- Không đưa dạng gõ hoặc điền từ lên sớm hơn hiện tại.
+- Cập nhật test của `selectExerciseType`.
+
+#### C2. Trò phản xạ
+- Hạ `MIN_REFLEX_STUDIED_WORDS` từ 30 xuống 10, hoặc làm bản mini 5 câu dùng các từ / câu vừa học hôm nay.
+- Khi chưa đủ điều kiện:
+  - Không mời chơi ở màn Hôm nay.
+  - Hiện thành mục tiêu: "Còn 6 từ nữa để mở Thử thách phản xạ".
+
+#### C3. Combo nhẹ
+- Bật lại thanh combo ở chế độ đơn giản, chỉ khen (ví dụ "5 câu đúng liền!"), không phạt khi sai.
+- File: `src/components/review/ReviewTopBar.tsx`.
+
+#### C4. Trò mới dùng dữ liệu câu đã có
+- **Hỏi – đáp:** nghe một câu trong `asks`, chọn hoặc nói câu trả lời đúng theo mẫu câu.
+- **Xếp hội thoại:** nghe rồi sắp lại thứ tự các câu của một hội thoại ngắn.
+- **Nói nhanh:** có đồng hồ đếm ngược, nói câu theo gợi ý tiếng Việt. Không có micro thì dùng cách "Tự nói" ở việc A6.
+
+Mỗi trò là một vòng ngắn (≤2 phút), dùng chung khung phiên học, có phản hồi đúng/sai và tôn trọng chế độ giảm chuyển động.
+
+### Giai đoạn D: đo lường và động lực
+
+#### D1. Mốc "Tôi có thể…"
+- Mỗi chặng xong thì thêm một câu "Tôi có thể…" vào `CanSpeakCard` và hiện lên màn Hôm nay trong ngày hôm đó.
+- Cuối tuần có hội thoại "trùm": trộn 2 tình huống của tuần.
+
+#### D2. Tiến độ trung thực
+- Ở lộ trình `fast`, chỉ hiện dạng "Tuần x/12 · y/24 tình huống". Không hiện mốc tính bằng tháng.
+
+#### D3. Chỉ số học trên máy
+- Lưu cục bộ các chỉ số ở mục 0: ngày có hội thoại nói đầu tiên, số phút nói mỗi ngày, số chặng xong mỗi tuần.
+- Hiện trong tab Tôi > Tiến độ.
+- **Không** gửi lên Supabase hay máy chủ nào khi chưa được duyệt.
+
+---
+
+## 4. Quy tắc giao diện (giữ từ đợt trước, đã có trong code)
+- Chỉ dùng token màu: `skill.vocab` / `skill.speak` / `skill.grammar` / `skill.sound`, `streak`, `success`. Không viết hex trong component.
+- Icon dùng `lucide-react`. Không dùng emoji làm icon trong nút, tab, chip. Icon trang trí phải có `aria-hidden="true"`.
+- Độ tương phản chữ ≥4.5:1 ở cả giao diện sáng và tối. Vùng chạm ≥44pt.
+- Mỗi màn chỉ có một nút chính. Màn trống phải có lời nhắn và một hành động. Nhãn trong chip không được xuống dòng.
+- Mỗi màn tối đa 1–2 chuyển động. Mọi animation mới phải có nhánh `prefers-reduced-motion`.
+- Toàn bộ chữ hiển thị bằng tiếng Việt. Thuật ngữ chuyên môn dùng `src/components/Jargon.tsx`. Chế độ đơn giản (`useSimpleMode`) vẫn phải chạy đúng.
+- Khi phân vân, tra skill, mỗi truy vấn một ý:
+  ```bash
+  S=~/.agents/skills/ui-ux-pro-max/scripts/search.py
+  python3 $S "empty state first use" --domain ux -n 3
+  python3 $S "success feedback confirmation" --domain ux -n 3
+  python3 $S "reduced motion animation" --domain ux -n 2
+  ```
 
 ## 5. Không được làm
-- Không đổi thuật toán FSRS, lịch ôn, schema cơ sở dữ liệu, dữ liệu từ vựng hay cách tính XP.
-- Không xóa tính năng. Chỉ được gom lại, ẩn sau "Xem thêm" hoặc đổi chỗ. Đối chiếu với `docs/design/redesign-brief.md`.
-- Không đổi màu thương hiệu teal, không đổi font.
-- Không thêm thư viện animation hay thư viện icon mới.
-- Không viết hex cứng trong component. Không dùng emoji làm icon.
-- Toàn bộ chữ hiển thị giữ bằng tiếng Việt.
-- Không làm vỡ giao diện desktop (Sidebar, dạng bảng) và bản web.
-- Chế độ đơn giản (`isSimpleMode`, `useSimpleMode`) vẫn phải hoạt động đúng.
+- Không xóa hay làm hỏng lộ trình "Học toàn diện". Không tự đổi lộ trình của người dùng cũ.
+- Không đổi thuật toán FSRS hay khoảng cách lặp của từng mẫu câu. Chỉ được đổi số mẫu câu chạy song song.
+- Mọi thay đổi dữ liệu chỉ được **thêm** (thêm khóa hoặc trường mới). Không đổi tên, không xóa các khóa localStorage hay bảng đang có.
+- Không thêm phụ thuộc native, plugin Tauri mới hay API trả phí khi chưa được duyệt (B3, B4, B5).
+- Không gửi dữ liệu mới ra ngoài máy khi chưa được duyệt.
+- Không dùng AI để tự sửa nội dung câu mẫu hay hội thoại.
+- Câu chữ trong app không hứa "lưu loát" hay "thành thạo". Chỉ nói "giao tiếp được trong tình huống quen thuộc".
+- Không làm vỡ giao diện máy tính (Sidebar) và bản web.
 
 ## 6. Kiểm tra trước khi bàn giao
-1. `npm run check` và `npm test` đều qua.
-2. Chạy trên iOS Simulator, và Android nếu có. Chụp trước / sau cho từng tab, ở 2 trạng thái: tài khoản mới, và tài khoản đã học (đã có từ, có chuỗi ngày).
-3. Kiểm tra cả giao diện sáng và tối (Cài đặt > Màu giao diện).
-4. Kiểm tra trên màn hẹp 375pt (iPhone SE) và trên màn máy tính.
-5. Bật Reduce Motion: không còn animation nào chạy, bố cục không vỡ.
-6. Đi qua checklist "Pre-Delivery" trong `SKILL.md`: Visual Quality, Interaction, Light/Dark Mode, Layout, Accessibility.
-7. Khi phân vân, tra skill, mỗi truy vấn chỉ một ý:
-   ```bash
-   S=~/.agents/skills/ui-ux-pro-max/scripts/search.py
-   python3 $S "empty state first use" --domain ux -n 3
-   python3 $S "badge chip label wraps" --domain ux -n 2
-   python3 $S "reduced motion animation" --domain ux -n 2
-   python3 $S "success feedback confirmation" --domain ux -n 3
-   python3 $S "language learning" --domain color -n 1
-   ```
-
-Lưu ý: các truy vấn về "cognitive load" và "primary action" không trả về kết quả phù hợp trong bộ dữ liệu của skill. Vì vậy mục 1.1 và 1.2 dựa trên nguyên tắc UX chung, không dựa trên dữ liệu skill.
+1. `npm run check` và `npm test` đều qua. Có test cho: nhịp mới (A2), gói thời gian (A3), danh sách việc ở màn Hôm nay khi lộ trình là `fast` (A4), cách chọn dạng bài (C1).
+2. Chạy lại `estimateDays` cho 24 chặng A1 ở các gói 10 / 20 / 30 phút và ghi kết quả vào phần mô tả thay đổi.
+3. Trên iOS Simulator, đi trọn ngày đầu của một tài khoản A0 mới. Phải nói xong phần tự giới thiệu trong ≤15 phút. Chụp màn hình từng bước.
+4. Mở lại bằng tài khoản cũ (lộ trình `full`): mọi thứ như trước, chỉ có thêm thẻ mời chuyển sang lộ trình cấp tốc.
+5. Kiểm tra giao diện sáng và tối, màn 375pt, và bật Reduce Motion.

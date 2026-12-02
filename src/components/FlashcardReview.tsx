@@ -1,5 +1,6 @@
 import { Rating } from "@/services/srs";
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
+import { EASE, MOTION, prefersReducedMotion } from "@/lib/motion";
 import { parseTerms, type WordDetail, type ReviewCard } from "@/types/database";
 import LetterTilesExercise, { type LetterTilesAction } from "./exercises/LetterTilesExercise";
 import MultipleChoiceExercise from "./exercises/MultipleChoiceExercise";
@@ -12,7 +13,7 @@ import FreeWritingExercise from "./exercises/FreeWritingExercise";
 import { getUserOverrideLevel } from "@/services/userProficiency";
 import { useReviewSession } from "@/hooks/useReviewSession";
 import { useStandingStore } from "@/stores/standingStore";
-import { formInSentence, pickExample, wordFormsPattern } from "@/services/smartReview";
+import { formInSentence, MEANING_MATCH_PAIRS, NEW_WORDS_BATCH_SIZE, pickExample, wordFormsPattern } from "@/services/smartReview";
 import { handleSpeak } from "./review/speech";
 import SayAloudPrompt from "./review/SayAloudPrompt";
 import SessionSummary from "./review/SessionSummary";
@@ -89,6 +90,7 @@ export default function FlashcardReview({
     currentIndex,
     currentWord,
     effectiveExerciseType,
+    batchMatchWords,
     isFlipped,
     setIsFlipped,
     reviewCount,
@@ -235,6 +237,21 @@ export default function FlashcardReview({
   );
   // Words still to come in this session: never shown inside another card's exercise
   const upcomingIds = useMemo(() => new Set(queue.slice(currentIndex + 1).map((c) => c.id)), [queue, currentIndex]);
+
+  // A new card slides in from the right, like the step-in-right of the other sessions (enter only, transform and
+  // opacity). Played on the card's area rather than by remounting it: the exercises mount as before, the intro card's
+  // reveal is untouched, a flip or an answer on the same card does not play it, and the learner never waits for it.
+  const stepIn = useRef<HTMLDivElement>(null);
+  const cardKey = currentWord ? `${currentWord.id}-${currentIndex}` : "";
+  useLayoutEffect(() => {
+    const el = stepIn.current;
+    if (!el || !cardKey || typeof el.animate !== "function" || prefersReducedMotion()) return;
+    el.getAnimations?.().forEach((a) => a.cancel());
+    el.animate([{ opacity: 0, transform: "translateX(12px)" }, { opacity: 1, transform: "translateX(0)" }], {
+      duration: MOTION.base,
+      easing: EASE.outSoft,
+    });
+  }, [cardKey]);
 
   // Hidden behind another tab: the exercises are unmounted so their window key listeners stop
   if (!active) return null;
@@ -405,6 +422,9 @@ export default function FlashcardReview({
           </div>
         )}
 
+        {/* Each new card comes in from the right (M5, see stepIn above). Same flex role as the exercise it holds,
+            so no height jump; not keyed, so the cards mount exactly as before (the flip card keeps its own reveal) */}
+        <div ref={stepIn} className="flex-1 min-h-0 flex flex-col">
         {/* ----------------- MODE: MULTIPLE CHOICE ----------------- */}
         {effectiveExerciseType === "multiple_choice" && (
           <div className="flex-1 min-h-0 flex flex-col py-2 overflow-y-auto [&>*]:my-auto">
@@ -478,6 +498,8 @@ export default function FlashcardReview({
               word={currentWord}
               allWords={distractorPool && distractorPool.length >= 4 ? distractorPool : wordsToReview}
               excludeIds={upcomingIds}
+              pairCount={batchMatchWords ? NEW_WORDS_BATCH_SIZE : MEANING_MATCH_PAIRS}
+              preferWords={batchMatchWords ?? undefined}
               onComplete={(_isCorrect, attempts, rating) => {
                 holdExerciseAnswer(gradeExercise("meaning_match", attempts, rating), "meaning_match", attempts);
               }}
@@ -606,6 +628,7 @@ export default function FlashcardReview({
             handleShowAnswer={handleShowAnswer}
           />
         )}
+        </div>
 
       </div>
 

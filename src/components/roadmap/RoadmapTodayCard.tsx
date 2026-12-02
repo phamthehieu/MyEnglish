@@ -7,7 +7,7 @@ import { useRoadmap } from "./useRoadmap";
 
 /** "Lộ trình nói" on the Today screen: where the learner is on the path, and one button for today's work */
 export default function RoadmapTodayCard({ setActiveTab, showStart = false }: { setActiveTab: (tab: DashboardTab) => void; showStart?: boolean }) {
-  const { road, stages, current, plan, finishedCount, minutes, etaText } = useRoadmap();
+  const { road, stages, current, plan, finishedCount, minutes, etaText, track, fastProgress } = useRoadmap();
   if (PATTERNS.length === 0) return null;
 
   const open = (autostart: boolean) => {
@@ -69,9 +69,11 @@ export default function RoadmapTodayCard({ setActiveTab, showStart = false }: { 
         <div className="h-full bg-teal-700 dark:bg-teal-500 transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${(finishedCount / Math.max(1, stages.length)) * 100}%` }} />
       </div>
       <p className="text-xs text-teal-900 dark:text-teal-200">
-        {finishedCount >= 3
-          ? `Đã xong ${finishedCount}/${stages.length} chặng · còn ${etaText} nếu học ${minutes} phút mỗi ngày`
-          : `Đã xong ${finishedCount}/${stages.length} chặng · Chặng này ~${plan.minutes} phút`}
+        {track === "fast"
+          ? `${fastProgress.label} · Chặng này ~${plan.minutes} phút`
+          : finishedCount >= 3
+            ? `Đã xong ${finishedCount}/${stages.length} chặng · còn ${etaText} nếu học ${minutes} phút mỗi ngày`
+            : `Đã xong ${finishedCount}/${stages.length} chặng · Chặng này ~${plan.minutes} phút`}
       </p>
       {showStart && plan.tasks.length > 0 && (
         <button onClick={() => open(true)} className={outlineBtn}>

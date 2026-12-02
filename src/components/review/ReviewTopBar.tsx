@@ -1,8 +1,9 @@
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Flame, X } from "lucide-react";
 import type { ReviewCard } from "@/types/database";
 import type { StudyMode } from "@/hooks/useReviewSession";
 import { isSimpleMode } from "@/services/learnerProfile";
 import { COMBO_EVERY } from "@/services/sound";
+import { CountUp } from "@/components/ui/Motion";
 
 interface ReviewTopBarProps {
   onExit: () => void;
@@ -92,14 +93,25 @@ export default function ReviewTopBar({
           </div>
         </div>
 
-        {!simple && consecutiveCorrect !== undefined && consecutiveCorrect >= 3 && (
+        {consecutiveCorrect !== undefined && consecutiveCorrect >= 3 && (
           <div
-            // A new key at every combo (5, 10…): the pill zooms in again together with the combo sound
-            key={`combo-${Math.floor(consecutiveCorrect / COMBO_EVERY)}`}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-700 animate-in fade-in zoom-in-95 dark:bg-orange-500/10 dark:text-orange-300"
+            // Gentle positive-only combo in all modes (including Simple Mode, C3); misses simply clear quietly.
+            // It stays mounted while the run grows, so its number counts up (M11); simple mode: no count, no glow
+            className="relative inline-flex shrink-0 items-center gap-1 rounded-full bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-700 animate-in fade-in zoom-in-95 motion-reduce:animate-none dark:bg-orange-500/10 dark:text-orange-300"
             title={`Chuỗi trả lời đúng liên tiếp: ${consecutiveCorrect} câu`}
           >
-            🔥 Đúng liền {consecutiveCorrect}
+            {/* Every COMBO_EVERY right answers in a row the pill lights up once (a new tier mounts a new layer) */}
+            {!simple && consecutiveCorrect % COMBO_EVERY === 0 && (
+              <span
+                key={consecutiveCorrect / COMBO_EVERY}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-full bg-streak-soft opacity-0 ring-2 ring-streak animate-glow"
+              />
+            )}
+            <Flame className="relative h-3.5 w-3.5 text-orange-600 dark:text-orange-400" aria-hidden="true" />
+            <span className="relative">
+              <CountUp value={consecutiveCorrect} disabled={simple} /> câu đúng liền!
+            </span>
           </div>
         )}
       </div>

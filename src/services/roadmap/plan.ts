@@ -1,7 +1,9 @@
 import { getLocalDateString } from "@/services/streak";
 import { STEPS, type PatternState } from "@/services/patterns/progress";
-import { MINUTES, type Stage } from "./stages";
+import { MINUTES, patternsPerDayForMinutes, type Stage } from "./stages";
 import type { RoadmapState } from "./state";
+
+export { patternsPerDayForMinutes };
 
 /** The work of one day on the path: what to do, in order, to fit the minutes the learner chose */
 
@@ -57,9 +59,10 @@ export function buildDayPlan(
     .map((p) => ({ p, s: stateOf(p.id) }))
     .filter(({ s }) => s.step >= 1 && s.step < STEPS && (s.due <= today || (s.step === 1 && s.lastDay === today)))
     .sort((a, b) => b.s.step - a.s.step);
-  // Two patterns a day, however many sessions: what was worked on today counts, and goes on if it has a step left today
+  // Work scales with daily speaking minutes (<10m: 2, 10–19m: 3, >=20m: 4), keeping 1-day spacing per pattern
+  const perDay = patternsPerDayForMinutes(budgetMinutes);
   const workedToday = (id: string) => stateOf(id).step > 0 && stateOf(id).lastDay === today;
-  let room = Math.max(0, PATTERNS_A_DAY - stage.patterns.filter((p) => workedToday(p.id)).length);
+  let room = Math.max(0, perDay - stage.patterns.filter((p) => workedToday(p.id)).length);
   for (const { p, s } of ready) {
     if (!workedToday(p.id)) {
       if (room === 0) continue;

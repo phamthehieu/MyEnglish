@@ -1,5 +1,6 @@
 import type { Situation } from "@/types/situation";
 import { getLocalDateString } from "@/services/streak";
+import { addSpeakingMinutes, recordFirstVoiceDialogue } from "@/services/localMetrics";
 
 /**
  * Progress of "Trò chuyện tình huống", kept in localStorage (like the pronunciation lessons). Only what the
@@ -77,6 +78,7 @@ export function recordLineTry(lineId: string, ok: boolean, heard?: string, now: 
     lastDay: getLocalDateString(now),
   };
   save(store);
+  if (ok) addSpeakingMinutes(0.5, now);
 }
 
 /** A line built from tiles or typed correctly (not counted as "said" in the situation's summary) */
@@ -93,8 +95,15 @@ export function seenCount(lineId: string): number {
   return p ? p.ok + (p.built ?? 0) : 0;
 }
 
-/** A conversation played to its end */
-export function recordRun(situationId: string, now: Date = new Date(), result?: { score: number; stars?: number }): void {
+/**
+ * A conversation played to its end. `spoken`: the learner answered (most of) it aloud, by voice or "Tự nói"; only
+ * then does it count as a spoken conversation in the local metrics (first spoken dialogue, speaking minutes).
+ */
+export function recordRun(
+  situationId: string,
+  now: Date = new Date(),
+  result?: { score: number; stars?: number; spoken?: boolean }
+): void {
   const store = load();
   const prev = store.situations[situationId] ?? { runs: 0 };
   store.situations[situationId] = {
@@ -110,6 +119,10 @@ export function recordRun(situationId: string, now: Date = new Date(), result?: 
       : {}),
   };
   save(store);
+  if (result?.spoken) {
+    recordFirstVoiceDialogue(now);
+    addSpeakingMinutes(4, now);
+  }
 }
 
 /** Stars for a challenge run by the share of turns answered right at the first try */
@@ -141,7 +154,7 @@ export function summarize(situation: Situation): SituationSummary {
 // ---- How the learner prefers to answer ----
 
 const LEVEL_KEY = "myenglish_talk_level_v1";
-const LEVELS = ["auto", "choose", "tiles", "say", "type"] as const;
+const LEVELS = ["auto", "choose", "tiles", "self", "say", "type"] as const;
 
 export function getTalkLevel(): (typeof LEVELS)[number] {
   try {

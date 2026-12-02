@@ -36,6 +36,7 @@ import { Card, SubTabs } from "./ui/kit";
 import { EmptyBooksIllustration } from "./ui/illustrations";
 import InfoTip from "./ui/InfoTip";
 import { summarizeSpeakingProgress } from "@/services/speakingProgress";
+import { LOCAL_METRICS_EVENT, summarizeLocalMetrics } from "@/services/localMetrics";
 import ProficiencyAssessmentCard from "./ProficiencyAssessmentCard";
 import WeeklyProgressCard from "./WeeklyProgressCard";
 import WeeklyRankBadge from "./dashboard/WeeklyRankBadge";
@@ -191,6 +192,12 @@ export default function AnalyticsView({
   const statCard = `${card} min-w-0 p-3 md:p-4 space-y-2`;
   const nextWeekReviews = forecast ? forecast.days.slice(1, 8).reduce((sum, d) => sum + d.reviews, 0) : null;
   const speakingSummary = summarizeSpeakingProgress();
+  const [localMetrics, setLocalMetrics] = useState(() => summarizeLocalMetrics());
+  useEffect(() => {
+    const refresh = () => setLocalMetrics(summarizeLocalMetrics());
+    window.addEventListener(LOCAL_METRICS_EVENT, refresh);
+    return () => window.removeEventListener(LOCAL_METRICS_EVENT, refresh);
+  }, []);
   const hasAnyAnalytics =
     stats.learningCount > 0 ||
     stats.masteredCount > 0 ||
@@ -198,7 +205,9 @@ export default function AnalyticsView({
     streakStats.longestStreak > 0 ||
     speakingSummary.situationsFluent > 0 ||
     speakingSummary.patternsMastered > 0 ||
-    speakingSummary.soundsPassed > 0;
+    speakingSummary.soundsPassed > 0 ||
+    localMetrics.totalSpeakingMinutes > 0 ||
+    localMetrics.firstVoiceDialogueDay !== null;
 
   return (
     <div className={`${PAGE_CONTAINER} space-y-4 animate-in fade-in duration-200`}>
@@ -350,6 +359,48 @@ export default function AnalyticsView({
       {beginner && <BeginnerProgressCard />}
 
       <CanSpeakCard />
+
+      <Card className="space-y-3" aria-label="Chỉ số luyện nói trên máy">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-zinc-100">
+            <Activity className="h-5 w-5 text-teal-700 dark:text-teal-300" aria-hidden="true" />
+            <span>Chỉ số luyện nói của bạn</span>
+          </div>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-zinc-400">
+            Chỉ lưu trên thiết bị này
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="rounded-xl bg-slate-50 p-3 dark:bg-zinc-800/50">
+            <div className="text-xs font-medium text-slate-600 dark:text-zinc-400">Hội thoại nói đầu tiên</div>
+            <div className="mt-1 text-base font-bold text-slate-900 dark:text-zinc-100 tabular-nums">
+              {localMetrics.firstVoiceDialogueDay
+                ? localMetrics.firstVoiceDialogueDay.split("-").reverse().join("/")
+                : "Chưa có"}
+            </div>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3 dark:bg-zinc-800/50">
+            <div className="text-xs font-medium text-slate-600 dark:text-zinc-400">Phút nói hôm nay</div>
+            <div className="mt-1 text-base font-bold text-slate-900 dark:text-zinc-100 tabular-nums">
+              {localMetrics.todaySpeakingMinutes} phút
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+              TB 7 ngày: {localMetrics.avgDailySpeakingMinutes7d} phút/ngày
+            </div>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3 dark:bg-zinc-800/50">
+            <div className="text-xs font-medium text-slate-600 dark:text-zinc-400">Số chặng xong tuần này</div>
+            <div className="mt-1 text-base font-bold text-slate-900 dark:text-zinc-100 tabular-nums">
+              {localMetrics.stagesThisWeek} chặng
+            </div>
+            {localMetrics.recentWeeks.length > 0 && (
+              <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+                Tổng cộng {localMetrics.totalSpeakingMinutes} phút nói
+              </div>
+            )}
+          </div>
+        </div>
+      </Card>
 
       <WeeklyProgressCard words={words} />
 

@@ -602,7 +602,7 @@ export default function ReviewNudge({ onDone, inApp, initialPayload }: ReviewNud
             {/* Quiz Result banner */}
             {quizResult && (
               <div
-                className={`mt-0.5 px-2.5 py-1 rounded-xl text-xs font-semibold flex items-center justify-between animate-fade-in ${
+                className={`mt-0.5 px-2.5 py-1 rounded-xl text-xs font-semibold flex items-center justify-between animate-in fade-in duration-fast ${
                   quizResult.isCorrect
                     ? "bg-green-50 dark:bg-green-500/10 text-green-800 dark:text-green-300"
                     : "bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-200"
@@ -723,7 +723,7 @@ export default function ReviewNudge({ onDone, inApp, initialPayload }: ReviewNud
             {/* Result banner */}
             {phonemeResult && (
               <div
-                className={`mt-0.5 px-2.5 py-1 rounded-xl text-xs font-semibold flex items-center justify-between animate-fade-in ${
+                className={`mt-0.5 px-2.5 py-1 rounded-xl text-xs font-semibold flex items-center justify-between animate-in fade-in duration-fast ${
                   phonemeResult.isCorrect
                     ? "bg-green-50 dark:bg-green-500/10 text-green-800 dark:text-green-300"
                     : "bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-200"

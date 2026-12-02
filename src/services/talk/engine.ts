@@ -232,9 +232,31 @@ export function swapRoles(situation: Situation, random: () => number = Math.rand
 
 // ---- How the learner answers: word tiles, speaking, or typing ----
 
-/** Easiest to hardest: pick the right sentence, build it from tiles, say it, type it */
-export type Method = "choose" | "tiles" | "say" | "type";
+/** Easiest to hardest: pick the right sentence, build it from tiles, self-speak aloud, voice recognition, or type */
+export type Method = "choose" | "tiles" | "self" | "say" | "type";
 export type Level = "auto" | Method;
+
+/**
+ * Default answering method for Conversation turns: prefers "say" when ASR is available and
+ * "self" ("Tự nói") when ASR isn't available unless the learner turned on quiet mode ("Không nói to được lúc này").
+ */
+export function defaultConversationMethod(options: {
+  level: Level;
+  seen: number;
+  canSpeak: boolean;
+  quietMode?: boolean;
+  challenge?: boolean;
+}): Method {
+  const { level, canSpeak, quietMode = false, challenge = false } = options;
+  if (challenge) return canSpeak ? "say" : quietMode ? "type" : "self";
+  if (level !== "auto") {
+    if (level === "say") return canSpeak ? "say" : quietMode ? "type" : "self";
+    if (level === "self" && quietMode) return "type";
+    return level;
+  }
+  if (quietMode) return options.seen <= 0 ? "choose" : "tiles";
+  return canSpeak ? "say" : "self";
+}
 
 /**
  * How to answer this turn. A fixed level is used as it is. "auto" climbs the ladder with what the learner has

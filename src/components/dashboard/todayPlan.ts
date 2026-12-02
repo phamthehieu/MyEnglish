@@ -15,10 +15,11 @@ import { nextLocalDayStart } from "@/services/cards";
 import { getLocalDateString } from "@/services/streak";
 import { weekKey } from "@/services/progress";
 import { persistKeyNow } from "@/services/storageBackup";
+import type { LearningTrack } from "@/services/learnerProfile";
 
 // ─── The minutes chosen at onboarding ────────────────────────────────────────
 
-/** The plan (5 / 10 / 15 minutes) of the daily goal; a goal set by hand takes the plan with the nearest goal */
+/** The plan (5 / 10 / 15 / 20 / 30 minutes) of the daily goal; a goal set by hand takes the plan with the nearest goal */
 export function chosenDailyMinutes(dailyGoal: number): DailyMinutes {
   const plans = Object.values(DAILY_PLANS);
   const exact = plans.find((p) => p.dailyGoal === dailyGoal);
@@ -76,6 +77,10 @@ export interface TodayTaskInput {
   prioritizePronunciation?: boolean;
   /** null or undefined: reflex challenge not displayed as a task */
   reflex?: { doneToday: boolean } | null;
+  /** True when the learner has fewer than MIN_REFLEX_STUDIED_WORDS studied words: never show Reflex invite on Today */
+  reflexLocked?: boolean;
+  /** Learning track ("fast" 12-week spoken communication vs "full" balanced track) */
+  track?: LearningTrack;
   /** Optional learner CEFR level used to split daily minutes between speaking and vocab (#10) */
   level?: string | null;
   /** The day's work on the speaking path ("Lộ trình nói"): the spine of the list, first on it; null or undefined: no path */
@@ -100,17 +105,21 @@ export const GRAMMAR_TASK_MINUTES = 5;
 
 /**
  * Splits a learner's chosen daily minutes between the speaking path and vocabulary (#10).
- * Beginners spend ~50% on speaking and ~50% on vocab; intermediate/advanced learners (~B2+)
- * shift slightly toward speaking (60/40).
+ * Fast communication track spends >=75% on speaking/listening; full track uses 50/50 (or 60/40 for B2+).
  */
 export function allocateDailyBudget(
   totalMinutes: number,
-  options: { hasSpeaking?: boolean; hasVocab?: boolean; level?: string | null } = {}
+  options: { hasSpeaking?: boolean; hasVocab?: boolean; level?: string | null; track?: LearningTrack } = {}
 ): { speakingMinutes: number; vocabMinutes: number } {
   const safeTotal = Math.max(1, Math.round(totalMinutes));
-  const { hasSpeaking = true, hasVocab = true, level } = options;
+  const { hasSpeaking = true, hasVocab = true, level, track } = options;
   if (!hasSpeaking) return { speakingMinutes: 0, vocabMinutes: hasVocab ? safeTotal : 0 };
   if (!hasVocab) return { speakingMinutes: safeTotal, vocabMinutes: 0 };
+
+  if (track === "fast") {
+    const speakingMinutes = Math.max(1, Math.min(safeTotal - 1, Math.ceil(safeTotal * 0.75)));
+    return { speakingMinutes, vocabMinutes: safeTotal - speakingMinutes };
+  }
 
   const speakingShare = level === "B2" || level === "C1" ? 0.6 : 0.5;
   const speakingMinutes = Math.max(1, Math.min(safeTotal - 1, Math.round(safeTotal * speakingShare)));
@@ -129,6 +138,7 @@ export function vocabDetail(reviews: number, newToday: number): string {
  */
 export function buildTodayTasks(input: TodayTaskInput): TodayTask[] {
   const v = input.vocab;
+  const isFast = input.track === "fast";
   const hasVocabWork = v.reviews + v.newToday > 0;
   const activeSpeaking = Boolean(input.speaking && !input.speaking.done && input.speaking.minutes > 0);
   let effectiveSpeakingMinutes = input.speaking?.minutes ?? 0;
@@ -139,9 +149,57 @@ export function buildTodayTasks(input: TodayTaskInput): TodayTask[] {
       hasSpeaking: true,
       hasVocab: true,
       level: input.level,
+      track: input.track,
     });
     effectiveSpeakingMinutes = Math.min(effectiveSpeakingMinutes, split.speakingMinutes);
     effectiveVocabMinutes = Math.min(effectiveVocabMinutes, Math.max(1, input.minutes - effectiveSpeakingMinutes));
+  }
+
+  // Fast track Today checklist: Speaking -> Sentence Review ("Ôn câu") -> Pronunciation (all listening/speaking).
+  // Oxford grammar, locked reflex, and month ETAs stay hidden from Today; vocab goes secondary under optional.
+  if (isFast) {
+    const fastCore: TodayTask[] = [];
+    if (input.speaking) {
+      fastCore.push({
+        id: "speaking",
+        title: input.speaking.title,
+        detail: input.speaking.detail,
+        minutes: effectiveSpeakingMinutes,
+        done: input.speaking.done,
+      });
+    }
+    const due = input.talkReview?.due ?? 0;
+    if (due > 0) {
+      fastCore.push({
+        id: "talkReview",
+        title: "Ôn câu",
+        detail: `${due} câu đến hạn`,
+        minutes: talkReviewMinutes(due),
+        done: false,
+      });
+    }
+    const p = input.pronunciation;
+    if (p) {
+      fastCore.push({
+        id: "pronunciation",
+        title: input.prioritizePronunciation ? "Phát âm nền tảng" : "1 điểm phát âm",
+        detail: p.doneToday ? "Đã luyện hôm nay" : (p.lessonTitle ?? "Nghe mẫu và tập đọc theo"),
+        minutes: 3,
+        done: p.doneToday,
+      });
+    }
+    const fastExtras: TodayTask[] = [];
+    if (hasVocabWork) {
+      fastExtras.push({
+        id: "vocab",
+        title: "Ôn & học từ của chặng",
+        detail: vocabDetail(v.reviews, v.newToday),
+        minutes: Math.max(1, effectiveVocabMinutes),
+        done: false,
+        optional: true,
+      });
+    }
+    return [...fastCore, ...fastExtras];
   }
 
   const tasks: TodayTask[] = [];
@@ -245,7 +303,7 @@ export function buildTodayTasks(input: TodayTaskInput): TodayTask[] {
       });
     }
   }
-  const r = input.reflex;
+  const r = input.reflexLocked ? null : input.reflex;
   if (r) {
     extras.push({
       id: "reflex",

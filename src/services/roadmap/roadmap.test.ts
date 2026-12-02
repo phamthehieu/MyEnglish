@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { PATTERNS } from "@/data/patterns";
 import { SITUATIONS } from "@/data/situations";
+import { allocateDailyBudget } from "@/components/dashboard/todayPlan";
 import { STEPS, type PatternState } from "@/services/patterns/progress";
-import { buildDayPlan } from "./plan";
+import { buildDayPlan, PATTERNS_A_DAY, patternsPerDayForMinutes } from "./plan";
 import { buildPathStages, buildStages, estimateDays, STAGE_CONVERSATION } from "./stages";
 import { currentStage, getRoadmap, markDone, markTested, setFocus, setGoal, skipLevel, skipStage, markTipSeen, unskipLevel, unskipStage } from "./state";
 
@@ -64,9 +65,16 @@ describe("stages", () => {
   it("estimates how long the path takes from the minutes of a day", () => {
     const stages = buildStages(A1, "all");
     expect(estimateDays(stages, 5)).toBeGreaterThan(estimateDays(stages, 10));
-    // The pace of the path (two patterns at a time) sets a floor that more minutes cannot lower
     expect(estimateDays(stages, 10)).toBeGreaterThanOrEqual(estimateDays(stages, 25));
     expect(estimateDays(stages, 60)).toBeGreaterThanOrEqual(stages.length * 3);
+  });
+
+  it("finishes all 24 A1 stages in <= 90 days on the 30-minute fast track (A2)", () => {
+    const stages = buildStages(A1, "all");
+    expect(stages).toHaveLength(24);
+    const { speakingMinutes } = allocateDailyBudget(30, { track: "fast" });
+    expect(speakingMinutes / 30).toBeGreaterThanOrEqual(0.75);
+    expect(estimateDays(stages, speakingMinutes)).toBeLessThanOrEqual(90);
   });
 });
 
@@ -133,15 +141,25 @@ describe("the plan of a day", () => {
     expect(plan.minutes).toBeLessThanOrEqual(10);
   });
 
-  it("works on two patterns a day, however many sessions and however many are waiting", () => {
-    const [a, b, c] = stage.patterns;
+  it("scales patterns per day by speaking minutes while keeping 2 patterns/day under 10 minutes", () => {
+    expect(PATTERNS_A_DAY).toBe(2);
+    expect(patternsPerDayForMinutes(5)).toBe(2);
+    expect(patternsPerDayForMinutes(9)).toBe(2);
+    expect(patternsPerDayForMinutes(10)).toBe(3);
+    expect(patternsPerDayForMinutes(19)).toBe(3);
+    expect(patternsPerDayForMinutes(20)).toBe(4);
+    expect(patternsPerDayForMinutes(25)).toBe(4);
+
+    const [a, b, c, d] = stage.patterns;
     const today = "2026-01-10";
-    // Two opened today: their next step is tomorrow, and no third is opened
-    const opened = { [a.id]: stateAt(2, "2026-01-11", today), [b.id]: stateAt(2, "2026-01-11", today) };
-    expect(buildDayPlan(stage, getRoadmap(), opened, [], 25, day).tasks).toEqual([]);
-    // Three waiting from earlier days: only two today
-    const waiting = { [a.id]: stateAt(2), [b.id]: stateAt(2), [c.id]: stateAt(2) };
-    expect(buildDayPlan(stage, getRoadmap(), waiting, [], 25, day).tasks.filter((t) => t.kind === "step")).toHaveLength(2);
+    // Under 10 minutes: capped at two patterns a day
+    const openedTwo = { [a.id]: stateAt(2, "2026-01-11", today), [b.id]: stateAt(2, "2026-01-11", today) };
+    expect(buildDayPlan(stage, getRoadmap(), openedTwo, [], 9, day).tasks).toEqual([]);
+    // With 10-19 minutes: up to 3 patterns a day, and with >=20 minutes: up to 4
+    const waitingFour = { [a.id]: stateAt(2), [b.id]: stateAt(2), [c.id]: stateAt(2), [d.id]: stateAt(2) };
+    expect(buildDayPlan(stage, getRoadmap(), waitingFour, [], 9, day).tasks.filter((t) => t.kind === "step")).toHaveLength(2);
+    expect(buildDayPlan(stage, getRoadmap(), waitingFour, [], 15, day).tasks.filter((t) => t.kind === "step")).toHaveLength(3);
+    expect(buildDayPlan(stage, getRoadmap(), waitingFour, [], 25, day).tasks.filter((t) => t.kind === "step")).toHaveLength(4);
     // Learned step 1 today, step 2 failed: it can be done again today
     expect(buildDayPlan(stage, getRoadmap(), { [a.id]: stateAt(1, "2026-01-11", today) }, [], 25, day).tasks[0]).toMatchObject({ kind: "step", patternId: a.id, steps: [2] });
   });

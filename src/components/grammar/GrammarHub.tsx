@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, BookOpen, Check, ChevronDown, Clock, CircleAlert, Eye, Layers, Loader2, RefreshCw, RotateCcw, Sparkles, Trash2, Upload, Wrench } from "lucide-react";
-import { Button } from "@/components/ui/kit";
+import { Button, EXIT_MOTION } from "@/components/ui/kit";
+import { usePresence } from "@/lib/motion";
 import { SHOW_DEV_TOOLS } from "@/lib/devTools";
 import type { GrammarBookFile } from "@/types/grammarBook";
 import {
@@ -67,6 +68,8 @@ export default function GrammarHub({ initialLessonId = null, resetKey }: Grammar
   const [pickerMode, setPickerMode] = useState<PathPickerMode>("path");
   const [starting, setStarting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // The notice fades away when its time is up instead of vanishing
+  const noticeShown = usePresence(notice);
   // The tip Today asked to show: the grammar of a stage the learner keeps missing
   const [tipStage, setTipStage] = useState<string | null>(null);
   useEffect(() => {
@@ -439,12 +442,14 @@ export default function GrammarHub({ initialLessonId = null, resetKey }: Grammar
       <GrammarImportDialog isOpen={importOpen} onClose={() => setImportOpen(false)} onImportComplete={() => void loadData()} />
       <GrammarExerciseImportModal isOpen={exerciseImportOpen} onClose={() => setExerciseImportOpen(false)} onImportComplete={() => void loadData()} />
 
-      {notice && (
+      {noticeShown.value && (
         <div
           role="status"
-          className="fixed bottom-16 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-2xl bg-slate-900 px-4 py-3 text-center text-sm font-medium text-white shadow-md dark:bg-zinc-100 dark:text-zinc-900"
+          className={`fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-50 mx-auto w-fit max-w-lg rounded-2xl bg-slate-900 px-4 py-3 text-center text-sm font-medium text-white shadow-md dark:bg-zinc-100 dark:text-zinc-900 ${
+            noticeShown.exiting ? EXIT_MOTION.top : "animate-in fade-in slide-in-from-top-4 duration-300 motion-reduce:animate-none"
+          }`}
         >
-          {notice}
+          {noticeShown.value}
         </div>
       )}
     </div>

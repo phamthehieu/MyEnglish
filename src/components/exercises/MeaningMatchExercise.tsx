@@ -4,7 +4,7 @@ import GiveUpButton from "../review/GiveUpButton";
 import { Rating } from "@/services/srs";
 import { shuffle } from "@/lib/utils";
 import type { WordDetail } from "@/types/database";
-import { prepareMeaningMatch, type MeaningMatchPair } from "@/services/smartReview";
+import { MEANING_MATCH_PAIRS, prepareMeaningMatch, type MeaningMatchPair } from "@/services/smartReview";
 import { playWrongTry } from "@/services/sound";
 
 interface MeaningMatchExerciseProps {
@@ -12,6 +12,10 @@ interface MeaningMatchExerciseProps {
   allWords: WordDetail[];
   /** Words still to come in this session: never shown here, it would reveal their answers */
   excludeIds?: ReadonlySet<string>;
+  /** Number of pairs to show (defaults to MEANING_MATCH_PAIRS; 5 at end of 5-word new batch) */
+  pairCount?: number;
+  /** Words matched first: the group of new words this match closes */
+  preferWords?: readonly WordDetail[];
   onComplete: (isCorrect: boolean, attempts: number, rating: Rating) => void;
   onSpeak: (text: string) => void;
   onFallback: () => void;
@@ -30,12 +34,14 @@ export default function MeaningMatchExercise({
   word,
   allWords,
   excludeIds,
+  pairCount = MEANING_MATCH_PAIRS,
+  preferWords,
   onComplete,
   onSpeak,
   onFallback,
 }: MeaningMatchExerciseProps) {
   const pairs: MeaningMatchPair[] = useMemo(
-    () => prepareMeaningMatch(word, allWords, excludeIds),
+    () => prepareMeaningMatch(word, allWords, excludeIds, pairCount, preferWords),
     // The pairs must not reshuffle while the learner is playing
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [word.id]

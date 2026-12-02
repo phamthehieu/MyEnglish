@@ -1,5 +1,18 @@
 import { describe, it, expect } from "vitest";
-import { applyDailyPlan, DAILY_PLANS, isOnboardingDone, shouldShowOnboarding } from "@/services/onboarding";
+import {
+  applyDailyPlan,
+  DAILY_PLANS,
+  defaultDailyMinutesForTrack,
+  defaultLearningTrackForLevel,
+  isOnboardingDone,
+  shouldShowOnboarding,
+} from "@/services/onboarding";
+import {
+  dismissFastInvite,
+  getLearningTrack,
+  setLearningTrack,
+  shouldShowFastTrackInvite,
+} from "@/services/learnerProfile";
 import { getStudyLimits } from "@/services/srs";
 import { getDailyGoal } from "@/services/streak";
 import { getReminderSettings } from "@/services/reminderSettings";
@@ -35,5 +48,27 @@ describe("onboarding", () => {
       setGoal(g);
       expect(getRoadmap().goal).toBe(g);
     }
+  });
+
+  it("defaults A0/A1 to fast track and 20m, keeps legacy users on full track with dismissible invite (A1/A3)", () => {
+    expect(defaultLearningTrackForLevel("A0")).toBe("fast");
+    expect(defaultLearningTrackForLevel("A1")).toBe("fast");
+    expect(defaultLearningTrackForLevel("A2")).toBe("full");
+    expect(defaultLearningTrackForLevel("B1")).toBe("full");
+    expect(defaultDailyMinutesForTrack("fast")).toBe(20);
+    expect(defaultDailyMinutesForTrack("full")).toBe(10);
+    expect(DAILY_PLANS[20].minutes).toBe(20);
+    expect(DAILY_PLANS[30].minutes).toBe(30);
+
+    // Legacy user: no explicit track key saved yet
+    expect(getLearningTrack()).toBe("full");
+    expect(shouldShowFastTrackInvite(true)).toBe(true);
+    dismissFastInvite();
+    expect(shouldShowFastTrackInvite(true)).toBe(false);
+
+    // Explicit choice disables legacy invite cleanly
+    setLearningTrack("fast");
+    expect(getLearningTrack()).toBe("fast");
+    expect(shouldShowFastTrackInvite(true)).toBe(false);
   });
 });

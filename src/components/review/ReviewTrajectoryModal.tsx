@@ -24,6 +24,8 @@ import {
 import { isSimpleMode } from "@/services/learnerProfile";
 import { memoryLabel } from "@/utils/labels";
 import { getWordReviewLogs, type ReviewLogEntry } from "@/services/smartReview";
+import { usePresence } from "@/lib/motion";
+import { EXIT_MOTION } from "../ui/kit";
 
 function formatPastTime(
   dateInput: string | Date | undefined | null,
@@ -105,13 +107,23 @@ interface ReviewTrajectoryModalProps {
   } | null;
 }
 
-export default function ReviewTrajectoryModal({
+/**
+ * Kept on screen a moment after it closes (a parent that keeps it mounted, like the word inspector, passes
+ * isOpen=false): it fades out with what it showed instead of vanishing.
+ */
+export default function ReviewTrajectoryModal(props: ReviewTrajectoryModalProps) {
+  const shown = usePresence(props.isOpen && (!!props.word || !!props.grammarLesson));
+  if (!shown.value) return null;
+  return <TrajectoryPopup {...props} isOpen exiting={shown.exiting} />;
+}
+
+function TrajectoryPopup({
   isOpen,
   onClose,
   word,
   grammarLesson,
-}: ReviewTrajectoryModalProps) {
-  if (!isOpen || (!word && !grammarLesson)) return null;
+  exiting,
+}: ReviewTrajectoryModalProps & { exiting: boolean }) {
 
   const title = word ? word.word : grammarLesson?.title;
   const subtitle = word ? word.meaning_vn : grammarLesson?.titleVn;
@@ -202,11 +214,13 @@ export default function ReviewTrajectoryModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/70 backdrop-blur-sm ${
+        exiting ? EXIT_MOTION.fade : "animate-in fade-in duration-200"
+      }`}
       onClick={onClose}
     >
       <div
-        className="popup-card-enter relative w-full max-w-lg bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden"
+        className={`${exiting ? EXIT_MOTION.pop : "popup-card-enter"} relative w-full max-w-lg bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

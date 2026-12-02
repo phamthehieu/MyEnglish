@@ -1,6 +1,79 @@
 import { pullWordFromDeck, type PullWordOptions } from "@/services/vocabFeed";
-import type { Stage } from "./stages";
-import { getRoadmap, markWordsAdded } from "./state";
+import { recordStageMilestone } from "@/services/localMetrics";
+import type { Situation } from "@/types/situation";
+import type { Stage, StageWord } from "./stages";
+import { currentStage, getRoadmap, isFinished, markWordsAdded, ROADMAP_EVENT, type RoadmapState } from "./state";
+
+const DAY_ONE_WIN_KEY = "myenglish_day1_quickwin_v1";
+export const DAY_ONE_PATTERN_IDS = ["a1.my-name-is", "a1.im-from", "a1.i-work-as"] as const;
+export const DAY_ONE_CANDO_STATEMENT = "Tôi có thể giới thiệu bản thân";
+
+export function isDayOneQuickWinDone(): boolean {
+  try {
+    return localStorage.getItem(DAY_ONE_WIN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function markDayOneQuickWinDone(): void {
+  try {
+    localStorage.setItem(DAY_ONE_WIN_KEY, "1");
+    // The first spoken dialogue is recorded by the conversation itself, only when it was answered aloud
+    recordStageMilestone("day1:introduce-yourself", "Chào hỏi và giới thiệu", DAY_ONE_CANDO_STATEMENT, new Date(), false);
+    window.dispatchEvent(new Event(ROADMAP_EVENT));
+  } catch {}
+}
+
+/** Whether a fast-track beginner should run the <=15m Day-1 quick-win flow for stage 1 */
+export function shouldRunFastDayOne(stageId: string, track: "fast" | "full", runsOfIntro: number): boolean {
+  if (track !== "fast") return false;
+  if (stageId !== "greetings-introductions") return false;
+  if (isDayOneQuickWinDone() || runsOfIntro > 0) return false;
+  return !isFinished(getRoadmap(), "greetings-introductions");
+}
+
+/** Trimmed 3-turn Day-1 conversation (name, origin, job) finishing quickly under 15m */
+export function buildCompactDayOneSituation(base: Situation): Situation {
+  const n3 = base.dialogue.find((n) => n.id === "n3");
+  const firstNodes = base.dialogue
+    .filter((n) => n.id === "n1" || n.id === "n2" || n.id === "n3")
+    .map((n) =>
+      n.id === "n3"
+        ? { ...n, replies: (n3?.replies ?? n.replies).map((r) => ({ ...r, next: null })) }
+        : n
+    );
+  const usedLineIds = new Set(firstNodes.flatMap((n) => n.replies.map((r) => r.lineId)));
+  return {
+    ...base,
+    lines: base.lines.filter((l) => usedLineIds.has(l.id)),
+    dialogue: firstNodes,
+  };
+}
+
+/** Returns word contexts from the current stage and the immediate next stage, preserving example sentences */
+export function getCurrentAndNextStageWordContexts(
+  stages: readonly Stage[],
+  road: RoadmapState
+): Array<StageWord & { stageId: string }> {
+  const cur = currentStage(stages, road);
+  if (!cur) return [];
+  const idx = stages.indexOf(cur);
+  const next = stages.slice(idx + 1).find((s) => !isFinished(road, s.id));
+  const seen = new Set<string>();
+  const out: Array<StageWord & { stageId: string }> = [];
+  for (const st of [cur, next]) {
+    if (!st) continue;
+    const entries = st.wordContexts ?? st.words.map((word) => ({ word, en: undefined, vi: undefined }));
+    for (const item of entries) {
+      const key = item.word.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ ...item, stageId: st.id });
+    }
+  }
+  return out;
+}
 
 /** At most this many words of a stage are put in the word bank: enough to meet them again, not a flood of new cards */
 export const MAX_STAGE_WORDS = 12;

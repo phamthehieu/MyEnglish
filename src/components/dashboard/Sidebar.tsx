@@ -29,6 +29,8 @@ import { getDueGrammarLessons } from "@/services/grammarService";
 import { useAuthStore } from "@/stores/authStore";
 import { RankLine } from "./RankWidgets";
 import Avatar from "../Avatar";
+import { CountUp } from "../ui/Motion";
+import { useSimpleMode } from "../Jargon";
 import { NAV_SECTIONS, SECTION_ACCENT, navSectionOf, type DashboardTab, type LibraryStats, type NavSectionId } from "./shared";
 
 interface SidebarProps {
@@ -47,6 +49,13 @@ const SECTION_ICON: Record<NavSectionId, typeof BookOpen> = {
   me: CircleUserRound,
 };
 
+/** The text colours of a set of classes, backgrounds left out: the chosen tab's icon keeps its colour, the marker behind it slides */
+const textOnly = (classes: string) =>
+  classes
+    .split(" ")
+    .filter((c) => !/(^|:)bg-/.test(c))
+    .join(" ");
+
 /** The five sections: a sidebar on a computer (logo + update badge, sections, stats, account & theme), a tab bar on a phone */
 export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats, libraryStats }: SidebarProps) {
   const [grammarDueCount, setGrammarDueCount] = useState<number>(0);
@@ -56,6 +65,8 @@ export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats
   const accountName = useAuthStore((s) => s.profile?.displayName);
   const accountAvatar = useAuthStore((s) => s.profile?.avatar);
   const syncStatus = useAuthStore((s) => s.sync.status);
+  // Simple mode: numbers change at once (no counting up)
+  const simple = useSimpleMode();
 
   // Only the fields shown here: the rest of the store (the update handle, release notes) changing re-renders nothing
   const updateStatus = useUpdateStore((s) => s.status);
@@ -102,6 +113,9 @@ export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats
   // What waits in a section: the cards due (Từ vựng), the grammar lessons due (Ngữ pháp)
   const waiting: Partial<Record<NavSectionId, number>> = { vocab: dueCount, grammar: grammarDueCount };
   const sections = NAV_SECTIONS.map((s) => ({ ...s, icon: SECTION_ICON[s.id], count: waiting[s.id] ?? 0, active: navSectionOf(activeTab).id === s.id }));
+  // The phone's tab bar: one marker slides to the section chosen (the tabs share the width equally)
+  const activeIndex = Math.max(0, sections.findIndex((s) => s.active));
+  const activeSection = sections[activeIndex];
 
   // While the keyboard is up for a text box it covers the bottom of the screen: the tab bar steps aside to leave room.
   // Both are needed: closing the keyboard (Back, or swiping it down) leaves the box focused, and the bar must come back.
@@ -383,7 +397,9 @@ export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1 font-mono font-bold text-orange-700 dark:text-orange-400 whitespace-nowrap">
               <Flame className="h-3.5 w-3.5 text-streak shrink-0" aria-hidden="true" />
-              <span>{streakStats.currentStreak} ngày</span>
+              <span>
+                <CountUp value={streakStats.currentStreak} disabled={simple} /> ngày
+              </span>
               {streakStats.todayCount > 0 && <Check className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />}
               {streakStats.freezesAvailable > 0 && (
                 <span className="inline-flex items-center gap-0.5 ml-1 text-sky-700 dark:text-sky-400">
@@ -411,7 +427,7 @@ export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats
               Nhớ lâu <span className="font-semibold text-emerald-600 dark:text-emerald-400">{libraryStats.rememberedLongCount}</span>
             </span>
             <span className="shrink-0 font-mono text-amber-700 dark:text-amber-300" title={`${xpState.rank} • ${xpState.totalXP} điểm XP`}>
-              {xpState.rankEmoji} Cấp {xpState.level}
+              {xpState.rankEmoji} Cấp <CountUp value={xpState.level} disabled={simple} />
             </span>
           </div>
         </button>
@@ -494,6 +510,18 @@ export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats
       aria-label="Điều hướng chính"
       className={`md:hidden fixed bottom-0 inset-x-0 z-30 flex transition-transform duration-200 ease-out motion-reduce:transition-none ${typing ? "translate-y-full pointer-events-none" : "translate-y-0"} border-t border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pb-[env(safe-area-inset-bottom)] select-none`}
     >
+      {/* The marker behind the chosen icon: a copy of a tab's layout (pill + an invisible label) so it sits exactly
+          where the icon's pill is at any text size, moved by translateX only */}
+      {activeSection && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 flex min-h-16 flex-col items-center justify-center gap-1 py-2 transition-transform duration-base ease-out-soft motion-reduce:transition-none"
+          style={{ width: `${100 / sections.length}%`, transform: `translateX(${activeIndex * 100}%)` }}
+        >
+          <span className={`w-14 h-8 rounded-full transition-colors duration-base ${SECTION_ACCENT[activeSection.id].activeBg}`} />
+          <span className="invisible max-w-full px-0.5 text-[11.5px] leading-tight whitespace-nowrap">{activeSection.shortLabel ?? activeSection.label}</span>
+        </span>
+      )}
       {sections.map((s) => {
         const Icon = s.icon;
         const tone = SECTION_ACCENT[s.id];
@@ -507,7 +535,7 @@ export default function Sidebar({ activeTab, setActiveTab, dueCount, streakStats
               s.active ? tone.text : "text-slate-500 dark:text-zinc-400"
             }`}
           >
-            <span className={`relative flex items-center justify-center w-14 h-8 rounded-full transition-colors ${s.active ? tone.activeBg : ""}`}>
+            <span className={`relative flex items-center justify-center w-14 h-8 rounded-full ${s.active ? textOnly(tone.activeBg) : ""}`}>
               <Icon className="w-[22px] h-[22px]" strokeWidth={s.active ? 2.25 : 2} />
               {s.count > 0 && (
                 <span className="absolute -top-1 right-1 min-w-5 h-5 px-1 rounded-full bg-amber-700 text-white text-[11px] font-bold leading-5 text-center">

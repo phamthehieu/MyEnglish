@@ -108,7 +108,15 @@ describe("nextNodeId", () => {
   });
 });
 
-import { buildChoices, buildTiles, editDistance, matchTiles, matchTyped, pickMethod } from "@/services/talk/engine";
+import {
+  buildChoices,
+  buildTiles,
+  defaultConversationMethod,
+  editDistance,
+  matchTiles,
+  matchTyped,
+  pickMethod,
+} from "@/services/talk/engine";
 
 /** A random source that returns the given values in turn */
 const seq = (...values: number[]) => {
@@ -123,6 +131,17 @@ describe("pickMethod", () => {
     expect(pickMethod("say", 0, true)).toBe("say");
     expect(pickMethod("say", 0, false)).toBe("type");
     expect(pickMethod("type", 0, true)).toBe("type");
+  });
+
+  it("defaults Conversation to say when mic works, and self-speak (Tự nói) when mic is absent unless quiet mode (A6)", () => {
+    expect(defaultConversationMethod({ level: "auto", seen: 0, canSpeak: true })).toBe("say");
+    expect(defaultConversationMethod({ level: "auto", seen: 0, canSpeak: false })).toBe("self");
+    expect(defaultConversationMethod({ level: "say", seen: 0, canSpeak: false })).toBe("self");
+    expect(defaultConversationMethod({ level: "auto", seen: 0, canSpeak: false, quietMode: true })).toBe("choose");
+    expect(defaultConversationMethod({ level: "auto", seen: 2, canSpeak: false, quietMode: true })).toBe("tiles");
+    expect(defaultConversationMethod({ level: "auto", seen: 0, canSpeak: true, quietMode: true })).toBe("choose");
+    expect(defaultConversationMethod({ level: "auto", seen: 0, canSpeak: false, challenge: true })).toBe("self");
+    expect(defaultConversationMethod({ level: "auto", seen: 0, canSpeak: false, quietMode: true, challenge: true })).toBe("type");
   });
 
   it("starts a new answer with choices in auto", () => {

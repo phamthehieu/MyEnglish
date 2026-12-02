@@ -10,11 +10,14 @@ import {
   applyDailyPlan,
   applyLevelChoice,
   DAILY_PLANS,
+  defaultDailyMinutesForTrack,
+  defaultLearningTrackForLevel,
   isOnboardingDone,
   markOnboardingDone,
   type DailyMinutes,
   type LevelChoice,
 } from "@/services/onboarding";
+import { setLearningTrack, type LearningTrack } from "@/services/learnerProfile";
 import { anchorTimesOf, type ReminderAnchor } from "@/services/reminderMoments";
 import StudyTimesField from "./dashboard/StudyTimesField";
 import type { ReminderTrigger } from "@/services/reminderSettings";
@@ -128,7 +131,8 @@ interface OnboardingFlowProps {
 /**
  * First run, in the order a teacher would ask:
  *  1. level (quick adaptive test, or pick one; "mất gốc" = A0)
- *  2. vocabulary levels: the Oxford deck from A1, mixed with the next levels up to the learner's own
+ *  2. vocabulary levels: the Oxford deck from A1, mixed with the next levels up to the learner's own. Skipped on the
+ *     12-week track, which learns the words of its stages (the default levels for the learner's level are kept)
  *  3. what English is for (the speaking path's goal; grammar starts at Present Simple and follows the book)
  *  4. minutes per day and WHEN to study
  * then the first session right away.
@@ -141,8 +145,16 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
   const [placementDone, setPlacementDone] = useState(false);
   // Default goal for working adult learners is "work" (practical communication), customizable in Step 3 (#23)
   const [goal, setGoal] = useState<RoadmapGoal>("work");
+  const [track, setTrack] = useState<LearningTrack>("fast");
+  const [trackTouched, setTrackTouched] = useState(false);
   const TOTAL_STEPS = 4;
-  const [minutes, setMinutes] = useState<DailyMinutes>(10);
+  // The steps shown: a beginner on the fast track is not asked about Oxford levels
+  const steps = track === "fast" ? [1, 3, 4] : [1, 2, 3, 4];
+  const stepPos = Math.max(0, steps.indexOf(step));
+  const nextStep = () => setStep(steps[Math.min(steps.length - 1, stepPos + 1)]);
+  const prevStep = () => setStep(steps[Math.max(0, stepPos - 1)]);
+  const [minutes, setMinutes] = useState<DailyMinutes>(20);
+  const [minutesTouched, setMinutesTouched] = useState(false);
   const [reminders, setReminders] = useState(true);
   const [triggerCondition, setTriggerCondition] = useState<ReminderTrigger>("due_only");
   // Study times as "HH:MM", chosen freely as in Settings (13:15, after lunch, until the learner picks)
@@ -152,13 +164,28 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const selectLevel = (chosen: LevelChoice) => {
+    setLevel(chosen);
+    const suggested = defaultLearningTrackForLevel(chosen);
+    if (!trackTouched) {
+      setTrack(suggested);
+      if (!minutesTouched) setMinutes(defaultDailyMinutesForTrack(suggested));
+    }
+  };
+
+  const selectTrack = (nextTrack: LearningTrack) => {
+    setTrack(nextTrack);
+    setTrackTouched(true);
+    if (!minutesTouched) setMinutes(defaultDailyMinutesForTrack(nextTrack));
+  };
+
   useBackHandler(() => {
     if (placementOpen) {
       setPlacementOpen(false);
       return true;
     }
     if (step > 1) {
-      setStep(step - 1);
+      prevStep();
       return true;
     }
     return false;
@@ -167,7 +194,7 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
   const goToLevels = () => {
     // Up to the learner's own level (A0 = A1): words they may know are skipped with "Đã biết"
     setStudyLevelsState(defaultStudyLevelsFor(level === "A0" ? "A1" : level));
-    setStep(2);
+    nextStep();
   };
 
   const finish = async (startNow: boolean) => {
@@ -175,6 +202,7 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
     setError(null);
     try {
       if (level) applyLevelChoice(level);
+      setLearningTrack(track);
       applyDailyPlan(minutes, reminders, { anchors, transitions }, triggerCondition);
       setStudyLevels(studyLevels);
       await markVocabDeckMigrated();
@@ -195,10 +223,13 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
     setBusy(true);
     setError(null);
     try {
-      // Defaults: A1 words, 10 minutes a day, Present Simple tense
+      const fallbackTrack = defaultLearningTrackForLevel(level ?? "A1");
+      const fallbackMinutes = defaultDailyMinutesForTrack(fallbackTrack);
+      // Defaults: A1 words, fast track for A0/A1 (or unset), Present Simple tense
       setStudyLevels(["A1"]);
+      setLearningTrack(fallbackTrack);
       await markVocabDeckMigrated();
-      applyDailyPlan(10, reminders, { anchors, transitions });
+      applyDailyPlan(fallbackMinutes, reminders, { anchors, transitions });
       saveInitialTenses([...DEFAULT_INITIAL_TENSE_IDS]);
       setRoadmapGoal("work");
       await topUpNewWords().catch(() => {});
@@ -221,7 +252,7 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
                 <button
                   type="button"
                   aria-label="Quay lại"
-                  onClick={() => setStep(step - 1)}
+                  onClick={prevStep}
                   disabled={step === TOTAL_STEPS && busy}
                   className="-ml-2 inline-flex h-12 w-12 items-center justify-center rounded-full text-slate-700 hover:bg-slate-200/60 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 >
@@ -229,7 +260,7 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
                 </button>
               )}
             </div>
-            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-zinc-400">Bước {step}/{TOTAL_STEPS}</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-zinc-400">Bước {stepPos + 1}/{steps.length}</span>
             <div className="flex justify-end">
               <button
                 onClick={skipAll}
@@ -241,7 +272,7 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
               </button>
             </div>
           </div>
-          <ProgressBar value={Math.round((step / TOTAL_STEPS) * 100)} className="mt-2 h-1.5" />
+          <ProgressBar value={Math.round(((stepPos + 1) / steps.length) * 100)} className="mt-2 h-1.5" />
         </div>
 
         <div className="flex-1 space-y-6 pb-6 pt-3">
@@ -264,7 +295,7 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
                       key={l.level}
                       aria-pressed={on}
                       onClick={() => {
-                        setLevel(l.level);
+                        selectLevel(l.level);
                         setPlacementDone(false);
                       }}
                       className={`${choiceCard(on)} flex min-h-16 items-center gap-4 p-4`}
@@ -326,7 +357,59 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
                   Lộ trình mẫu câu và hội thoại sẽ ưu tiên đúng tình huống bạn cần dùng nhất (vẫn có thể đổi sau).
                 </p>
               </div>
-              <div className="space-y-3">
+              <div className="space-y-2">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-zinc-400">
+                  Nhịp độ lộ trình
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {(
+                    [
+                      {
+                        id: "fast" as LearningTrack,
+                        title: "Giao tiếp được nhanh nhất (12 tuần)",
+                        hint: "Ưu tiên nghe, nói và ôn câu trong tình huống quen thuộc (≥75% thời gian).",
+                        recommended: !level || level === "A0" || level === "A1",
+                      },
+                      {
+                        id: "full" as LearningTrack,
+                        title: "Học toàn diện",
+                        hint: "Cân bằng từ vựng Oxford, ngữ pháp chi tiết, đọc và phát âm.",
+                        recommended: level === "A2" || level === "B1" || level === "B2" || level === "C1",
+                      },
+                    ] as const
+                  ).map((item) => {
+                    const on = track === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => selectTrack(item.id)}
+                        className={`${choiceCard(on)} flex min-h-16 items-start gap-3 p-3.5`}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <span className={`text-sm font-semibold ${on ? "text-teal-800 dark:text-teal-200" : "text-slate-900 dark:text-white"}`}>
+                              {item.title}
+                            </span>
+                            {item.recommended && (
+                              <span className="whitespace-nowrap rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-400/15 dark:text-teal-300">
+                                Khuyên dùng
+                              </span>
+                            )}
+                          </span>
+                          <span className="mt-0.5 block text-xs leading-snug text-slate-600 dark:text-zinc-400">{item.hint}</span>
+                        </span>
+                        <CheckDot on={on} small />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="space-y-2.5">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-zinc-400">
+                  Chủ đề ưu tiên
+                </div>
                 {([...GOALS, "all"] as RoadmapGoal[]).map((g) => {
                   const on = goal === g;
                   return (
@@ -361,21 +444,43 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
                   Ít mà đều đặn nhớ lâu hơn học dồn. Gắn việc học vào một lúc cố định trong ngày giúp tạo thói quen nhanh nhất.
                 </p>
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                {([5, 10, 15] as DailyMinutes[]).map((m) => {
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {([5, 10, 15, 20, 30] as DailyMinutes[]).map((m) => {
                   const p = DAILY_PLANS[m];
                   const on = minutes === m;
+                  const sub =
+                    track === "fast"
+                      ? m === 20
+                        ? "Mặc định · nghe nói nhiều"
+                        : m === 30
+                          ? "24 tình huống trong ~12 tuần"
+                          : `${p.newCardsPerDay} từ mới/ngày`
+                      : `${p.newCardsPerDay} từ mới/ngày`;
                   return (
-                    <button key={m} aria-pressed={on} onClick={() => setMinutes(m)} className={`${choiceCard(on)} min-h-20 p-3.5 sm:p-4`}>
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        setMinutes(m);
+                        setMinutesTouched(true);
+                      }}
+                      className={`${choiceCard(on)} min-h-20 p-3.5 sm:p-4`}
+                    >
                       <span className="flex items-start justify-between gap-1">
                         <span className={`block text-lg font-bold ${on ? "text-teal-800 dark:text-teal-200" : "text-slate-900 dark:text-white"}`}>{m} phút</span>
                         <CheckDot on={on} small />
                       </span>
-                      <span className="mt-1 block text-sm leading-snug text-slate-600 dark:text-zinc-400">{p.newCardsPerDay} từ mới/ngày</span>
+                      <span className="mt-1 block text-xs leading-snug text-slate-600 dark:text-zinc-400">{sub}</span>
                     </button>
                   );
                 })}
               </div>
+              {track === "fast" && (
+                <p className="rounded-xl border border-teal-700/20 bg-teal-50 px-3.5 py-2.5 text-sm font-medium text-teal-900 dark:border-teal-400/20 dark:bg-teal-400/10 dark:text-teal-100">
+                  30 phút/ngày → xong 24 tình huống trong ~12 tuần (giao tiếp được trong tình huống quen thuộc).
+                </p>
+              )}
 
               <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
                 <label className="flex min-h-12 cursor-pointer items-center gap-3">
@@ -466,55 +571,24 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
             </>
           )}
           {step === 2 && (
-            <Button size="lg" block onClick={() => setStep(3)}>
+            <Button size="lg" block onClick={nextStep}>
               Tiếp
             </Button>
           )}
           {step === 3 && (
-            <Button size="lg" block onClick={() => setStep(4)}>
+            <Button size="lg" block onClick={nextStep}>
               Tiếp
             </Button>
           )}
           {step === 4 && (
             <>
-              <div className="space-y-2">
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Bạn học tiếng Anh để làm gì?</h1>
-                <p className="text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
-                  Lộ trình mẫu câu và hội thoại sẽ ưu tiên đúng tình huống bạn cần dùng nhất (vẫn có thể đổi sau).
-                </p>
-              </div>
-              <div className="space-y-3">
-                {([...GOALS, "all"] as RoadmapGoal[]).map((g) => {
-                  const on = goal === g;
-                  return (
-                    <button
-                      key={g}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setGoal(g)}
-                      className={`${choiceCard(on)} flex min-h-16 items-center gap-4 p-4`}
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className={`block text-base font-semibold ${on ? "text-teal-800 dark:text-teal-200" : "text-slate-900 dark:text-white"}`}>
-                          {GOAL_LABEL[g]}
-                        </span>
-                        <span className="mt-0.5 block text-sm leading-snug text-slate-600 dark:text-zinc-400">
-                          {GOAL_HINT[g] || "Kết hợp đủ 4 chủ đề giao tiếp cốt lõi"}
-                        </span>
-                      </span>
-                      <CheckDot on={on} />
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-          {step === 4 && (
-            <>
               <Button size="lg" block onClick={() => finish(true)} disabled={busy}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                {busy ? "Đang chuẩn bị từ vựng…" : `Học ${DAILY_PLANS[minutes].newCardsPerDay} từ đầu tiên ngay`}
+                {busy
+                  ? "Đang chuẩn bị lộ trình…"
+                  : track === "fast"
+                    ? "Bắt đầu buổi nói đầu tiên ngay"
+                    : `Học ${DAILY_PLANS[minutes].newCardsPerDay} từ đầu tiên ngay`}
               </Button>
               <Button variant="ghost" block onClick={() => finish(false)} disabled={busy}>
                 Để sau
@@ -529,7 +603,7 @@ export default function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
           onClose={() => setPlacementOpen(false)}
           onDone={(choice) => {
             setPlacementOpen(false);
-            setLevel(choice);
+            selectLevel(choice);
             setPlacementDone(true);
           }}
         />

@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Sparkles, Trophy, Award, X } from "lucide-react";
 import type { AchievementBadge } from "@/services/achievements";
 import { triggerConfetti } from "@/utils/confetti";
 import { isMainSessionActive } from "@/services/activeSession";
+import { MOTION, prefersReducedMotion, usePresence } from "@/lib/motion";
+import { EXIT_MOTION } from "./ui/kit";
 
 interface LevelUp {
   newLevel: number;
@@ -72,15 +74,45 @@ export default function LevelUpModal() {
   }, []);
 
   const closeLevelUp = () => setLevelUpData(null);
-  const closeBadge = (id: string) =>
-    setUnlockedBadges((prev) => prev.filter((b) => b.id !== id));
+  // Closed: the popup fades out with its last level instead of vanishing
+  const levelUp = usePresence(levelUpData);
+
+  // A badge closed fades up and away before it is removed (at once under Reduce Motion)
+  const [leavingBadges, setLeavingBadges] = useState<string[]>([]);
+  const leaveTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const timers = leaveTimers.current;
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  const closeBadge = (id: string) => {
+    const remove = () => {
+      setUnlockedBadges((prev) => prev.filter((b) => b.id !== id));
+      setLeavingBadges((prev) => prev.filter((x) => x !== id));
+    };
+    if (prefersReducedMotion()) return remove();
+    if (leavingBadges.includes(id)) return;
+    setLeavingBadges((prev) => [...prev, id]);
+    const timer = setTimeout(() => {
+      leaveTimers.current.delete(timer);
+      remove();
+    }, MOTION.fast);
+    leaveTimers.current.add(timer);
+  };
 
   return (
     <>
       {/* Level Up Celebration Modal */}
-      {levelUpData && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 animate-in fade-in duration-200">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 text-center space-y-5 shadow-xl relative overflow-hidden animate-in zoom-in-95 duration-200">
+      {levelUp.value && (
+        <div
+          className={`fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/50 ${
+            levelUp.exiting ? EXIT_MOTION.fade : "animate-in fade-in duration-200"
+          }`}
+        >
+          <div
+            className={`w-full max-w-sm rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 text-center space-y-5 shadow-xl relative overflow-hidden ${
+              levelUp.exiting ? EXIT_MOTION.pop : "animate-in zoom-in-95 duration-200"
+            }`}
+          >
             <div className="relative">
               <div className="w-20 h-20 mx-auto rounded-full bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center">
                 <Trophy className="w-10 h-10 text-amber-600 dark:text-amber-400" />
@@ -94,7 +126,7 @@ export default function LevelUpModal() {
 
             <div className="space-y-1.5">
               <h3 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                Cấp Độ {levelUpData.newLevel}
+                Cấp Độ {levelUp.value.newLevel}
               </h3>
               <p className="text-sm text-slate-600 dark:text-zinc-400">
                 Học đều mỗi ngày đang có kết quả. Cứ giữ nhịp này nhé!
@@ -111,13 +143,18 @@ export default function LevelUpModal() {
         </div>
       )}
 
-      {/* Badge Unlocked Notification Toast */}
+      {/* Badge Unlocked Notification Toast: at the top like every notice (the bottom holds the tab bar and the actions) */}
       {unlockedBadges.length > 0 && (
-        <div className="fixed bottom-6 right-6 z-[9998] space-y-3 pointer-events-auto">
+        <div
+          role="status"
+          className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[9998] mx-auto max-w-sm space-y-3 pointer-events-auto md:inset-x-auto md:right-5 md:mx-0 md:w-full"
+        >
           {unlockedBadges.map((badge) => (
             <div
               key={badge.id}
-              className="flex items-center gap-3 p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl text-left max-w-sm animate-in slide-in-from-bottom-5 duration-300"
+              className={`flex items-center gap-3 p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl text-left w-full ${
+                leavingBadges.includes(badge.id) ? EXIT_MOTION.top : "animate-in slide-in-from-top-4 duration-300 motion-reduce:animate-none"
+              }`}
             >
               <div className="w-12 h-12 rounded-full bg-teal-50 dark:bg-teal-400/10 flex items-center justify-center text-2xl shrink-0">
                 {badge.emoji}
@@ -134,10 +171,12 @@ export default function LevelUpModal() {
                 </span>
               </div>
               <button
+                type="button"
                 onClick={() => closeBadge(badge.id)}
+                aria-label="Đóng thông báo"
                 className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           ))}

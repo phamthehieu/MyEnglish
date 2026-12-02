@@ -549,8 +549,8 @@ export default function ReflexChallengeModal({
 
           {!canStart && (
             <div className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-3.5 text-sm text-amber-900 dark:text-amber-200">
-              Cần ít nhất <strong>{MIN_REFLEX_STUDIED_WORDS} từ đã học</strong> để mở thử thách phản xạ (hiện có{" "}
-              <strong>{studiedWords.length}/{MIN_REFLEX_STUDIED_WORDS}</strong>). Hãy học thêm từ mới rồi quay lại!
+              Còn <strong>{MIN_REFLEX_STUDIED_WORDS - studiedWords.length} từ nữa</strong> để mở Thử thách phản xạ (hiện có{" "}
+              <strong>{studiedWords.length}/{MIN_REFLEX_STUDIED_WORDS}</strong> từ đã học).
             </div>
           )}
 

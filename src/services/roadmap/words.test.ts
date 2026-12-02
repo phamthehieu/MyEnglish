@@ -1,10 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PATTERNS } from "@/data/patterns";
+import { INTRODUCE_YOURSELF } from "@/data/situations/introduce-yourself";
+import { buildStages, fastTrackProgress } from "./stages";
 import type { Stage } from "./stages";
-import { getRoadmap } from "./state";
+import { getRoadmap, markDone } from "./state";
 
 // The word bank lives in the app's database: the test gives its own
 vi.mock("@/services/vocabFeed", () => ({ pullWordFromDeck: vi.fn() }));
-import { addStageWords } from "./words";
+import {
+  addStageWords,
+  buildCompactDayOneSituation,
+  DAY_ONE_CANDO_STATEMENT,
+  DAY_ONE_PATTERN_IDS,
+  getCurrentAndNextStageWordContexts,
+  markDayOneQuickWinDone,
+  shouldRunFastDayOne,
+} from "./words";
+import { summarizeSpeakingProgress } from "@/services/speakingProgress";
+import { getPattern } from "@/data/patterns";
+import { getPatternState } from "@/services/patterns/progress";
+import { applySession, buildCompactDayOneTasks } from "@/services/patterns/session";
+import { getLocalMetrics } from "@/services/localMetrics";
+import { recordRun } from "@/services/talk/progress";
 
 const mem = new Map<string, string>();
 beforeEach(() => {
@@ -68,5 +85,52 @@ describe("adding the words of a stage", () => {
         opts: { sentenceVn: "Cho tôi một ly cà phê nhé?", origin: "stage", stageId: "food-drink-ordering" },
       },
     ]);
+  });
+
+  it("collects current and next stage wordContexts and formats Tuần x/12 · y/24 progress (A4)", () => {
+    const stages = buildStages(PATTERNS.filter((p) => p.level === "A1"), "all");
+    markDone(stages[0].id);
+    const contexts = getCurrentAndNextStageWordContexts(stages, getRoadmap());
+    const fromCur = new Set((stages[1].wordContexts ?? []).map((w) => w.word.toLowerCase()));
+    expect(contexts.length).toBeGreaterThan(0);
+    expect(contexts.every((c) => c.stageId === stages[1].id || c.stageId === stages[2].id)).toBe(true);
+    expect(contexts.some((c) => fromCur.has(c.word.toLowerCase()))).toBe(true);
+    expect(fastTrackProgress(0).label).toBe("Tuần 1/12 · 0/24 tình huống");
+    expect(fastTrackProgress(6, 3).label).toBe("Tuần 3/12 · 6/24 tình huống");
+  });
+
+  it("counts a conversation as spoken only when it was answered aloud (D3)", () => {
+    const day = new Date(2026, 11, 2, 10);
+    recordRun("introduce-yourself", day, { score: 1, spoken: false });
+    expect(getLocalMetrics().firstVoiceDialogueDay).toBeNull();
+    expect(getLocalMetrics().speakingMinutesByDay["2026-12-02"]).toBeUndefined();
+    recordRun("introduce-yourself", day, { score: 1, spoken: true });
+    expect(getLocalMetrics().firstVoiceDialogueDay).toBe("2026-12-02");
+  });
+
+  it("provides Day-1 quick win (3 patterns + trimmed introduce-yourself + CanSpeak entry) (A5)", () => {
+    expect(shouldRunFastDayOne("greetings-introductions", "fast", 0)).toBe(true);
+    expect(shouldRunFastDayOne("greetings-introductions", "full", 0)).toBe(false);
+    expect(DAY_ONE_PATTERN_IDS).toEqual(["a1.my-name-is", "a1.im-from", "a1.i-work-as"]);
+    const compact = buildCompactDayOneSituation(INTRODUCE_YOURSELF);
+    expect(compact.dialogue.map((n) => n.id)).toEqual(["n1", "n2", "n3"]);
+    expect(compact.dialogue[compact.dialogue.length - 1].replies.every((r) => r.next === null)).toBe(true);
+
+    // A passed Day-1 sitting teaches steps 1 and 2 together: both are recorded, so day 2 goes on from step 3
+    const pattern = getPattern(DAY_ONE_PATTERN_IDS[0])!;
+    const tasks = buildCompactDayOneTasks(pattern);
+    const results = tasks.map((t) => ({ patternId: pattern.id, kind: t.kind, ok: true }));
+    expect(applySession("ladder", pattern, 2, tasks, results, 1)).toBe(true);
+    expect(getPatternState(pattern.id).step).toBe(2);
+    // Without `fromStep` a step-2 sitting on a fresh pattern records nothing (the ladder only moves one step)
+    const other = getPattern(DAY_ONE_PATTERN_IDS[1])!;
+    applySession("ladder", other, 2, buildCompactDayOneTasks(other), results.map((r) => ({ ...r, patternId: other.id })));
+    expect(getPatternState(other.id).step).toBe(0);
+
+    markDayOneQuickWinDone();
+    // The win itself does not claim a spoken conversation: only a run answered aloud does
+    expect(getLocalMetrics().firstVoiceDialogueDay).toBeNull();
+    expect(shouldRunFastDayOne("greetings-introductions", "fast", 0)).toBe(false);
+    expect(summarizeSpeakingProgress({ micAvailable: false }).canDo.some((c) => c.statement === DAY_ONE_CANDO_STATEMENT)).toBe(true);
   });
 });

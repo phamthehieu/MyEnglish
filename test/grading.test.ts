@@ -112,9 +112,20 @@ describe("distractors never include synonyms", () => {
 describe("exercise choice follows memory strength and direction", () => {
   const ex = { examples: [{ id: "e", word_id: "w", sentence_en: "We cache results.", grammar_analysis: "" }] };
 
-  it("recognition: young cards get multiple choice; recall climbs a ladder: letter tiles, cloze, then spelling", () => {
-    const young = toCard(makeWord("cache", { ...ex, srs: reviewSrs(1.5, 2) }), "recognition");
-    for (let i = 0; i < 10; i++) expect(selectExerciseType(young)).toBe("multiple_choice");
+  it("recognition: young cards rotate MC, listening and letter_tiles without early typing/cloze; recall climbs a ladder (C1)", () => {
+    const atRep = (reps: number) =>
+      toCard(makeWord("cache", { ...ex, srs: { ...reviewSrs(1.5, 2), reps } }), "recognition");
+    expect([0, 1, 2, 3, 4, 5].map((r) => selectExerciseType(atRep(r)))).toEqual([
+      "flip",
+      "listening",
+      "letter_tiles",
+      "multiple_choice",
+      "listening",
+      "letter_tiles",
+    ]);
+    for (let r = 0; r < 10; r++) {
+      expect(["spelling", "cloze"]).not.toContain(selectExerciseType(atRep(r)));
+    }
     const recallNew = toCard(
       makeWord("cache", { ...ex, srs: reviewSrs(10, 2), srsProduction: { word_id: "cache", ease_factor: 2.5, interval: 0, repetitions: 0, state: 0, reps: 0, next_review_date: new Date().toISOString() } }),
       "production"

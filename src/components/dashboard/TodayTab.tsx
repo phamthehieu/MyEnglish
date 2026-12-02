@@ -2,6 +2,7 @@ import { RankPanel, useRankPanelVisible } from "./RankWidgets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bug, Check, ChevronDown, ChevronRight, Compass, Layers } from "lucide-react";
 import { Button, Card, ProgressRing } from "../ui/kit";
+import { Skeleton, SkeletonList } from "../ui/Motion";
 import { EmptyBooksIllustration } from "../ui/illustrations";
 import InfoTip from "../ui/InfoTip";
 import type { WordDetail } from "@/types/database";
@@ -14,15 +15,21 @@ import { loadCoverage, type Coverage } from "@/services/coverage";
 import {
   getPronunciationProgress,
   isLessonPassed,
+  loadFastTrackSoundLessons,
   loadPhonemeLessons,
   loadPronunciationLessons,
+  matchedStageWordsForLesson,
   nextPronunciationLesson,
   pickDailyBeginnerSound,
   pronunciationPracticedToday,
 } from "@/services/pronunciation";
 import { getAllMetPhonemeWords } from "@/services/ipaPhonemes";
-import { chosenLevel, isBeginner } from "@/services/learnerProfile";
-import { isReflexPracticedToday } from "@/services/reflexChallenge";
+import { chosenLevel, dismissFastInvite, getLearningTrack, isBeginner, setLearningTrack, shouldShowFastTrackInvite } from "@/services/learnerProfile";
+import { buildPathStages } from "@/services/roadmap/stages";
+import { currentStage, getRoadmap } from "@/services/roadmap/state";
+import { isOnboardingDone } from "@/services/onboarding";
+import { filterStudiedReflexWords, isReflexPracticedToday, MIN_REFLEX_STUDIED_WORDS } from "@/services/reflexChallenge";
+import { useLearningTrack } from "../Jargon";
 import { getAllGrammarProgress, getDueGrammarLessons, initGrammarStorage } from "@/services/grammarService";
 import { getTodayGrammarPlan } from "@/services/grammarPath";
 import { countWordStatus, WORD_STATUS_LABELS } from "@/services/wordStatus";
@@ -60,9 +67,11 @@ import { useRoadmap } from "../roadmap/useRoadmap";
 import { PATTERNS } from "@/data/patterns";
 import { jumpFlow, planFlow, startFlow } from "@/services/dayFlow";
 import { runTodayTask, setPronunciationTarget, weakGrammarTask } from "./runTask";
-import { dueLines } from "@/services/talk/review";
-import { getLine } from "@/data/situations";
+import { PATTERNS_UPDATED_EVENT } from "@/services/patterns/progress";
+import { dueSentenceCount } from "@/services/sentenceReview";
+import { allSituations } from "@/data/situations";
 import { TALK_UPDATED_EVENT } from "@/services/talk/progress";
+import { getTodayUnlockedMilestones, LOCAL_METRICS_EVENT, pendingWeeklyBoss } from "@/services/localMetrics";
 import { WEAK_POINTS_EVENT } from "@/services/weakPoints";
 import { practicedToday } from "@/services/learningLinks";
 import DailyQuestsCard from "./DailyQuestsCard";
@@ -146,14 +155,20 @@ export default function TodayTab({
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const closeFeedback = useCallback(() => setFeedbackOpen(false), []);
   const prevTodayXpRef = useRef<number>(getXPState().todayXP);
+  // One +XP badge on screen at a time: a new gain replaces the badge; the chest shows its own (see DailyQuestsCard)
   const [xpBurst, setXpBurst] = useState<{ id: number; amount: number } | null>(null);
+  const chestOpenedAtRef = useRef(0);
+  const onChestOpen = useCallback(() => {
+    chestOpenedAtRef.current = Date.now();
+    setXpBurst(null);
+  }, []);
 
   useEffect(() => {
     const onXp = () => {
       const next = getXPState().todayXP;
       const delta = next - prevTodayXpRef.current;
       prevTodayXpRef.current = next;
-      if (delta > 0) {
+      if (delta > 0 && Date.now() - chestOpenedAtRef.current > 1500) {
         setXpBurst({ id: Date.now(), amount: delta });
       }
     };
@@ -190,23 +205,43 @@ export default function TodayTab({
       Promise.all([
         loadPronunciationLessons().catch(() => []),
         loadPhonemeLessons().catch(() => ({ lessons: [], chart: [] })),
+        getLearningTrack() === "fast" ? loadFastTrackSoundLessons().catch(() => []) : Promise.resolve([]),
       ])
-        .then(([lessons, phonemeRes]) => {
+        .then(([lessons, phonemeRes, fastPool]) => {
           const progress = getPronunciationProgress();
+          const currentTrack = getLearningTrack();
           const beginner = isBeginner();
-          const dailySound = beginner
-            ? pickDailyBeginnerSound(phonemeRes.lessons, progress, getAllMetPhonemeWords(), at)
-            : null;
+          const road = getRoadmap();
+          const levelNow = chosenLevel();
+          const curStage = currentStage(
+            buildPathStages(PATTERNS, road.goal ?? "all", levelNow && levelNow !== "A0" ? levelNow : "A1"),
+            road
+          );
+          const stageWords = curStage?.words ?? [];
+          const dailySound =
+            currentTrack === "fast"
+              ? pickDailyBeginnerSound(fastPool.length > 0 ? fastPool : phonemeRes.lessons, progress, getAllMetPhonemeWords(), at, {
+                  track: "fast",
+                  stageWords,
+                })
+              : beginner
+                ? pickDailyBeginnerSound(phonemeRes.lessons, progress, getAllMetPhonemeWords(), at)
+                : null;
           const next = nextPronunciationLesson(lessons, progress);
           const doneToday = pronunciationPracticedToday(at);
-          const lessonTitle = dailySound ? dailySound.title : (next?.title ?? null);
+          const stageMatches = dailySound ? matchedStageWordsForLesson(dailySound, stageWords).slice(0, 3) : [];
+          const lessonTitle = dailySound
+            ? stageMatches.length > 0
+              ? `${dailySound.title} · từ: ${stageMatches.join(", ")}`
+              : dailySound.title
+            : (next?.title ?? null);
           setPron(
             dailySound || next || doneToday
               ? { doneToday, lessonTitle, soundId: dailySound?.id ?? null }
               : null
           );
           const stage1Left = lessons.some((l) => l.stage === 1 && !isLessonPassed(progress[l.id]));
-          setPronFoundation(beginner && (!!dailySound || stage1Left || doneToday));
+          setPronFoundation((beginner || currentTrack === "fast") && (!!dailySound || stage1Left || doneToday));
         })
         .catch(() => {
           setPron(null);
@@ -268,15 +303,33 @@ export default function TodayTab({
     const bump = () => setLinksTick((t) => t + 1);
     window.addEventListener(TALK_UPDATED_EVENT, bump);
     window.addEventListener(WEAK_POINTS_EVENT, bump);
+    window.addEventListener(PATTERNS_UPDATED_EVENT, bump);
+    window.addEventListener(LOCAL_METRICS_EVENT, bump);
     return () => {
       window.removeEventListener(TALK_UPDATED_EVENT, bump);
       window.removeEventListener(WEAK_POINTS_EVENT, bump);
+      window.removeEventListener(PATTERNS_UPDATED_EVENT, bump);
+      window.removeEventListener(LOCAL_METRICS_EVENT, bump);
     };
   }, []);
 
-  const talkDue = useMemo(() => dueLines(now).filter((id) => !!getLine(id)).length, [linksTick, today]);
-  const weak = useMemo(() => weakGrammarTask(now), [linksTick, today]);
   const path = useRoadmap();
+  const track = useLearningTrack();
+  const isFast = track === "fast";
+  // The "Tôi có thể…" card and the weekly boss belong to the 12-week track: the full track's Today stays as it was
+  const todayMilestones = useMemo(() => (isFast ? getTodayUnlockedMilestones(now) : []), [linksTick, today, isFast]);
+  const weeklyBoss = useMemo(
+    () => (isFast && PATTERNS.length > 0 ? pendingWeeklyBoss(path.stages, path.road, allSituations()) : null),
+    [linksTick, path.stages, path.road, isFast]
+  );
+  const talkDue = useMemo(
+    () => dueSentenceCount(now, { patterns: isFast }),
+    [linksTick, today, isFast]
+  );
+  const weak = useMemo(() => weakGrammarTask(now), [linksTick, today]);
+  const reflexStudiedCount = useMemo(() => filterStudiedReflexWords(words).length, [words]);
+  const reflexUnlocked = reflexStudiedCount >= MIN_REFLEX_STUDIED_WORDS;
+  const reflexRemaining = Math.max(0, MIN_REFLEX_STUDIED_WORDS - reflexStudiedCount);
   const speaking: TodayTaskInput["speaking"] = !PATTERNS.length
     ? null
     : path.road.goal === null
@@ -286,7 +339,9 @@ export default function TodayTab({
             title: `Lộ trình nói: ${path.current.title}`,
             detail:
               path.plan.tasks.length > 0
-                ? `Chặng ${path.stages.indexOf(path.current) + 1}/${path.stages.length} · ${path.plan.tasks.length} phần hôm nay`
+                ? isFast
+                  ? `${path.fastProgress.label} · ${path.plan.tasks.length} phần hôm nay`
+                  : `Chặng ${path.stages.indexOf(path.current) + 1}/${path.stages.length} · ${path.plan.tasks.length} phần hôm nay`
                 : "Xong phần hôm nay, phần tiếp theo vào ngày mai",
             minutes: path.plan.tasks.length > 0 ? path.plan.minutes : 0,
             done: path.plan.tasks.length === 0,
@@ -295,6 +350,8 @@ export default function TodayTab({
         : null;
   const tasks = buildTodayTasks({
     splitVocab: true,
+    track,
+    reflexLocked: !reflexUnlocked,
     level: chosenLevel(),
     speaking,
     talkReview: { due: talkDue },
@@ -306,13 +363,14 @@ export default function TodayTab({
       minutes: todayMinutes(todayWork),
       comebackDay: inComeback ? comeback.dayNumber : null,
     },
-    grammar,
+    grammar: isFast ? null : grammar,
     pronunciation: pron,
-    prioritizePronunciation: pronFoundation,
-    reflex: onStartReflex ? { doneToday: reflexDone } : null,
+    prioritizePronunciation: pronFoundation || isFast,
+    reflex: onStartReflex && reflexUnlocked && !isFast ? { doneToday: reflexDone } : null,
   });
   const primary = primaryTask(tasks);
-  const empty = !loading && todayWork.total === 0 && !hasStudied;
+  const empty = !loading && todayWork.total === 0 && !hasStudied && !(isFast && speaking);
+  const showFastInvite = !loading && shouldShowFastTrackInvite(isOnboardingDone());
   const quickMode = quickStartMode({
     goalReached: streakStats.goalReached,
     todayCount: streakStats.todayCount,
@@ -392,8 +450,17 @@ export default function TodayTab({
                   {greeting(now.getHours(), signedIn ? displayName : null)}
                 </h2>
                 {!loading && (
-                  <div className="pt-0.5">
-                    <StudyLevelBar variant="hero-pill" />
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    {!isFast && <StudyLevelBar variant="hero-pill" />}
+                    {isFast && PATTERNS.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("patterns")}
+                        className="inline-flex min-h-9 items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-teal-100 hover:bg-white/15"
+                      >
+                        {path.fastProgress.label}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -489,11 +556,81 @@ export default function TodayTab({
           <div className="min-w-0 space-y-4">
             {!loading && <AppUpdateBanner />}
             {!loading && <InstallAppCard />}
+            {showFastInvite && (
+              <Card className="space-y-2.5 border-teal-200 dark:border-teal-800/60 bg-teal-50/70 dark:bg-teal-950/20">
+                <div className="space-y-1">
+                  <p className="text-sm font-bold text-teal-950 dark:text-teal-100">
+                    Muốn tập trung nghe & nói để giao tiếp trong 12 tuần?
+                  </p>
+                  <p className="text-xs leading-relaxed text-teal-900/90 dark:text-teal-200/90">
+                    Lộ trình Giao tiếp cấp tốc dành ≥75% thời gian cho nói, nghe trước và ôn câu trong tình huống quen thuộc. Dữ liệu hiện tại của bạn được giữ nguyên.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setLearningTrack("fast")}
+                  >
+                    Chuyển sang lộ trình 12 tuần
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={dismissFastInvite}>
+                    Giữ lộ trình hiện tại
+                  </Button>
+                </div>
+              </Card>
+            )}
+            {!loading && todayMilestones.length > 0 && (
+              <Card
+                className={`space-y-2 border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/20 ${
+                  simpleMode ? "" : "animate-celebrate-pop"
+                }`}
+              >
+                <p className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                  Mốc "Tôi có thể…" mới hôm nay
+                </p>
+                <ul className="space-y-1">
+                  {todayMilestones.map((m) => (
+                    <li key={m.stageId} className="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
+                      • {m.statement}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("analytics")}
+                  className="text-xs font-semibold text-emerald-800 underline underline-offset-2 dark:text-emerald-300"
+                >
+                  Xem tất cả trong Tôi → Tiến độ
+                </button>
+              </Card>
+            )}
+            {!loading && weeklyBoss && (
+              <Card className="space-y-2 border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/20 animate-rise-in">
+                <p className="text-sm font-bold text-amber-950 dark:text-amber-100">
+                  Thử thách cuối Tuần {weeklyBoss.week}: {weeklyBoss.stageTitles[0]} + {weeklyBoss.stageTitles[1]}
+                </p>
+                <p className="text-xs text-amber-900/90 dark:text-amber-200/90">
+                  Ghép 2 hội thoại của tuần để kiểm tra phản xạ giao tiếp không gợi ý.
+                </p>
+                <Button size="sm" variant="secondary" onClick={() => setActiveTab("patterns")}>
+                  Mở thử thách Tuần {weeklyBoss.week}
+                </Button>
+              </Card>
+            )}
             {!loading && !empty && <WeeklySummaryCard simple={simpleMode} now={fixedNow} />}
 
             {/* 2. Primary Action Checklist */}
             {loading ? (
-              <div className="h-72 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 animate-pulse" />
+              // The list's shape while the words load: heading, main button, three rows
+              <Card className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <Skeleton className="h-6 w-44 rounded-lg" />
+                  <Skeleton className="h-6 w-16 rounded-full" />
+                </div>
+                <Skeleton className="h-14 rounded-2xl" />
+                <SkeletonList rows={3} className="space-y-2" />
+              </Card>
             ) : empty ? (
               <Card className="space-y-4 text-center py-6">
                 <EmptyBooksIllustration className="mx-auto h-24 w-24" />
@@ -523,6 +660,7 @@ export default function TodayTab({
                 focusMinutes={focusMinutes}
                 goalReached={streakStats.goalReached}
                 nextReviewLine={nextReviewText(nextReview, now)}
+                day={today}
               />
             ) : (
               <DayCloseCard
@@ -546,10 +684,19 @@ export default function TodayTab({
               />
             )}
 
+            {!loading && !empty && !reflexUnlocked && onStartReflex && !isFast && (
+              <div
+                className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-900/60 px-3.5 py-2.5 text-xs font-medium text-slate-600 dark:text-zinc-400"
+                role="status"
+              >
+                Còn <strong className="text-slate-900 dark:text-zinc-200">{reflexRemaining} từ nữa</strong> để mở Thử thách phản xạ ({reflexStudiedCount}/{MIN_REFLEX_STUDIED_WORDS} từ đã học).
+              </div>
+            )}
+
             {!loading && forgottenDue >= FORGOTTEN_HINT_MIN && (
               <button
                 onClick={() => setActiveTab("forgotten")}
-                className="w-full min-h-14 flex items-center gap-3 px-3.5 py-3 md:px-4 rounded-2xl border border-red-200 dark:border-red-500/30 bg-white dark:bg-zinc-900 text-left text-slate-800 dark:text-zinc-100 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                className="motion-lift w-full min-h-14 flex items-center gap-3 px-3.5 py-3 md:px-4 rounded-2xl border border-red-200 dark:border-red-500/30 bg-white dark:bg-zinc-900 text-left text-slate-800 dark:text-zinc-100 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-300">
                   <Bug className="h-5 w-5" />
@@ -620,6 +767,7 @@ export default function TodayTab({
                     onStartFocus={onStartFocus ? () => onStartFocus(focusMinutes) : undefined}
                     onStartReflex={onStartReflex}
                     setActiveTab={setActiveTab}
+                    onChestOpen={onChestOpen}
                     now={fixedNow}
                   />
                 )}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isSimpleMode } from "@/services/learnerProfile";
+import { getLearningTrack, isSimpleMode, type LearningTrack } from "@/services/learnerProfile";
 
 /** Whether simple mode is on; re-renders when the learner switches it in Settings */
 export function useSimpleMode(): boolean {
@@ -10,6 +10,17 @@ export function useSimpleMode(): boolean {
     return () => window.removeEventListener("myenglish-profile-updated", sync);
   }, []);
   return simple;
+}
+
+/** Current learning track ("fast" | "full"); re-renders when switched in Settings or Today */
+export function useLearningTrack(): LearningTrack {
+  const [track, setTrack] = useState<LearningTrack>(getLearningTrack);
+  useEffect(() => {
+    const sync = () => setTrack(getLearningTrack());
+    window.addEventListener("myenglish-profile-updated", sync);
+    return () => window.removeEventListener("myenglish-profile-updated", sync);
+  }, []);
+  return track;
 }
 
 interface JargonProps {

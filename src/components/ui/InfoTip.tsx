@@ -2,6 +2,8 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Info, X } from "lucide-react";
 import { useBackHandler } from "@/lib/backNavigation";
+import { usePresence } from "@/lib/motion";
+import { EXIT_MOTION } from "./kit";
 
 interface InfoTipProps {
   /** Short dialog title shown above the explanation */
@@ -29,6 +31,8 @@ export default function InfoTip({
   children,
 }: InfoTipProps) {
   const [open, setOpen] = useState(false);
+  // Closed: the sheet slides back down (a popup on a wide screen shrinks a little) before it goes
+  const shown = usePresence(open);
   const titleId = useId();
 
   useBackHandler(() => {
@@ -71,11 +75,13 @@ export default function InfoTip({
         <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
       </button>
 
-      {open &&
+      {shown.value &&
         typeof document !== "undefined" &&
         createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-3 backdrop-blur-[2px] sm:items-center sm:p-4"
+            className={`fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-3 backdrop-blur-[2px] sm:items-center sm:p-4 ${
+              shown.exiting ? EXIT_MOTION.fade : ""
+            }`}
             onClick={() => setOpen(false)}
           >
             <div
@@ -83,7 +89,11 @@ export default function InfoTip({
               aria-modal="true"
               aria-labelledby={titleId}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 animate-in fade-in slide-in-from-bottom-2 duration-150 sm:slide-in-from-bottom-0"
+              className={`w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 ${
+                shown.exiting
+                  ? "animate-out fade-out slide-out-to-bottom-2 duration-fast ease-in-soft fill-mode-forwards sm:slide-out-to-bottom-0 sm:zoom-out-95"
+                  : "animate-in fade-in slide-in-from-bottom-2 duration-150 sm:slide-in-from-bottom-0"
+              }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">

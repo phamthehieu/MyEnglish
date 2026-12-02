@@ -152,6 +152,13 @@ export const STAGE_CONVERSATION: Record<string, string> = {
 
 /** Minutes each part of a stage takes (an estimate, used to fit a day to the minutes the learner chose) */
 export const MINUTES = { learn: 2, substitute: 2, tiles: 2, rapid: 1.5, test: 3, conversation: 4 } as const;
+
+/** Number of stage patterns worked on in parallel per day given speaking minutes in the daily budget */
+export function patternsPerDayForMinutes(speakingMinutes: number): number {
+  if (speakingMinutes < 10) return 2;
+  if (speakingMinutes < 20) return 3;
+  return 4;
+}
 /** The stage that always comes first: you have to say who you are before anything else */
 const FIRST_TOPIC = "greetings-introductions";
 const SKIP_WORDS = new Set(["a", "an", "the", "some", "any", "my", "your", "this", "that", "these", "those"]);
@@ -230,12 +237,58 @@ export function buildPathStages(patterns: readonly Pattern[], goal: RoadmapGoal,
   return levels.slice(at === -1 ? levels.length - 1 : at).flatMap((level) => buildStages(patterns.filter((p) => p.level === level), goal));
 }
 
+export const FAST_TRACK_WEEKS = 12;
+export const FAST_TRACK_SITUATIONS = 24;
+
 /**
- * Days to finish `stages` at `minutesPerDay`: what the minutes allow, and never fewer than the pace of the path (a
- * pattern takes 3 days, two patterns at a time, then a day for the stage's challenge and conversation)
+ * The calendar week of the fast track (1 = the first 7 days from `startDay`, "YYYY-MM-DD" local). It is the time
+ * that passed, not the work done: a learner behind the 2-stages-a-week pace sees it ("Tuần 6/12 · 6/24").
+ */
+export function fastTrackWeek(startDay: string | null, now: Date = new Date()): number {
+  const m = startDay ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDay) : null;
+  if (!m) return 1;
+  const start = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // Rounded: a day with a daylight-saving change is not exactly 24 hours
+  const days = Math.round((today.getTime() - start.getTime()) / 86_400_000);
+  return Math.max(1, Math.floor(days / 7) + 1);
+}
+
+/**
+ * Honest fast-track progress shown instead of month ETAs (e.g. "Tuần 3/12 · 6/24 tình huống"). `spokenStages`: the
+ * stages finished by speaking them (skipped ones are not situations the learner has said). Past week 12 the week goes
+ * on counting ("Tuần 14 · 20/24 tình huống") rather than pretending the 12 weeks are not over.
+ */
+export function fastTrackProgress(
+  spokenStages: number,
+  week = 1
+): {
+  week: number;
+  totalWeeks: number;
+  done: number;
+  totalSituations: number;
+  label: string;
+} {
+  const done = Math.max(0, Math.min(FAST_TRACK_SITUATIONS, Math.floor(spokenStages)));
+  const w = Math.max(1, Math.floor(week));
+  const weekText = w <= FAST_TRACK_WEEKS ? `Tuần ${w}/${FAST_TRACK_WEEKS}` : `Tuần ${w}`;
+  return {
+    week: w,
+    totalWeeks: FAST_TRACK_WEEKS,
+    done,
+    totalSituations: FAST_TRACK_SITUATIONS,
+    label: `${weekText} · ${done}/${FAST_TRACK_SITUATIONS} tình huống`,
+  };
+}
+
+/**
+ * Days to finish `stages` at `minutesPerDay`: what the minutes allow, and never fewer than the pace of the path
+ * (each pattern batch spans 3 days; test + conversation finish on day 3 when the budget fits, otherwise +1 day).
  */
 export const estimateDays = (stages: readonly Stage[], minutesPerDay: number): number => {
   const byMinutes = Math.ceil(stages.reduce((a, s) => a + s.minutes, 0) / Math.max(1, minutesPerDay));
-  const byPace = stages.reduce((a, s) => a + Math.ceil(s.patterns.length / 2) * 3 + 1, 0);
+  const perDay = patternsPerDayForMinutes(minutesPerDay);
+  const sameDayFinish = minutesPerDay >= perDay * MINUTES.rapid + MINUTES.test + MINUTES.conversation;
+  const byPace = stages.reduce((a, s) => a + Math.ceil(s.patterns.length / perDay) * 3 + (sameDayFinish ? 0 : 1), 0);
   return Math.max(byMinutes, byPace);
 };

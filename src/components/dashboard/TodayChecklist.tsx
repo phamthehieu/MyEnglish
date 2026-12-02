@@ -1,6 +1,35 @@
+import { useEffect, useState } from "react";
 import { AlarmClock, ArrowRight, AudioLines, BookOpen, Check, Flame, Footprints, GraduationCap, RotateCcw, Target, Zap } from "lucide-react";
+import { getLocalDateString } from "@/services/streak";
 import { Button, Card, Badge, ProgressBar } from "../ui/kit";
+import { CountUp, DrawCheck } from "../ui/Motion";
+import { useSimpleMode } from "../Jargon";
 import type { TodayTask, TodayTaskId } from "./todayPlan";
+
+/**
+ * sessionStorage (this app session only, never localStorage): the things of the day this list last showed as not
+ * done. One of them shown done later "just turned done": its check draws, its row lights up and the count climbs,
+ * once. A thing already done the first time the list is seen (or loaded later already done) is not celebrated.
+ */
+const OPEN_TASKS_KEY = "myenglish_today_open_tasks";
+
+function readOpenTasks(day: string): string[] {
+  try {
+    const raw = sessionStorage.getItem(OPEN_TASKS_KEY);
+    const saved = raw ? (JSON.parse(raw) as { day?: unknown; ids?: unknown }) : null;
+    return saved?.day === day && Array.isArray(saved.ids) ? saved.ids.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOpenTasks(day: string, ids: string[]) {
+  try {
+    sessionStorage.setItem(OPEN_TASKS_KEY, JSON.stringify({ day, ids }));
+  } catch {}
+}
+
+const idsOf = (key: string) => (key ? key.split("|") : []);
 
 const TASK_ICON: Record<TodayTaskId, typeof BookOpen> = {
   speaking: Footprints,
@@ -38,7 +67,7 @@ function primaryLabel(task: TodayTask, first: boolean): string {
       : task.id === "pronunciation"
         ? "Phát âm"
         : task.id === "talkReview"
-          ? "Ôn câu hội thoại"
+          ? task.title || "Ôn câu hội thoại"
           : task.id === "weakGrammar"
             ? "Ngữ pháp hay sai"
             : "Luyện phản xạ";
@@ -63,6 +92,8 @@ interface TodayChecklistProps {
   goalReached?: boolean;
   /** "Lượt ôn tới: 14:30, khoảng 6 thẻ" */
   nextReviewLine?: string;
+  /** The day the list is for (local date): what was seen open is remembered for this day only */
+  day?: string;
 }
 
 /**
@@ -83,19 +114,55 @@ export default function TodayChecklist({
   focusMinutes,
   goalReached = false,
   nextReviewLine,
+  day = getLocalDateString(),
 }: TodayChecklistProps) {
+  const simple = useSimpleMode();
   // The day's progress counts the day's own things; the extras beyond the minutes chosen are listed apart
   const core = tasks.filter((t) => !t.optional);
   const extra = tasks.filter((t) => t.optional);
   const left = core.filter((t) => !t.done);
   const doneCount = core.length - left.length;
   const minutesLeft = left.reduce((sum, t) => sum + t.minutes, 0);
-  const percent = core.length ? Math.round((doneCount / core.length) * 100) : 0;
   const flow = !!onStartFlow && left.length > 1;
   // "You may stop" only once the words are done: a goal met with grammar or speaking leaves due cards to pile up
   const wordsLeft = tasks.some((t) => (t.id === "vocab" || t.id === "vocabReview" || t.id === "vocabNew") && !t.done);
   const mayStop = goalReached && !wordsLeft;
   const label = flow ? (doneCount > 0 ? "Tiếp tục hôm nay" : "Bắt đầu hôm nay") : primaryLabel(primary, tasks.indexOf(primary) === 0);
+
+  // What turned done since the list last showed it open (M9): stays marked while the list is on screen
+  const listed = [...core, ...extra];
+  const doneKey = listed.filter((t) => t.done).map((t) => t.id).join("|");
+  const openKey = listed.filter((t) => !t.done).map((t) => t.id).join("|");
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => {
+    const open = new Set(readOpenTasks(day));
+    return new Set(idsOf(doneKey).filter((id) => open.has(id)));
+  });
+  useEffect(() => {
+    const open = new Set(readOpenTasks(day));
+    const done = idsOf(doneKey);
+    const turned = done.filter((id) => open.has(id));
+    if (turned.length > 0) setFresh((prev) => (turned.every((id) => prev.has(id)) ? prev : new Set([...prev, ...turned])));
+    // A thing not listed yet (its data still loading) stays remembered as open until it is seen done
+    for (const id of done) open.delete(id);
+    for (const id of idsOf(openKey)) open.add(id);
+    saveOpenTasks(day, [...open]);
+  }, [day, doneKey, openKey]);
+  // The first frame still counts the things just done as open; then the count climbs and the bar fills to now
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (typeof requestAnimationFrame === "undefined") return setSettled(true);
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setSettled(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
+  const freshCore = core.filter((t) => fresh.has(t.id)).length;
+  const doneShown = settled ? doneCount : Math.max(0, doneCount - freshCore);
+  const percent = core.length ? Math.round((doneShown / core.length) * 100) : 0;
 
   return (
     <Card className="space-y-4">
@@ -133,7 +200,7 @@ export default function TodayChecklist({
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">{heading}</h2>
         <Badge tone="teal" className="shrink-0">
-          {doneCount}/{core.length} việc
+          <CountUp value={doneShown} disabled={simple} />/{core.length} việc
         </Badge>
       </div>
 
@@ -146,6 +213,7 @@ export default function TodayChecklist({
         {[...core, ...extra].map((task, i) => {
           const Icon = TASK_ICON[task.id];
           const isPrimary = task === primary;
+          const justDone = task.done && fresh.has(task.id);
           const body = (
             <>
               <span
@@ -169,7 +237,7 @@ export default function TodayChecklist({
               </span>
               {task.done ? (
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white dark:bg-teal-700">
-                  <Check className="h-4 w-4" strokeWidth={3} />
+                  {justDone ? <DrawCheck className="h-4 w-4" /> : <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
                 </span>
               ) : (
                 <span className={`h-7 w-7 shrink-0 rounded-full border-2 ${isPrimary ? "border-teal-600" : "border-slate-300 dark:border-zinc-600"}`} />
@@ -182,11 +250,17 @@ export default function TodayChecklist({
                 <p className="px-1 pb-2 pt-1 text-sm font-semibold text-slate-500 dark:text-zinc-400">Thêm nếu muốn</p>
               )}
               {task.done ? (
-                <div className="flex min-h-16 items-center gap-3 rounded-xl bg-slate-50 px-3 py-2 dark:bg-zinc-800/40">{body}</div>
+                <div className="relative isolate flex min-h-16 items-center gap-3 rounded-xl bg-slate-50 px-3 py-2 dark:bg-zinc-800/40">
+                  {/* Just done: the row's background eases to the success colour (opacity of a layer behind it) */}
+                  {justDone && (
+                    <span aria-hidden="true" className="absolute inset-0 -z-10 rounded-xl bg-success-soft animate-in fade-in duration-slow ease-out-soft" />
+                  )}
+                  {body}
+                </div>
               ) : (
                 <button
                   onClick={() => onRun(task)}
-                  className={`flex min-h-16 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
+                  className={`motion-lift flex min-h-16 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
                     isPrimary
                       ? "border-teal-600/50 bg-teal-50/35 dark:border-teal-500/50 dark:bg-teal-950/20"
                       : "border-transparent bg-slate-50/80 hover:bg-slate-100/90 dark:bg-zinc-800/40 dark:hover:bg-zinc-800/75"
@@ -203,7 +277,7 @@ export default function TodayChecklist({
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="text-slate-600 dark:text-zinc-400">
-            {doneCount}/{core.length} việc · còn ~{minutesLeft} phút
+            <CountUp value={doneShown} disabled={simple} />/{core.length} việc · còn ~{minutesLeft} phút
           </span>
         </div>
         <ProgressBar value={percent} />

@@ -296,6 +296,11 @@ describe("today fits in the minutes chosen", () => {
   it("caps non-optional speaking + vocab minutes within ~10% of the daily budget (#10)", () => {
     expect(allocateDailyBudget(10, { level: "A1" })).toEqual({ speakingMinutes: 5, vocabMinutes: 5 });
     expect(allocateDailyBudget(10, { level: "B2" })).toEqual({ speakingMinutes: 6, vocabMinutes: 4 });
+    for (const mins of [5, 10, 15, 20, 30] as const) {
+      const split = allocateDailyBudget(mins, { track: "fast" });
+      expect(split.speakingMinutes / mins).toBeGreaterThanOrEqual(0.75);
+      expect(split.speakingMinutes + split.vocabMinutes).toBe(mins);
+    }
 
     for (const budget of [5, 10, 15] as const) {
       const tasks = buildTodayTasks({
@@ -309,5 +314,31 @@ describe("today fits in the minutes chosen", () => {
       const coreMinutes = tasks.filter((t) => !t.optional).reduce((sum, t) => sum + t.minutes, 0);
       expect(coreMinutes).toBeLessThanOrEqual(Math.ceil(budget * 1.1));
     }
+  });
+
+  it("fast track Today puts Speaking -> Sentence Review -> Pronunciation first and hides Oxford grammar & locked reflex (A4)", () => {
+    const tasks = buildTodayTasks({
+      ...base,
+      minutes: 20,
+      track: "fast",
+      reflexLocked: true,
+      speaking: { title: "Lộ trình nói: Chặng 1", detail: "Tuần 1/12 · 0/24 tình huống", minutes: 15, done: false, onPath: true },
+      talkReview: { due: 4 },
+      pronunciation: { doneToday: false, lessonTitle: "Âm cuối /t/, /d/, /k/" },
+      reflex: { doneToday: false },
+    });
+    expect(tasks.filter((t) => !t.optional).map((t) => t.id)).toEqual(["speaking", "talkReview", "pronunciation"]);
+    expect(tasks.some((t) => t.id === "grammar" || t.id === "reflex")).toBe(false);
+    expect(tasks.find((t) => t.id === "vocab")?.optional).toBe(true);
+  });
+
+  it("hides reflex challenge while reflexLocked is true on full track too (A4)", () => {
+    const tasks = buildTodayTasks({
+      ...base,
+      minutes: 15,
+      reflexLocked: true,
+      reflex: { doneToday: false },
+    });
+    expect(tasks.some((t) => t.id === "reflex")).toBe(false);
   });
 });

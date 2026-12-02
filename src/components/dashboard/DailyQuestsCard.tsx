@@ -18,7 +18,11 @@ import {
   type QuestId,
 } from "@/services/dailyQuests";
 import { getLocalDateString } from "@/services/streak";
+import { filterStudiedReflexWords, MIN_REFLEX_STUDIED_WORDS } from "@/services/reflexChallenge";
+import { isFastTrack } from "@/services/learnerProfile";
 import { triggerConfetti } from "@/utils/confetti";
+import { XpBurst } from "../ui/Motion";
+import { useSimpleMode } from "../Jargon";
 import type { DashboardTab } from "./shared";
 
 interface DailyQuestsCardProps {
@@ -34,6 +38,8 @@ interface DailyQuestsCardProps {
   onStartFocus?: () => void;
   onStartReflex?: () => void;
   setActiveTab: (tab: DashboardTab) => void;
+  /** Right before the chest gives its XP: the card shows the +XP itself (one +XP badge on screen at a time) */
+  onChestOpen?: () => void;
   /** Fixed clock for previews */
   now?: Date;
 }
@@ -54,6 +60,7 @@ const REFRESH_EVENTS = [
   "myenglish-grammar-updated",
   "myenglish-pronunciation-updated",
   "myenglish-reflex-updated",
+  "myenglish-profile-updated",
   "words-changed",
   QUESTS_EVENT,
 ];
@@ -73,8 +80,11 @@ export default function DailyQuestsCard({
   onStartFocus,
   onStartReflex,
   setActiveTab,
+  onChestOpen,
   now: fixedNow,
 }: DailyQuestsCardProps) {
+  // Simple mode: the ready chest stays still (no wiggle)
+  const simple = useSimpleMode();
   const [state, setState] = useState<DailyQuestState | null>(null);
   const [facts, setFacts] = useState<QuestFacts>(EMPTY_FACTS);
   const [opening, setOpening] = useState(false);
@@ -95,15 +105,17 @@ export default function DailyQuestsCard({
         .then((data) => {
           if (!alive) return;
           const c = ctxRef.current;
+          const fast = isFastTrack();
+          const reflexUnlocked = filterStudiedReflexWords(ws).length >= MIN_REFLEX_STUDIED_WORDS;
           const s = ensureQuestState(day, {
             dailyGoal: c.dailyGoal,
             // At least half of the new-card budget goes to new words (the rest may be recall cards)
-            newAllowed: Math.ceil(c.newToday / 2),
+            newAllowed: fast ? 0 : Math.ceil(c.newToday / 2),
             hasStudied: c.hasStudied,
             forgottenCount: data.forgottenCount,
-            grammarAvailable: data.grammarAvailable,
+            grammarAvailable: fast ? false : data.grammarAvailable,
             pronunciationAvailable: data.pronunciationAvailable,
-            reflexAvailable: true,
+            reflexAvailable: reflexUnlocked && !fast,
             lastDone: data.lastDone,
           });
           setFacts(data.facts);
@@ -148,6 +160,7 @@ export default function DailyQuestsCard({
     if (opening) return;
     setOpening(true);
     setTimeout(() => {
+      onChestOpen?.();
       const r = claimChest(state.day, facts, freezesAvailable);
       setOpening(false);
       if (!r) return;
@@ -220,10 +233,12 @@ export default function DailyQuestsCard({
 
       {state.claimed && reward ? (
         <div
-          className={`flex items-center gap-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 px-3 py-2.5 ${
-            justOpened ? "animate-in fade-in zoom-in-95 duration-300" : ""
+          className={`relative flex items-center gap-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 px-3 py-2.5 ${
+            justOpened ? "animate-celebrate-pop" : ""
           }`}
         >
+          {/* Just opened: the XP floats up from the chest (not under Reduce Motion: the line says it) */}
+          {justOpened && <XpBurst amount={justOpened.xp} burstKey={state.day} className="absolute -top-3 right-3" />}
           <span className="text-2xl" aria-hidden>
             🎉
           </span>
@@ -243,7 +258,12 @@ export default function DailyQuestsCard({
           disabled={opening}
           className="w-full flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-sm font-bold shadow-md shadow-amber-500/30 active:scale-[0.98] transition-all"
         >
-          <Gift className={`w-5 h-5 ${opening ? "animate-shake" : "animate-bounce"}`} key={opening ? "o" : "r"} />
+          {/* Ready: a small wiggle twice every 4 seconds (not a bounce that never stops); still in simple mode */}
+          <Gift
+            className={`w-5 h-5 ${opening ? "animate-shake" : simple ? "" : "animate-wiggle"}`}
+            key={opening ? "o" : "r"}
+            aria-hidden="true"
+          />
           {opening ? "Đang mở…" : "Mở rương phần thưởng"}
         </button>
       ) : (

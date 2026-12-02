@@ -116,6 +116,19 @@ describe("feeding words from the deck", () => {
     expect(await feed.topUpNewWords()).toEqual({ added: 1, exhausted: true });
   });
 
+  it("feeds the fast track with stage words only: no Oxford word when the stages have none left to add", async () => {
+    const { feed, db } = await setup(4);
+    feed.setStudyLevels(["A1"]);
+    const profile = await import("@/services/learnerProfile");
+    profile.setLearningTrack("fast");
+    // None of this small deck's words is a word of the stages: nothing comes in, and the levels are not "used up"
+    expect(await feed.topUpNewWords()).toEqual({ added: 0, exhausted: false });
+    expect(await db.getAllWords()).toHaveLength(0);
+    // Back on the full track, the chosen levels feed again
+    profile.setLearningTrack("full");
+    expect((await feed.topUpNewWords()).added).toBe(9);
+  });
+
   it("mixes the chosen levels 2:1 and drops unstarted words of a level no longer chosen", async () => {
     const { feed, db } = await setup(4);
     feed.setStudyLevels(["A1", "A2"]);

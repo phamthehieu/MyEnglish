@@ -103,6 +103,23 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      // Motion tokens (docs/design/animation-upgrade-plan.md §3): one set of durations and easings for the app.
+      // tailwindcss-animate reads these too, so duration-fast / ease-out-soft work on animate-in as well.
+      transitionDuration: {
+        instant: "80ms",
+        fast: "150ms",
+        base: "220ms",
+        slow: "320ms",
+        celebrate: "700ms",
+      },
+      transitionTimingFunction: {
+        "out-soft": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "in-soft": "cubic-bezier(0.4, 0, 1, 1)",
+        pop: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+      },
+      // Enter animations fill "backwards" only: no transform stays on the element afterwards (a transform would
+      // become the containing block of a fixed popup inside it). Every one is switched off by Reduce Motion in
+      // index.css.
       keyframes: {
         "accordion-down": {
           from: { height: "0" },
@@ -112,10 +129,84 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        // A message, a hint or an answer that appears
+        "rise-in": {
+          from: { opacity: "0", transform: "translateY(4px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        // Chat: the partner's bubble rises from the left, the learner's from the right
+        "bubble-in": {
+          from: { opacity: "0", transform: "translateY(8px) scale(0.98)" },
+          to: { opacity: "1", transform: "translateY(0) scale(1)" },
+        },
+        "bubble-in-mine": {
+          from: { opacity: "0", transform: "translate(8px, 6px) scale(0.98)" },
+          to: { opacity: "1", transform: "translate(0, 0) scale(1)" },
+        },
+        // The next step of a session comes in from the right; going back, from the left
+        "step-in-right": {
+          from: { opacity: "0", transform: "translateX(12px)" },
+          to: { opacity: "1", transform: "translateX(0)" },
+        },
+        "step-in-left": {
+          from: { opacity: "0", transform: "translateX(-12px)" },
+          to: { opacity: "1", transform: "translateX(0)" },
+        },
+        // A check mark drawn stroke by stroke (path with pathLength="1")
+        draw: {
+          from: { strokeDashoffset: "1" },
+          to: { strokeDashoffset: "0" },
+        },
+        // A celebration card, a badge
+        "celebrate-pop": {
+          "0%": { opacity: "0", transform: "scale(0.92)" },
+          "60%": { opacity: "1", transform: "scale(1.02)" },
+          "100%": { opacity: "1", transform: "scale(1)" },
+        },
+        // Microphone listening: a ring spreading out
+        ripple: {
+          "0%": { opacity: "0.45", transform: "scale(1)" },
+          "100%": { opacity: "0", transform: "scale(1.9)" },
+        },
+        // A light passing once over a bar that grew, or over a loading block
+        sheen: {
+          "0%": { opacity: "0", transform: "translateX(-100%)" },
+          "30%": { opacity: "1" },
+          "100%": { opacity: "0", transform: "translateX(100%)" },
+        },
+        shimmer: {
+          from: { transform: "translateX(-100%)" },
+          to: { transform: "translateX(100%)" },
+        },
+        // Two small shakes, then still for the rest of the 4 seconds (a chest waiting to be opened)
+        wiggle: {
+          "0%, 20%, 100%": { transform: "rotate(0deg)" },
+          "4%": { transform: "rotate(-8deg)" },
+          "8%": { transform: "rotate(7deg)" },
+          "12%": { transform: "rotate(-5deg)" },
+          "16%": { transform: "rotate(3deg)" },
+        },
+        // A combo reached: the pill lights up once
+        glow: {
+          "0%, 100%": { opacity: "0" },
+          "35%": { opacity: "1" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "rise-in": "rise-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards",
+        "bubble-in": "bubble-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards",
+        "bubble-in-mine": "bubble-in-mine 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards",
+        "step-in-right": "step-in-right 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards",
+        "step-in-left": "step-in-left 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards",
+        draw: "draw 260ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards",
+        "celebrate-pop": "celebrate-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards",
+        ripple: "ripple 1.2s linear infinite",
+        sheen: "sheen 700ms cubic-bezier(0.22, 1, 0.36, 1)",
+        shimmer: "shimmer 1.2s linear infinite",
+        wiggle: "wiggle 4s ease-in-out infinite",
+        glow: "glow 700ms cubic-bezier(0.22, 1, 0.36, 1)",
       },
     },
   },

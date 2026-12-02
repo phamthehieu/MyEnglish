@@ -10,9 +10,15 @@ import { persistKeyNow } from "./storageBackup";
 
 const FOUNDATION_KEY = "myenglish_foundation_mode_v1";
 const SIMPLE_KEY = "myenglish_simple_mode_v1";
+const TRACK_KEY = "myenglish_learning_track_v1";
+const FAST_INVITE_DISMISSED_KEY = "myenglish_fast_track_invite_dismissed_v1";
+/** Local day ("YYYY-MM-DD") the learner (last) entered the fast track: "Tuần x/12" counts from it */
+const FAST_START_KEY = "myenglish_fast_track_started_v1";
 const SCALE_KEY = "myenglish_ui_scale_v1";
 /** The level the learner chose (userProficiency reads and writes it; defined here to keep this module light) */
 export const LEVEL_OVERRIDE_KEY = "myenglish_user_cefr_override_v1";
+
+export type LearningTrack = "fast" | "full";
 
 function read(key: string): string | null {
   try {
@@ -58,6 +64,66 @@ export function isSimpleMode(): boolean {
 
 export function setSimpleMode(on: boolean): void {
   write(SIMPLE_KEY, on ? "1" : "0");
+}
+
+/**
+ * Learning track: "fast" (12-week spoken communication focus) or "full" (complete curriculum).
+ * Existing learners who upgraded before this key existed stay on "full" until they opt in.
+ */
+export function getLearningTrack(): LearningTrack {
+  return read(TRACK_KEY) === "fast" ? "fast" : "full";
+}
+
+export function isFastTrack(): boolean {
+  return getLearningTrack() === "fast";
+}
+
+function localDay(now: Date = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+export function setLearningTrack(track: LearningTrack, now: Date = new Date()): void {
+  // Entering the fast track (from "full", or for the first time) starts its 12 weeks today
+  if (track === "fast" && getLearningTrack() !== "fast") write(FAST_START_KEY, localDay(now));
+  write(TRACK_KEY, track);
+}
+
+/**
+ * The day the fast track started, or null on the full track. A fast-track learner from before this was recorded
+ * starts counting today (saved quietly: no profile event, so it can be called while rendering).
+ */
+export function getFastTrackStartDay(now: Date = new Date()): string | null {
+  if (getLearningTrack() !== "fast") return null;
+  const stored = read(FAST_START_KEY);
+  if (stored && /^\d{4}-\d{2}-\d{2}$/.test(stored)) return stored;
+  const day = localDay(now);
+  try {
+    localStorage.setItem(FAST_START_KEY, day);
+    persistKeyNow(FAST_START_KEY);
+  } catch {}
+  return day;
+}
+
+/** Whether the learner explicitly chose a track (onboarding or settings), vs inheriting legacy "full" */
+export function hasChosenLearningTrack(): boolean {
+  const stored = read(TRACK_KEY);
+  return stored === "fast" || stored === "full";
+}
+
+export function isFastInviteDismissed(): boolean {
+  return read(FAST_INVITE_DISMISSED_KEY) === "1";
+}
+
+export function dismissFastInvite(): void {
+  write(FAST_INVITE_DISMISSED_KEY, "1");
+}
+
+/** Show the one-time upgrade invite on Today only for legacy users still on implicit "full" */
+export function shouldShowFastTrackInvite(onboardingDone: boolean): boolean {
+  if (!onboardingDone) return false;
+  if (getLearningTrack() === "fast") return false;
+  if (hasChosenLearningTrack()) return false;
+  return !isFastInviteDismissed();
 }
 
 /** Recognition stability (days) a word needs before its typing (recall) drill starts */

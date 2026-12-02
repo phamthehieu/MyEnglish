@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { SECTION_ACCENT, type NavSectionId } from "@/components/dashboard/shared";
 
@@ -6,6 +6,20 @@ import { SECTION_ACCENT, type NavSectionId } from "@/components/dashboard/shared
  * The building blocks of the v2 look (docs/design/stitch/executive_focus/DESIGN.md): teal for the one main action,
  * white cards on a light grey page, 16px corners, 48px touch targets. Screens use these instead of their own classes.
  */
+
+/**
+ * How things leave (docs/design/animation-upgrade-plan.md M8): render them through usePresence (src/lib/motion.ts)
+ * and swap their enter class for one of these while `exiting`. They let clicks through while they fade, and stay at
+ * their end state until removed. Reduce Motion never shows them (usePresence removes at once).
+ */
+export const EXIT_MOTION = {
+  /** A toast or a banner at the top: fades and rises a little */
+  top: "animate-out fade-out slide-out-to-top-2 duration-fast ease-in-soft fill-mode-forwards pointer-events-none",
+  /** A popup card in the middle of the screen */
+  pop: "animate-out fade-out zoom-out-95 duration-fast ease-in-soft fill-mode-forwards pointer-events-none",
+  /** The dark layer behind a popup or a sheet */
+  fade: "animate-out fade-out duration-fast ease-in-soft fill-mode-forwards pointer-events-none",
+} as const;
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -83,32 +97,7 @@ export function SubTabs<T extends string>({
 }) {
   const tone = SECTION_ACCENT[accent];
   if (variant === "underline") {
-    return (
-      <div role="tablist" aria-label={label} className="-mx-4 flex gap-1 overflow-x-auto px-4 scrollbar-none md:mx-0 md:px-0">
-        {items.map((item) => {
-          const on = item.id === value;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => onChange(item.id)}
-              className={cn(
-                "relative inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600/40",
-                on
-                  ? tone.text
-                  : "text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-              )}
-            >
-              {item.label}
-              {item.badge}
-              {on && <span aria-hidden="true" className={cn("absolute inset-x-2 bottom-0 h-0.5 rounded-full", tone.underline)} />}
-            </button>
-          );
-        })}
-      </div>
-    );
+    return <UnderlineTabs items={items} value={value} onChange={onChange} label={label} tone={tone} />;
   }
   return (
     <div role="tablist" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none md:mx-0 md:px-0">
@@ -133,6 +122,90 @@ export function SubTabs<T extends string>({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** The underline is drawn this far in from each side of its tab (px) */
+const UNDERLINE_INSET = 8;
+/** Width of the underline before it is scaled to its tab (px): only transform moves, never the width */
+const UNDERLINE_BASE = 64;
+
+/**
+ * The underline bar: one line under the tabs that slides to the tab chosen (translateX + scaleX, measured from the
+ * tab). Until it is measured (first paint, or no layout as in tests) the chosen tab draws its own still line.
+ */
+function UnderlineTabs<T extends string>({
+  items,
+  value,
+  onChange,
+  label,
+  tone,
+}: {
+  items: Array<{ id: T; label: string; badge?: ReactNode }>;
+  value: T;
+  onChange: (id: T) => void;
+  label: string;
+  tone: (typeof SECTION_ACCENT)[NavSectionId];
+}) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [bar, setBar] = useState<{ left: number; width: number } | null>(null);
+  const measure = useCallback(() => {
+    const tab = listRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    // offsetLeft / offsetWidth: layout pixels, the same space as the transform (also under the interface zoom)
+    const next = tab && tab.offsetWidth > UNDERLINE_INSET * 2 ? { left: tab.offsetLeft, width: tab.offsetWidth } : null;
+    setBar((prev) => (prev === next || (prev && next && prev.left === next.left && prev.width === next.width) ? prev : next));
+  }, []);
+  // After every render (the tab chosen, a count badge or a label changed its width), before the paint
+  useLayoutEffect(measure);
+  // A narrower window, a bigger text size or the font arriving moves the tabs without a render
+  const ids = items.map((i) => i.id).join("|");
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => measure());
+    observer.observe(list);
+    list.querySelectorAll('[role="tab"]').forEach((tab) => observer.observe(tab));
+    return () => observer.disconnect();
+  }, [ids, measure]);
+
+  return (
+    <div ref={listRef} role="tablist" aria-label={label} className="relative -mx-4 flex gap-1 overflow-x-auto px-4 scrollbar-none md:mx-0 md:px-0">
+      {items.map((item) => {
+        const on = item.id === value;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(item.id)}
+            className={cn(
+              "relative inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600/40",
+              on
+                ? tone.text
+                : "text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            )}
+          >
+            {item.label}
+            {item.badge}
+            {on && !bar && <span aria-hidden="true" className={cn("absolute inset-x-2 bottom-0 h-0.5 rounded-full", tone.underline)} />}
+          </button>
+        );
+      })}
+      {bar && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute bottom-0 left-0 h-0.5 origin-left rounded-full transition-transform duration-base ease-out-soft motion-reduce:transition-none",
+            tone.underline
+          )}
+          style={{
+            width: UNDERLINE_BASE,
+            transform: `translateX(${bar.left + UNDERLINE_INSET}px) scaleX(${(bar.width - UNDERLINE_INSET * 2) / UNDERLINE_BASE})`,
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -181,7 +254,7 @@ export function ProgressRing({
           strokeDasharray={length}
           strokeDashoffset={length * (1 - shown / 100)}
           className={cn(
-            "transition-[stroke-dashoffset] duration-300 ease-out motion-reduce:transition-none",
+            "transition-[stroke-dashoffset] duration-slow ease-out-soft motion-reduce:transition-none",
             done ? "stroke-emerald-400 dark:stroke-emerald-400" : "stroke-teal-700 dark:stroke-teal-500",
             fillClassName
           )}

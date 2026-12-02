@@ -1,3 +1,5 @@
+import { PATTERNS } from "@/data/patterns";
+import { recordStageMilestone } from "@/services/localMetrics";
 import type { RoadmapGoal, Stage } from "./stages";
 
 /** What the learner chose and did on the path, kept in localStorage */
@@ -52,7 +54,14 @@ export const markTested = (id: string) => save({ ...getRoadmap(), tested: add(ge
 export const markWordsAdded = (id: string) => save({ ...getRoadmap(), wordsAdded: add(getRoadmap().wordsAdded, id) });
 export const markTipSeen = (id: string) => save({ ...getRoadmap(), tipSeen: add(getRoadmap().tipSeen, id) });
 export const markConversed =(id: string) => save({ ...getRoadmap(), conversed: add(getRoadmap().conversed, id) });
-export const markDone = (id: string) => save({ ...getRoadmap(), done: add(getRoadmap().done, id), focus: null });
+export const markDone = (id: string) => {
+  const prev = getRoadmap();
+  if (!prev.done.includes(id)) {
+    const title = PATTERNS.find((p) => p.topic === id)?.topic_vi ?? id;
+    recordStageMilestone(id, title, `Tôi có thể giao tiếp trong tình huống ${title}`);
+  }
+  return save({ ...prev, done: add(prev.done, id), focus: null });
+};
 export const skipStage = (id: string) => save({ ...getRoadmap(), skipped: add(getRoadmap().skipped, id), focus: null });
 /** The learner knows a whole level already: every stage of it not finished yet counts as skipped. Returns how many. */
 export function skipLevel(stages: readonly Stage[], level: string): number {

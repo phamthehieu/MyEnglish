@@ -2,13 +2,16 @@ import { useEffect, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { SETTINGS_GROUP } from "./SettingsSection";
 import {
+  getLearningTrack,
   getUiScale,
   isFoundationMode,
   isSimpleMode,
   setFoundationMode,
+  setLearningTrack,
   setSimpleMode,
   setUiScale,
   UI_SCALES,
+  type LearningTrack,
   type UiScale,
 } from "@/services/learnerProfile";
 import { englishVoices, getTtsSettings, handleSpeak, onVoicesChanged, saveTtsSettings, type TtsVoice } from "../review/speech";
@@ -22,6 +25,7 @@ const SCALE_LABEL: Record<UiScale, string> = { 1: "Vừa", 1.1: "Lớn", 1.25: "
 export default function DisplaySettings() {
   const [simple, setSimple] = useState(isSimpleMode);
   const [foundation, setFoundation] = useState(isFoundationMode);
+  const [track, setTrack] = useState<LearningTrack>(getLearningTrack);
   const [scale, setScale] = useState<UiScale>(getUiScale);
   const [themeMode, setThemeMode] = useState<ThemeMode>(getSavedTheme);
   const [tts, setTts] = useState(getTtsSettings);
@@ -111,6 +115,16 @@ export default function DisplaySettings() {
         (v) => {
           setFoundationMode(v);
           setFoundation(v);
+        }
+      )}
+      {toggle(
+        "Lộ trình Giao tiếp cấp tốc (12 tuần)",
+        "Dành ≥75% thời gian cho nghe, nói và ôn câu trong tình huống quen thuộc; ẩn bớt ngữ pháp tổng quát và bài khóa ở màn Hôm nay.",
+        track === "fast",
+        (v) => {
+          const next: LearningTrack = v ? "fast" : "full";
+          setLearningTrack(next);
+          setTrack(next);
         }
       )}
       {toggle(

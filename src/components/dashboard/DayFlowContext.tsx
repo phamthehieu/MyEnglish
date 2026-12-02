@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { advanceFlow, DAYFLOW_EVENT, getFlow, nextInFlow, stopFlow, type DayFlow } from "@/services/dayFlow";
-import { getLine } from "@/data/situations";
 import { tipForStage } from "@/data/grammarTips";
 import { getAllGrammarProgress } from "@/services/grammarService";
 import { lessonsIntroducedToday } from "@/services/grammarPath";
@@ -9,7 +8,8 @@ import { pronunciationPracticedToday } from "@/services/pronunciation";
 import { isReflexPracticedToday } from "@/services/reflexChallenge";
 import { getLocalDateString } from "@/services/streak";
 import { TALK_UPDATED_EVENT } from "@/services/talk/progress";
-import { dueLines } from "@/services/talk/review";
+import { PATTERNS_UPDATED_EVENT } from "@/services/patterns/progress";
+import { dueSentenceCount } from "@/services/sentenceReview";
 import { WEAK_POINTS_EVENT, weakGrammarStage } from "@/services/weakPoints";
 import { useRoadmap } from "../roadmap/useRoadmap";
 import type { DashboardTab } from "./shared";
@@ -32,6 +32,7 @@ const PROGRESS_EVENTS = [
   "myenglish-grammar-updated",
   "myenglish-pronunciation-updated",
   "myenglish-reflex-updated",
+  PATTERNS_UPDATED_EVENT,
   TALK_UPDATED_EVENT,
   WEAK_POINTS_EVENT,
 ];
@@ -53,7 +54,7 @@ function taskDone(
     if (id === "vocab") return s.vocabLeft === 0;
     if (id === "vocabReview") return s.reviewsLeft === 0;
     if (id === "vocabNew") return s.newWordsLeft === 0;
-    if (id === "talkReview") return dueLines(now).filter((line) => !!getLine(line)).length === 0;
+    if (id === "talkReview") return dueSentenceCount(now) === 0;
     if (id === "weakGrammar") {
       const weak = weakGrammarStage(now);
       return !weak || !tipForStage(weak.stageId) || weak.reviewedToday;

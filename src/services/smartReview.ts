@@ -711,6 +711,29 @@ export function newCardAllowance(dueReviewCount: number, maxSessionSize: number)
  */
 export const NEW_WORDS_BATCH_SIZE = 5;
 
+/**
+ * C1: whether this turn closes a group of new words with a meaning match, and which group. `recalls`: the cards
+ * introduced in this session, in the order they were introduced (a Map keeps it), with how many times each was
+ * recalled since. Groups are consecutive runs of NEW_WORDS_BATCH_SIZE; the last one may be shorter (3 or more words)
+ * once no new word is still to come. The match takes the second recall of the group's last word to get there: every
+ * other word of the group has had both of its recalls. `matched`: groups already closed (a failed match is not
+ * offered again: the word goes back to its usual second recall). Returns null when this turn is not one.
+ */
+export function batchMeaningMatchGroup(
+  recalls: ReadonlyMap<string, number>,
+  key: string,
+  { matched, moreNewComing }: { matched: ReadonlySet<number>; moreNewComing: boolean }
+): { index: number; keys: string[] } | null {
+  if (recalls.get(key) !== 1) return null;
+  const order = [...recalls.keys()];
+  const index = Math.floor(order.indexOf(key) / NEW_WORDS_BATCH_SIZE);
+  if (matched.has(index)) return null;
+  const keys = order.slice(index * NEW_WORDS_BATCH_SIZE, (index + 1) * NEW_WORDS_BATCH_SIZE);
+  // A short group is the last one: it only closes when the session brings no more new words
+  if (keys.length < NEW_WORDS_BATCH_SIZE && (moreNewComing || keys.length < 3)) return null;
+  return keys.every((k) => k === key || (recalls.get(k) ?? 0) >= 2) ? { index, keys } : null;
+}
+
 function buildAskableCards(dueWords: WordDetail[], introduced: NewCardCounts, now: Date): ReviewCard[] {
   // Words still waiting for AI analysis have no real meaning to review yet
   const ready = dueWords.filter((w) => !isPlaceholderMeaning(w.meaning_vn) && !isSuspended(w));
@@ -1570,7 +1593,8 @@ export function selectExerciseType(card: WordDetail & { direction?: CardDirectio
   }
 
   if (state === 0 || reps === 0) return "flip";
-  if (young) return "multiple_choice";
+  // Young recognition cards rotate among 3 pure-recognition formats without advancing cloze/typing early (C1)
+  if (young) return rotate<ExerciseType>(["multiple_choice", "listening", "letter_tiles"], reps);
   if (stability < MATURE_STABILITY_DAYS) {
     return rotate<ExerciseType>(hasExamples ? ["multiple_choice", "listening", "context_match", "reverse_cloze"] : ["multiple_choice", "listening"], reps);
   }
@@ -2414,7 +2438,10 @@ export const MEANING_MATCH_PAIRS = 4;
 export function prepareMeaningMatch(
   primaryWord: WordDetail,
   allWords: WordDetail[],
-  excludeIds: ReadonlySet<string> = new Set()
+  excludeIds: ReadonlySet<string> = new Set(),
+  maxPairs: number = MEANING_MATCH_PAIRS,
+  /** Words to match first (the group of new words this match closes), even when the pool's copies look unmet */
+  preferWords: readonly WordDetail[] = []
 ): MeaningMatchPair[] {
   const pairs: MeaningMatchPair[] = [];
   const chosen: WordDetail[] = [];
@@ -2433,14 +2460,20 @@ export function prepareMeaningMatch(
 
   if (!tryAdd(primaryWord)) return [];
 
+  // The group's own words were introduced and recalled in this session: met, whatever the pool's copy says
+  for (const w of preferWords) {
+    if (pairs.length >= maxPairs) break;
+    if (!excludeIds.has(w.id) && !chosen.some((c) => c.id === w.id)) tryAdd(w);
+  }
+
   // Only words already met (M16, same rule as prepareContextMatch): a word still waiting in the buffer
   // would have its meaning given away before its own introduction
   const met = (w: WordDetail) => (w.srs?.reps ?? 0) > 0 || (w.srs?.state ?? 0) > 0 || Boolean(w.srs?.last_review);
-  const candidates = shuffle(allWords.filter((w) => w.id !== primaryWord.id && !excludeIds.has(w.id) && met(w))).sort(
+  const candidates = shuffle(allWords.filter((w) => !chosen.some((c) => c.id === w.id) && !excludeIds.has(w.id) && met(w))).sort(
     (a, b) => Number((b.srs?.reps ?? 0) > 0) - Number((a.srs?.reps ?? 0) > 0)
   );
   for (const w of candidates) {
-    if (pairs.length >= MEANING_MATCH_PAIRS) break;
+    if (pairs.length >= maxPairs) break;
     tryAdd(w);
   }
 

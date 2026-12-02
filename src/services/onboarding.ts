@@ -8,12 +8,12 @@ import { saveReminderSettings, type ReminderInterval, type ReminderTrigger } fro
 import type { ReminderAnchor } from "./reminderMoments";
 import type { GrammarLevel } from "@/types/grammar";
 import { setUserOverrideLevel } from "./userProficiency";
-import { setFoundationMode } from "./learnerProfile";
+import { setFoundationMode, type LearningTrack } from "./learnerProfile";
 import { persistKeyNow } from "./storageBackup";
 
 const DONE_KEY = "myenglish_onboarding_done_v1";
 
-export type DailyMinutes = 5 | 10 | 15;
+export type DailyMinutes = 5 | 10 | 15 | 20 | 30;
 
 export interface DailyPlan {
   minutes: DailyMinutes;
@@ -29,7 +29,19 @@ export const DAILY_PLANS: Record<DailyMinutes, DailyPlan> = {
   5: { minutes: 5, newCardsPerDay: 3, maxSessionSize: 20, dailyGoal: 15, reminderInterval: 60 },
   10: { minutes: 10, newCardsPerDay: 5, maxSessionSize: 30, dailyGoal: 30, reminderInterval: 45 },
   15: { minutes: 15, newCardsPerDay: 8, maxSessionSize: 40, dailyGoal: 45, reminderInterval: 30 },
+  20: { minutes: 20, newCardsPerDay: 10, maxSessionSize: 50, dailyGoal: 60, reminderInterval: 30 },
+  30: { minutes: 30, newCardsPerDay: 12, maxSessionSize: 60, dailyGoal: 90, reminderInterval: 30 },
 };
+
+/** Default track suggested by self-reported / placed level: A0/A1 start on the 12-week fast track */
+export function defaultLearningTrackForLevel(choice: LevelChoice | null): LearningTrack {
+  return choice === "A0" || choice === "A1" ? "fast" : "full";
+}
+
+/** Default daily duration matching each track (20m fast track vs 10m full) */
+export function defaultDailyMinutesForTrack(track: LearningTrack): DailyMinutes {
+  return track === "fast" ? 20 : 10;
+}
 
 /**
  * When the learner wants to study. Chosen study times ("after lunch") replace frequent clock reminders:

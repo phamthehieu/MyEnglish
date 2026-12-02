@@ -66,9 +66,13 @@ describe("selectExerciseType by direction", () => {
     for (let i = 0; i < 50; i++) expect(PRODUCTION).toContain(selectExerciseType(card));
   });
 
-  it("keeps recognition cards on recognition exercises, even for leeches", () => {
+  it("keeps recognition cards on recognition exercises (plus early letter_tiles), even for leeches", () => {
     const card = toCard(makeWord("w", { ...withExample, srs: reviewSrs(1, 3, { lapses: 9 }) }), "recognition");
-    for (let i = 0; i < 50; i++) expect(RECOGNITION).toContain(selectExerciseType(card));
+    for (let i = 0; i < 50; i++) {
+      const picked = selectExerciseType(card);
+      expect([...RECOGNITION, "letter_tiles"]).toContain(picked);
+      expect(isValidEvidence(picked, "recognition")).toBe(true);
+    }
   });
 });
 

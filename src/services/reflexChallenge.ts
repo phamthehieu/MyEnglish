@@ -249,7 +249,7 @@ export function buildCandidatePool(
   return candidates;
 }
 
-export const MIN_REFLEX_STUDIED_WORDS = 30;
+export const MIN_REFLEX_STUDIED_WORDS = 10;
 
 /** Reflex only drills words the learner has actually met at least once (never unstarted buffer/catalog words). */
 export function filterStudiedReflexWords(words: readonly WordDetail[]): WordDetail[] {

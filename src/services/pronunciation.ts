@@ -12,6 +12,8 @@ import { persistKeyNow } from "./storageBackup";
 import { checkAndUnlockAchievements } from "./achievements";
 import { getLocalDateString, recordDailyActivity } from "./streak";
 import { recordMasteryAnswers, recordMasteryWords } from "./pronunciationMastery";
+import { addSpeakingMinutes } from "./localMetrics";
+import type { LearningTrack } from "./learnerProfile";
 
 const PROGRESS_KEY = "myenglish_pronunciation_v1";
 /** Local day (YYYY-MM-DD) the learner last practised pronunciation */
@@ -20,7 +22,57 @@ const LAST_PRACTICE_DAY_KEY = "myenglish_pronunciation_last_day_v1";
 const COUNTED_KEY = "myenglish_pronunciation_counted_v1";
 /** Pinned 1-sound-per-day recommendation for A0-A2 beginners (#37): `{ day, lessonId }` */
 export const DAILY_SOUND_KEY = "myenglish_daily_sound_v1";
+const DAILY_FAST_SOUND_KEY = "myenglish_daily_fast_sound_v1";
 export const PRONUNCIATION_PASS_RATIO = 0.8;
+
+/**
+ * Pedagogical order for fast communication track (A7 — intelligibility first):
+ * 1. Endings (/t, d, k, s, z/) -> 2. Word stress -> 3. Initial consonant clusters ->
+ * 4. Long/short vowels -> 5. Linking -> 6. Confusable pairs (/l/-/r/...) -> 7. /θ, ð/ last.
+ */
+export const FAST_TRACK_SOUND_PRIORITY: readonly string[] = [
+  // 1. Âm cuối (/t/, /d/, /k/, /s/, /z/)
+  "pron-final-sounds",
+  "pron-s-endings",
+  "pron-ed-endings",
+  "pron-ph-23", // /t/
+  "pron-ph-24", // /d/
+  "pron-ph-27", // /k/
+  "pron-ph-33", // /s/
+  "pron-ph-34", // /z/
+  // 2. Trọng âm từ
+  "pron-word-stress",
+  "pron-ph-6", // /ə/ (weak unstressed vowels)
+  // 3. Cụm phụ âm đầu từ
+  "pron-consonant-clusters",
+  // 4. Nguyên âm dài / ngắn
+  "pron-long-short-vowels",
+  "pron-ph-1", // /iː/
+  "pron-ph-2", // /ɪ/
+  "pron-ph-4", // /uː/
+  "pron-ph-3", // /ʊ/
+  "pron-ph-7", // /ɜː/
+  "pron-ph-8", // /ɔː/
+  "pron-ph-9", // /æ/
+  "pron-ph-5", // /e/
+  // 5. Nối âm
+  "pron-linking",
+  "pron-sentence-rhythm",
+  // 6. Các cặp dễ nhầm (/l/–/r/...)
+  "pron-ph-41", // /l/
+  "pron-ph-42", // /r/
+  "pron-sh-ch-j",
+  "pron-ph-35", // /ʃ/
+  "pron-ph-25", // /tʃ/
+  "pron-ph-26", // /dʒ/
+  "pron-ph-30", // /v/
+  "pron-ph-43", // /w/
+  "pron-it-words",
+  // 7. /θ/, /ð/ để cuối
+  "pron-th",
+  "pron-ph-31", // /θ/
+  "pron-ph-32", // /ð/
+];
 
 /** Phonemes most frequently mispronounced by Vietnamese learners, ordered by pedagogical priority */
 export const VIETNAMESE_SOUND_PRIORITY: readonly string[] = [
@@ -61,6 +113,15 @@ export type PronunciationProgress = Record<string, PronunciationLessonProgress>;
 export async function loadPronunciationLessons(): Promise<PronunciationLesson[]> {
   const { PRONUNCIATION_LESSONS } = await import("@/data/pronunciation");
   return [...PRONUNCIATION_LESSONS].sort((a, b) => a.order - b.order);
+}
+
+/** Combined practical lessons + extra cluster lessons + IPA chart phonemes for fast-track sound selection */
+export async function loadFastTrackSoundLessons(): Promise<PronunciationLesson[]> {
+  const [{ FAST_TRACK_EXTRA_LESSONS, PRONUNCIATION_LESSONS }, { PHONEME_LESSONS }] = await Promise.all([
+    import("@/data/pronunciation"),
+    import("@/data/phonemes"),
+  ]);
+  return [...PRONUNCIATION_LESSONS, ...FAST_TRACK_EXTRA_LESSONS, ...PHONEME_LESSONS];
 }
 
 /** The 44 sound lessons of the IPA chart (src/data/phonemes.ts), in chart order, with the chart itself */
@@ -120,6 +181,7 @@ export function pronunciationPracticedToday(now: Date = new Date()): boolean {
 export function recordSayAloud(lessonId: string, text: string, ok: boolean, now: Date = new Date()): void {
   logLearningEvent("say_aloud", { meta: { lessonId, text, ok } });
   recordMasteryWords(lessonId, [text]);
+  addSpeakingMinutes(0.5, now);
   notePractice(1, now);
   try {
     window.dispatchEvent(new CustomEvent("myenglish-pronunciation-updated"));
@@ -140,6 +202,7 @@ export function recordPronunciationQuiz(
   words: string[] = []
 ): boolean {
   recordMasteryAnswers([lessonId], correct, total, words, now);
+  addSpeakingMinutes(2, now);
   const all = getPronunciationProgress();
   const prev = all[lessonId];
   // The number of questions differs between a classic quiz and a session: compare on the same scale
@@ -183,24 +246,49 @@ export function passedLessonCount(progress: PronunciationProgress = getPronuncia
 }
 
 const PRIORITY_RANK = new Map<string, number>(VIETNAMESE_SOUND_PRIORITY.map((id, i) => [id, i]));
+const FAST_TRACK_RANK = new Map<string, number>(FAST_TRACK_SOUND_PRIORITY.map((id, i) => [id, i]));
+/** /θ/ and /ð/ matter least for being understood: in the fast track they come after every other lesson */
+const FAST_TRACK_LAST = new Set(["pron-th", "pron-ph-31", "pron-ph-32"]);
+const fastTrackRank = (lesson: PronunciationLesson): number => {
+  const listed = FAST_TRACK_RANK.get(lesson.id);
+  if (FAST_TRACK_LAST.has(lesson.id)) return 100_000 + (listed ?? 0);
+  return listed ?? FAST_TRACK_SOUND_PRIORITY.length + lesson.order;
+};
+
+/** Words inside a pronunciation lesson that match the learner's current stage words (A7) */
+export function matchedStageWordsForLesson(lesson: PronunciationLesson, stageWords: readonly string[] = []): string[] {
+  if (stageWords.length === 0) return [];
+  const wanted = new Set(stageWords.map((w) => w.toLowerCase()));
+  const pool = new Set<string>();
+  for (const ex of lesson.examples) pool.add(ex.text.toLowerCase());
+  for (const pair of lesson.pairs ?? []) {
+    pool.add(pair.a.text.toLowerCase());
+    pool.add(pair.b.text.toLowerCase());
+  }
+  return [...wanted].filter((w) => pool.has(w));
+}
 
 /**
- * Picks and pins 1 daily phoneme lesson for A0-A2 beginners (#37):
- * - Keeps the same unpassed sound throughout the local day so Today doesn't churn on re-renders.
- * - Strongly prefers unpassed sounds that already appeared in words the learner has met.
- * - Breaks ties by common Vietnamese pronunciation pitfalls, then chart order.
+ * Picks and pins 1 daily sound lesson for A0-A2 beginners (#37, A7):
+ * - In "fast" track: strictly follows intelligibility priority (endings /t,d,k,s,z/ -> word stress ->
+ *   clusters -> long/short vowels -> linking -> confusable pairs /l/-/r/ -> /θ,ð/ last), breaking ties
+ *   by words from the current speaking stage and previously met words.
+ * - In "full" track: keeps existing met-word + VIETNAMESE_SOUND_PRIORITY order.
  */
 export function pickDailyBeginnerSound(
   phonemes: PronunciationLesson[],
   progress: PronunciationProgress = getPronunciationProgress(),
   metWordsByLesson: Record<string, string[]> = {},
-  now: Date = new Date()
+  now: Date = new Date(),
+  options: { track?: LearningTrack; stageWords?: readonly string[] } = {}
 ): PronunciationLesson | null {
   if (phonemes.length === 0) return null;
+  const isFast = options.track === "fast";
+  const pinKey = isFast ? DAILY_FAST_SOUND_KEY : DAILY_SOUND_KEY;
   const day = getLocalDateString(now);
 
   try {
-    const raw = JSON.parse(localStorage.getItem(DAILY_SOUND_KEY) || "null") as { day?: unknown; lessonId?: unknown } | null;
+    const raw = JSON.parse(localStorage.getItem(pinKey) || "null") as { day?: unknown; lessonId?: unknown } | null;
     if (raw && raw.day === day && typeof raw.lessonId === "string") {
       const pinned = phonemes.find((l) => l.id === raw.lessonId);
       if (pinned && !isLessonPassed(progress[pinned.id])) return pinned;
@@ -210,25 +298,43 @@ export function pickDailyBeginnerSound(
   const candidates = phonemes.filter((l) => !isLessonPassed(progress[l.id]));
   if (candidates.length === 0) return null;
 
-  candidates.sort((a, b) => {
-    const metA = metWordsByLesson[a.id]?.length ?? 0;
-    const metB = metWordsByLesson[b.id]?.length ?? 0;
-    const hasMetA = metA > 0 ? 0 : 1;
-    const hasMetB = metB > 0 ? 0 : 1;
-    if (hasMetA !== hasMetB) return hasMetA - hasMetB;
+  if (isFast) {
+    const stageWords = options.stageWords ?? [];
+    candidates.sort((a, b) => {
+      const rankA = fastTrackRank(a);
+      const rankB = fastTrackRank(b);
+      if (rankA !== rankB) return rankA - rankB;
 
-    const rankA = PRIORITY_RANK.get(a.id) ?? VIETNAMESE_SOUND_PRIORITY.length + a.order;
-    const rankB = PRIORITY_RANK.get(b.id) ?? VIETNAMESE_SOUND_PRIORITY.length + b.order;
-    if (rankA !== rankB) return rankA - rankB;
+      const stageMatchA = matchedStageWordsForLesson(a, stageWords).length;
+      const stageMatchB = matchedStageWordsForLesson(b, stageWords).length;
+      if (stageMatchA !== stageMatchB) return stageMatchB - stageMatchA;
 
-    if (metA !== metB) return metB - metA;
-    return a.order - b.order;
-  });
+      const metA = metWordsByLesson[a.id]?.length ?? 0;
+      const metB = metWordsByLesson[b.id]?.length ?? 0;
+      if (metA !== metB) return metB - metA;
+      return a.order - b.order;
+    });
+  } else {
+    candidates.sort((a, b) => {
+      const metA = metWordsByLesson[a.id]?.length ?? 0;
+      const metB = metWordsByLesson[b.id]?.length ?? 0;
+      const hasMetA = metA > 0 ? 0 : 1;
+      const hasMetB = metB > 0 ? 0 : 1;
+      if (hasMetA !== hasMetB) return hasMetA - hasMetB;
+
+      const rankA = PRIORITY_RANK.get(a.id) ?? VIETNAMESE_SOUND_PRIORITY.length + a.order;
+      const rankB = PRIORITY_RANK.get(b.id) ?? VIETNAMESE_SOUND_PRIORITY.length + b.order;
+      if (rankA !== rankB) return rankA - rankB;
+
+      if (metA !== metB) return metB - metA;
+      return a.order - b.order;
+    });
+  }
 
   const picked = candidates[0];
   try {
-    localStorage.setItem(DAILY_SOUND_KEY, JSON.stringify({ day, lessonId: picked.id }));
-    persistKeyNow(DAILY_SOUND_KEY);
+    localStorage.setItem(pinKey, JSON.stringify({ day, lessonId: picked.id }));
+    persistKeyNow(pinKey);
   } catch {}
   return picked;
 }

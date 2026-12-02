@@ -54,7 +54,6 @@ import { estimateNewWordsPerDay, levelEtaDays } from "@/services/progress";
 import { getStudyLimits } from "@/services/srs";
 import { useWordsStore } from "@/stores/wordsStore";
 import { PAGE_CONTAINER, handleSpeak } from "./shared";
-import { triggerConfetti } from "@/utils/confetti";
 import InfoTip from "../ui/InfoTip";
 import { formatPartOfSpeech } from "@/utils/labels";
 
@@ -668,8 +667,8 @@ function PackDetailView({
     try {
       const count = await markCatalogWordsKnown([...picked]);
       setPicked(new Set());
+      // No confetti: marking words as known is housekeeping, not a learning moment (confetti is kept for the big ones)
       setBannerMsg(`Đã đánh dấu ${count} từ là Đã biết.`);
-      triggerConfetti(2500);
       onChanged();
       load();
     } finally {

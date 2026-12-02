@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Loader2, MessageCircle, PlayCircle, RotateCcw, Sparkles, Trash2 } from "lucide-react";
-import { dueLines } from "@/services/talk/review";
+import { PATTERNS_UPDATED_EVENT } from "@/services/patterns/progress";
+import { dueSentenceCount } from "@/services/sentenceReview";
 import { getAllWords } from "@/services/db";
 import { bankStatus, buildWordIndex } from "@/services/reading";
 import { getSituationProgress } from "@/services/talk/progress";
 import type { WordDetail } from "@/types/database";
 import LineReview from "./LineReview";
+import SentenceGamesView from "./SentenceGamesView";
+import type { SentenceGameId } from "@/services/sentenceGames";
 import { allSituations, getSituation } from "@/data/situations";
 import type { Situation, SituationGroup } from "@/types/situation";
 import { summarize, TALK_UPDATED_EVENT, type SituationStatus } from "@/services/talk/progress";
@@ -25,7 +28,12 @@ import Conversation from "./Conversation";
 import WarmUp from "./WarmUp";
 import { useBackHandler } from "@/lib/backNavigation";
 
-type View = { kind: "list" } | { kind: "warmup"; id: string } | { kind: "chat"; id: string } | { kind: "review" };
+type View =
+  | { kind: "list" }
+  | { kind: "warmup"; id: string }
+  | { kind: "chat"; id: string }
+  | { kind: "review" }
+  | { kind: "game"; game: SentenceGameId };
 
 const LEVELS: Array<Situation["cefr"]> = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
@@ -311,9 +319,9 @@ function GenerateCard({ onCreated }: { onCreated: (s: Situation) => void }) {
 
 /** Trò chuyện tình huống: learn the sentences of a situation, then talk it through with a scripted partner */
 export default function TalkTab({ resetKey }: { resetKey?: number }) {
-  // Opened from Today's "Ôn câu hội thoại": straight into the review
+  // Opened from Today's "Ôn câu": straight into the unified sentence review
   const [view, setView] = useState<View>(() => {
-    return takeAutostart(TALK_REVIEW_AUTOSTART_KEY) && dueLines().length > 0 ? { kind: "review" } : { kind: "list" };
+    return takeAutostart(TALK_REVIEW_AUTOSTART_KEY) && dueSentenceCount() > 0 ? { kind: "review" } : { kind: "list" };
   });
   const [, setTick] = useState(0);
   const [level, setLevel] = useState<"all" | Situation["cefr"]>("all");
@@ -336,7 +344,7 @@ export default function TalkTab({ resetKey }: { resetKey?: number }) {
     if (prevResetKey.current === resetKey) return;
     prevResetKey.current = resetKey;
     // Unless the day's flow came here for the review while the tab was already open
-    setView(takeAutostart(TALK_REVIEW_AUTOSTART_KEY) && dueLines().length > 0 ? { kind: "review" } : { kind: "list" });
+    setView(takeAutostart(TALK_REVIEW_AUTOSTART_KEY) && dueSentenceCount() > 0 ? { kind: "review" } : { kind: "list" });
   }, [resetKey]);
 
   useBackHandler(() => {
@@ -351,9 +359,11 @@ export default function TalkTab({ resetKey }: { resetKey?: number }) {
     const refresh = () => setTick((t) => t + 1);
     window.addEventListener(TALK_UPDATED_EVENT, refresh);
     window.addEventListener(TALK_GENERATED_EVENT, refresh);
+    window.addEventListener(PATTERNS_UPDATED_EVENT, refresh);
     return () => {
       window.removeEventListener(TALK_UPDATED_EVENT, refresh);
       window.removeEventListener(TALK_GENERATED_EVENT, refresh);
+      window.removeEventListener(PATTERNS_UPDATED_EVENT, refresh);
     };
   }, []);
 
@@ -370,7 +380,7 @@ export default function TalkTab({ resetKey }: { resetKey?: number }) {
 
   const all = allSituations();
   const inLevel = (s: Situation) => level === "all" || s.cefr === level;
-  const due = dueLines().length;
+  const due = dueSentenceCount();
   // Today's suggestion: the one being learned, else a new one at the learner's study level (then just below, then
   // above) that uses the most words they are learning
   const statusOf = (s: Situation) => summarize(s).status;
@@ -384,6 +394,8 @@ export default function TalkTab({ resetKey }: { resetKey?: number }) {
     <div className={PAGE_CONTAINER}>
       {view.kind === "review" ? (
         <LineReview onBack={() => setView({ kind: "list" })} />
+      ) : view.kind === "game" ? (
+        <SentenceGamesView initialGame={view.game} onBack={() => setView({ kind: "list" })} />
       ) : view.kind === "warmup" && situation ? (
         <WarmUp
           key={situation.id}
@@ -417,7 +429,7 @@ export default function TalkTab({ resetKey }: { resetKey?: number }) {
           {due > 0 && (
             <button
               onClick={() => setView({ kind: "review" })}
-              className="w-full text-left rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-3.5 md:p-4 flex items-center gap-3 hover:border-amber-300"
+              className="motion-lift w-full text-left rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-3.5 md:p-4 flex items-center gap-3 hover:border-amber-300"
             >
               <RotateCcw className="w-5 h-5 shrink-0 text-amber-700 dark:text-amber-300" />
               <span className="min-w-0 flex-1">
@@ -426,6 +438,35 @@ export default function TalkTab({ resetKey }: { resetKey?: number }) {
               </span>
             </button>
           )}
+          <Card className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100">Trò chơi luyện nói (≤2 phút)</p>
+              <span className="text-xs text-slate-500 dark:text-zinc-400">Nghe · Xếp · Nói nhanh</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setView({ kind: "game", game: "ask_answer" })}
+                className="motion-lift min-h-11 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-800/60 px-2.5 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-200 hover:border-teal-600/60"
+              >
+                Hỏi – đáp
+              </button>
+              <button
+                type="button"
+                onClick={() => setView({ kind: "game", game: "order_dialogue" })}
+                className="motion-lift min-h-11 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-800/60 px-2.5 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-200 hover:border-teal-600/60"
+              >
+                Xếp hội thoại
+              </button>
+              <button
+                type="button"
+                onClick={() => setView({ kind: "game", game: "speed_speak" })}
+                className="motion-lift min-h-11 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-800/60 px-2.5 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-200 hover:border-teal-600/60"
+              >
+                Nói nhanh
+              </button>
+            </div>
+          </Card>
           <p className="text-sm text-slate-500 dark:text-zinc-400">Cấp độ: A1 dễ → C2 khó.</p>
           <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none" role="tablist" aria-label="Cấp độ">
             {(["all", ...LEVELS] as const).map((l) => {

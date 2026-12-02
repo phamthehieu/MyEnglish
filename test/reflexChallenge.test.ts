@@ -182,8 +182,8 @@ describe("reflexChallenge service", () => {
       expect(tier3.length).toBe(15);
     });
 
-    it("excludes unstudied buffer words (reps === 0) and catalog fallbacks (#34)", () => {
-      expect(MIN_REFLEX_STUDIED_WORDS).toBe(30);
+    it("excludes unstudied buffer words (reps === 0) and catalog fallbacks (#34, C2)", () => {
+      expect(MIN_REFLEX_STUDIED_WORDS).toBe(10);
       const studied = Array.from({ length: 6 }, (_, i) => makeFakeWord(`s_${i}`, `studied_${i}`, `nghĩa ${i}`));
       const buffer = Array.from({ length: 40 }, (_, i) => {
         const w = makeFakeWord(`b_${i}`, `unseen_${i}`, `chưa học ${i}`);

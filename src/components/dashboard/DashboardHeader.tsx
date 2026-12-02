@@ -5,6 +5,8 @@ import type { calculateStreakAndGoal } from "@/services/streak";
 import { triggerAutoReplenish } from "@/services/autoReplenish";
 import { useWordsStore } from "@/stores/wordsStore";
 import { SubTabs } from "../ui/kit";
+import { CountUp } from "../ui/Motion";
+import { useSimpleMode } from "../Jargon";
 import type { GlobalToastData } from "./DashboardBanners";
 import { canonicalSubTab, navSectionOf, type DashboardTab } from "./shared";
 import { AI_VOCAB_ENABLED } from "@/services/features";
@@ -51,6 +53,8 @@ export default function DashboardHeader({
   const refreshWords = useWordsStore((s) => s.refreshWords);
   const [isQuickReplenishing, setIsQuickReplenishing] = useState(false);
   const snooze = useReminderSnooze();
+  // Simple mode: the streak changes at once (no counting up)
+  const simple = useSimpleMode();
   const isMobile = typeof window !== "undefined" && !!(window as any).AndroidReminders;
   const [showOverlayPrompt, setShowOverlayPrompt] = useState(() => isMobile && !canDrawOverlays());
 
@@ -239,7 +243,7 @@ export default function DashboardHeader({
           }`}
         >
           <Flame className="w-4 h-4" />
-          <span>{streakStats.currentStreak}</span>
+          <CountUp value={streakStats.currentStreak} disabled={simple} />
           <span className="hidden sm:inline font-semibold">ngày</span>
           {streakStats.goalReached && <span className="w-1.5 h-1.5 rounded-full bg-green-600" aria-hidden="true" />}
         </button>
@@ -282,6 +286,8 @@ export default function DashboardHeader({
     {subTabs && (
       <div className="shrink-0 border-b border-slate-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 px-4 md:px-6">
         <SubTabs
+          // A section of its own: the underline slides between its tabs, never across from another section
+          key={section.id}
           variant="underline"
           accent={section.id}
           label={section.label}

@@ -909,7 +909,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
             {snoozeMinutesRemaining > 0 && (
               <div className="p-3 md:p-4 rounded-2xl bg-amber-50dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-2.5 text-amber-800 dark:text-amber-300 text-xs font-semibold">
-                  <Hourglass className="w-4 h-4 text-amber-600 dark:text-amber-400 animate-spin-slow shrink-0" />
+                  <Hourglass className="w-4 h-4 text-amber-600 dark:text-amber-400 animate-spin [animation-duration:3s] shrink-0" />
                   <span>
                     Đang hoãn nhắc: còn khoảng{" "}
                     <strong>{snoozeMinutesRemaining} phút</strong> trước lần nhắc kế tiếp.

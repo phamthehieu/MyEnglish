@@ -35,6 +35,7 @@ import {
 import {
   getPronunciationProgress,
   isLessonPassed,
+  loadFastTrackSoundLessons,
   loadPhonemeLessons,
   loadPronunciationLessons,
   nextPronunciationLesson,
@@ -46,7 +47,11 @@ import {
   type PronunciationProgress,
 } from "@/services/pronunciation";
 import { getAllMetPhonemeWords } from "@/services/ipaPhonemes";
-import { isBeginner } from "@/services/learnerProfile";
+import { FAST_TRACK_EXTRA_LESSONS } from "@/data/pronunciation";
+import { chosenLevel, getLearningTrack, isBeginner } from "@/services/learnerProfile";
+import { PATTERNS } from "@/data/patterns";
+import { buildPathStages } from "@/services/roadmap/stages";
+import { currentStage, getRoadmap } from "@/services/roadmap/state";
 import { handleSpeak, SLOW_RATE, AUTO_SPEAK_DELAY_MS } from "../review/speech";
 import { PAGE_CONTAINER } from "./shared";
 import { PRONUNCIATION_AUTOSTART_KEY, takeAutostart, takePronunciationTarget } from "./runTask";
@@ -1132,9 +1137,10 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
   // Opened from Today ("Phát âm nền tảng" / "1 bài phát âm ngắn") or IPA click (#36/#37)
   useEffect(() => {
     if (!lessonsLoaded || !phonemesLoaded || !takeAutostart(PRONUNCIATION_AUTOSTART_KEY)) return;
+    const allFastPool = [...lessons, ...FAST_TRACK_EXTRA_LESSONS, ...phonemes];
     const target = takePronunciationTarget();
     if (target) {
-      const sound = phonemes.find((p) => p.id === target.lessonId);
+      const sound = phonemes.find((p) => p.id === target.lessonId) ?? allFastPool.find((l) => l.id === target.lessonId);
       if (sound) {
         if (target.mode === "intro") openLesson(sound.id, "learn", false, true);
         else if (target.mode === "practice") openLesson(sound.id, "learn", true, false);
@@ -1143,6 +1149,21 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
       }
     }
     const saved = getPronunciationProgress();
+    const track = getLearningTrack();
+    if (track === "fast") {
+      const road = getRoadmap();
+      const lvl = chosenLevel();
+      const stageWords =
+        currentStage(buildPathStages(PATTERNS, road.goal ?? "all", lvl && lvl !== "A0" ? lvl : "A1"), road)?.words ?? [];
+      void loadFastTrackSoundLessons().then((pool) => {
+        const dailySound = pickDailyBeginnerSound(pool, saved, getAllMetPhonemeWords(), new Date(), {
+          track: "fast",
+          stageWords,
+        });
+        if (dailySound) openLesson(dailySound.id, "learn", false, true);
+      });
+      return;
+    }
     if (isBeginner() && phonemes.length > 0) {
       const dailySound = pickDailyBeginnerSound(phonemes, saved, getAllMetPhonemeWords());
       if (dailySound) {
@@ -1153,8 +1174,9 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
     const lesson = nextPronunciationLesson(lessons, saved);
     if (lesson) openLesson(lesson.id, saved[lesson.id] ? "quiz" : "learn");
   }, [lessonsLoaded, phonemesLoaded, lessons, phonemes, resetKey, openLesson]);
-  // A lesson belongs to one of two series (the 44 sounds, the topics): "next" and the numbering stay inside it
-  const seriesOf = useCallback((id: string) => (phonemes.some((p) => p.id === id) ? phonemes : lessons), [phonemes, lessons]);
+  // A lesson belongs to one of two series (the 44 sounds, the topics, or extra fast-track clusters)
+  const extraTopics = useMemo(() => [...lessons, ...FAST_TRACK_EXTRA_LESSONS], [lessons]);
+  const seriesOf = useCallback((id: string) => (phonemes.some((p) => p.id === id) ? phonemes : extraTopics), [phonemes, extraTopics]);
   const nextLesson = useCallback(
     () => nextPronunciationLesson(open ? seriesOf(open.id) : lessons, getPronunciationProgress()),
     [open, seriesOf, lessons]

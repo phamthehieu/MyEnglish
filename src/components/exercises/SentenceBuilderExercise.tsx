@@ -5,6 +5,8 @@ import { Rating } from "@/services/srs";
 import type { WordDetail } from "@/types/database";
 import { normalizeTypedText, prepareSentenceBuilder, type SentenceBuilderData } from "@/services/smartReview";
 import { playWrongTry } from "@/services/sound";
+import { TILE_SHAPE, useBoxHeight } from "@/components/ui/WordTileBoard";
+import { useFlip } from "@/lib/motion";
 
 interface SentenceBuilderExerciseProps {
   word: WordDetail;
@@ -29,6 +31,13 @@ export default function SentenceBuilderExercise({
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [wrongAttempts, setWrongAttempts] = useState(0);
   const [shake, setShake] = useState(false);
+  // The bank keeps an empty slot where a word was taken and the answer zone is as tall as the bank: nothing moves
+  const [bankRef, bankHeight] = useBoxHeight<HTMLDivElement>();
+  // A tapped word glides between the bank and the sentence; the words after one taken out slide back
+  const flip = useFlip();
+  const zoneRef = useRef<HTMLDivElement>(null);
+  const captureZone = () =>
+    zoneRef.current?.querySelectorAll<HTMLElement>("[data-token]").forEach((el) => flip.capture(el.dataset.token!, el));
 
   // Stable references to callbacks and state to prevent infinite auto-check loops
   const onFallbackRef = useRef(onFallback);
@@ -157,6 +166,7 @@ export default function SentenceBuilderExercise({
   if (!data) return null;
 
   const correctWords = data.fullSentence.trim().split(/\s+/).filter(Boolean);
+  const stillFree = new Set(availableTokens.map((t) => t.id));
   const firstWordHint = correctWords[0];
   const allPlaced = availableTokens.length === 0 && placedTokens.length > 0;
   // After a wrong check: which placed words are not where they belong (only when the count matches the sentence)
@@ -197,9 +207,11 @@ export default function SentenceBuilderExercise({
         </div>
       </div>
 
-      {/* Sentence Construction Zone - constant height so it doesn't jump */}
+      {/* Sentence Construction Zone - as tall as the bank from the start, so it never grows and pushes the bank down */}
       <div
-        className={`rounded-2xl border-2 min-h-[92px] p-3.5 flex flex-wrap items-center gap-2 transition-colors duration-150 content-center ${
+        ref={zoneRef}
+        style={bankHeight ? { minHeight: bankHeight } : undefined}
+        className={`rounded-2xl border-2 min-h-[92px] p-3 flex flex-wrap items-center gap-2 transition-colors duration-150 content-center ${
           isCorrect === true
             ? "border-green-600 bg-green-50 dark:border-green-500 dark:bg-green-500/10"
             : isCorrect === false
@@ -217,16 +229,21 @@ export default function SentenceBuilderExercise({
           placedTokens.map((token) => (
             <button
               key={token.id}
-              onClick={() => handleRemoveToken(token)}
+              ref={flip.land(token.id)}
+              data-token={token.id}
+              onClick={() => {
+                captureZone();
+                handleRemoveToken(token);
+              }}
               disabled={isAnswered}
-              className={`min-h-11 px-4 rounded-xl text-base font-medium transition-colors active:scale-95 ${
+              className={`${TILE_SHAPE} min-h-11 px-4 rounded-xl border text-base font-medium transition-colors active:scale-95 motion-reduce:active:scale-100 ${
                 isCorrect === true
-                  ? "bg-green-600 text-white"
+                  ? "border-green-600 bg-green-600 text-white"
                   : isAnswered && isCorrect === false
                   ? "bg-red-50 dark:bg-red-500/10 text-red-800 dark:text-red-200 border border-red-600 dark:border-red-500 cursor-default"
                   : isCorrect === false
                   ? misplaced.has(token.id) || misplaced.size === 0
-                    ? "bg-red-600 text-white"
+                    ? "border-red-600 bg-red-600 text-white"
                     : "bg-green-50 dark:bg-green-500/10 text-green-800 dark:text-green-200 border border-green-600 dark:border-green-500"
                   : "bg-teal-50 dark:bg-teal-400/10 text-teal-800 dark:text-teal-200 border border-teal-700 dark:border-teal-400 hover:border-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:border-red-500 dark:hover:bg-red-500/10 dark:hover:text-red-300"
               }`}
@@ -237,7 +254,7 @@ export default function SentenceBuilderExercise({
         )}
       </div>
 
-      {/* Available Word Bank - constant min-height matching placed zone */}
+      {/* Available Word Bank - constant height: taken words leave an empty slot */}
       <div className="space-y-2">
         <div className="flex items-center justify-between text-sm text-slate-600 dark:text-zinc-400 px-1">
           <span>Ngân hàng từ vựng:</span>
@@ -258,27 +275,34 @@ export default function SentenceBuilderExercise({
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2 min-h-[92px] p-3 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border border-slate-200 dark:border-zinc-800 content-start">
-          {availableTokens.map((token) => (
-            <button
-              key={token.id}
-              onClick={() => handlePlaceToken(token)}
-              disabled={isAnswered}
-              className="min-h-11 px-4 rounded-xl text-base font-medium bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-700 shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:border-teal-700 hover:bg-teal-50 dark:hover:border-teal-400 dark:hover:bg-teal-400/10 transition-colors active:scale-95"
-            >
-              {token.text}
-            </button>
-          ))}
-          {availableTokens.length === 0 && placedTokens.length > 0 && (
-            <span className="text-sm text-slate-600 dark:text-zinc-400 italic my-auto mx-auto select-none">
-              {isAnswered && isCorrect
-                ? "Hoàn thành chính xác!"
-                : isAnswered && !isCorrect
-                ? "Đã hiển thị đáp án đúng"
-                : isCorrect === null
-                ? "Đã dùng hết từ. Bấm Kiểm tra bên dưới."
-                : "Đã chọn toàn bộ từ"}
-            </span>
+        <div
+          ref={bankRef}
+          className="flex flex-wrap gap-2 min-h-[92px] p-3 rounded-2xl bg-slate-50 dark:bg-zinc-800/50 border-2 border-slate-100 dark:border-zinc-800 content-start"
+        >
+          {/* In the bank's order: a word taken leaves its slot, and goes back to it */}
+          {data.tokens.map((token) =>
+            stillFree.has(token.id) ? (
+              <button
+                key={token.id}
+                ref={flip.land(token.id)}
+                onClick={(e) => {
+                  flip.capture(token.id, e.currentTarget);
+                  handlePlaceToken(token);
+                }}
+                disabled={isAnswered}
+                className={`${TILE_SHAPE} min-h-11 px-4 rounded-xl text-base font-medium bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-700 shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:border-teal-700 hover:bg-teal-50 dark:hover:border-teal-400 dark:hover:bg-teal-400/10 transition-colors active:scale-95 motion-reduce:active:scale-100`}
+              >
+                {token.text}
+              </button>
+            ) : (
+              <span
+                key={token.id}
+                aria-hidden="true"
+                className={`${TILE_SHAPE} min-h-11 px-4 rounded-xl text-base font-medium border border-dashed border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800 text-transparent select-none animate-in fade-in duration-fast`}
+              >
+                {token.text}
+              </span>
+            )
           )}
         </div>
       </div>

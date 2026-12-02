@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, GraduationCap, Languages, Play, SkipForward, Zap } from "lucide-react";
 import { getPattern, PATTERNS } from "@/data/patterns";
+import { allSituations } from "@/data/situations";
+import { getSituationProgress } from "@/services/talk/progress";
+import { LOCAL_METRICS_EVENT, markBossWeekDone, pendingWeeklyBoss, type WeeklyBossChallenge } from "@/services/localMetrics";
+import Conversation from "../talk/Conversation";
 import { tipForStage } from "@/data/grammarTips";
 import type { Pattern } from "@/types/pattern";
-import { averageTime, masteredCount, rapidPool, STEP_LABELS, STEPS, type PatternState } from "@/services/patterns/progress";
+import { STEP_LABELS, STEPS, averageTime, masteredCount, rapidPool, type PatternState } from "@/services/patterns/progress";
+import type { SentenceGameId } from "@/services/sentenceGames";
+import SentenceGamesView from "../talk/SentenceGamesView";
 import { buildRapidMix, buildStepTasks, type Task } from "@/services/patterns/session";
 import { SKIP_PASS, type DayPlan } from "@/services/roadmap/plan";
 import { GOAL_HINT, GOAL_LABEL, GOALS, type RoadmapGoal, type Stage } from "@/services/roadmap/stages";
@@ -105,6 +111,14 @@ function StageGrammar({ stageId, onOpenLesson }: { stageId: string; onOpenLesson
 export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKey?: number; onOpenGrammarLesson?: (lessonId: string) => void }) {
   const [session, setSession] = useState<Session | null>(null);
   const [translating, setTranslating] = useState(false);
+  const [game, setGame] = useState<SentenceGameId | null>(null);
+  const [boss, setBoss] = useState<{ challenge: WeeklyBossChallenge; runsBefore: number } | null>(null);
+  const [, setMetricsTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setMetricsTick((t) => t + 1);
+    window.addEventListener(LOCAL_METRICS_EVENT, bump);
+    return () => window.removeEventListener(LOCAL_METRICS_EVENT, bump);
+  }, []);
   const [day, setDay] = useState<{ stage: Stage; plan: DayPlan } | null>(null);
   const [skipTest, setSkipTest] = useState<Stage | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -128,6 +142,8 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
     if (prevResetKey.current === resetKey) return;
     prevResetKey.current = resetKey;
     setSession(null);
+    setBoss(null);
+    setGame(null);
     setTranslating(false);
     setDay(null);
     setSkipTest(null);
@@ -137,15 +153,40 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
   }, [resetKey]);
 
   useBackHandler(() => {
-    if (day) { setDay(null); return true; }
-    if (skipTest) { setSkipTest(null); return true; }
-    if (translating) { setTranslating(false); return true; }
-    if (session) { setSession(null); return true; }
-    if (changingGoal) { setChangingGoal(false); return true; }
+    if (boss) {
+      setBoss(null);
+      return true;
+    }
+    if (game) {
+      setGame(null);
+      return true;
+    }
+    if (day) {
+      setDay(null);
+      return true;
+    }
+    if (skipTest) {
+      setSkipTest(null);
+      return true;
+    }
+    if (translating) {
+      setTranslating(false);
+      return true;
+    }
+    if (session) {
+      setSession(null);
+      return true;
+    }
+    if (changingGoal) {
+      setChangingGoal(false);
+      return true;
+    }
     return false;
-  }, !!(day || skipTest || translating || session || changingGoal));
+  }, !!(boss || game || day || skipTest || translating || session || changingGoal));
 
-  const { road, states, minutes, stages, current, plan, aheadPlan, finishedCount, etaText, wantedLevel, startsLower } = useRoadmap();
+  const { road, states, minutes, speakingMinutes, track, fastProgress, stages, current, plan, aheadPlan, finishedCount, etaText, wantedLevel, startsLower } = useRoadmap();
+  // Weeks (and their boss) only exist on the 12-week track
+  const weeklyBoss = track === "fast" ? pendingWeeklyBoss(stages, road, allSituations()) : null;
   const [jumping, setJumping] = useState(false);
   // The next level of the path above the one being worked on: the learner can jump to it when they know this one
   const upperLevel = current ? stages.find((s) => s.level > current.level)?.level ?? null : null;
@@ -192,6 +233,34 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
     if (pool.length > 0) setSession({ title: "Hỏi đáp nhanh", kind: "rapid-mix", pattern: null, step: STEPS, tasks: buildRapidMix(pool, 8) });
   };
 
+  if (boss) {
+    return (
+      <div className={PAGE_CONTAINER}>
+        <div className="flex flex-col h-[calc(100dvh-7rem)] min-h-[26rem] max-w-2xl mx-auto w-full rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden">
+          <Conversation
+            situation={boss.challenge.situation}
+            challengeDefault
+            onBack={() => {
+              if (getSituationProgress(boss.challenge.situation.id).runs > boss.runsBefore) {
+                markBossWeekDone(boss.challenge.week);
+                setNotice(`Đã vượt qua Thử thách cuối Tuần ${boss.challenge.week}!`);
+              }
+              setBoss(null);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (game) {
+    return (
+      <div className={PAGE_CONTAINER}>
+        <SentenceGamesView initialGame={game} onBack={() => setGame(null)} />
+      </div>
+    );
+  }
+
   if (day) {
     return (
       <div className={PAGE_CONTAINER}>
@@ -199,6 +268,7 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
           <DaySession
             stage={day.stage}
             plan={day.plan}
+            budgetMinutes={speakingMinutes}
             stageWordsNotice={notice}
             onOpenGrammarLesson={onOpenGrammarLesson}
             onExit={() => setDay(null)}
@@ -311,7 +381,7 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
             </div>
             {plan.tasks.length > 0 ? (
               <Button size="lg" block onClick={startDay}>
-                <Play className="w-5 h-5" /> Bắt đầu hôm nay (~{plan.minutes} phút)
+                <Play className="w-5 h-5" aria-hidden="true" /> Bắt đầu hôm nay (~{plan.minutes} phút)
               </Button>
             ) : (
               <p className="rounded-xl bg-slate-50 dark:bg-zinc-800/50 px-3 py-2.5 text-sm text-slate-700 dark:text-zinc-300">
@@ -319,7 +389,7 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
                 {aheadPlan && aheadPlan.tasks.length > 0 && (
                   <span className="block mt-2">
                     <Button variant="secondary" size="md" block onClick={() => begin(current, aheadPlan)}>
-                      <Play className="w-4 h-4" /> Học tiếp bước sau ngay (~{aheadPlan.minutes} phút)
+                      <Play className="w-4 h-4" aria-hidden="true" /> Học tiếp bước sau ngay (~{aheadPlan.minutes} phút)
                     </Button>
                   </span>
                 )}
@@ -330,9 +400,11 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
                 <ProgressBar value={(finishedCount / Math.max(1, stages.length)) * 100} />
               </div>
               <p className="text-sm text-slate-500 dark:text-zinc-400">
-                {finishedCount >= 3
-                  ? `Đã xong ${finishedCount}/${stages.length} chặng · còn ${etaText} nếu học ${minutes} phút mỗi ngày`
-                  : `Đã xong ${finishedCount}/${stages.length} chặng · Chặng này ~${plan.minutes} phút`}
+                {track === "fast"
+                  ? `${fastProgress.label} · Chặng này ~${plan.minutes} phút`
+                  : finishedCount >= 3
+                    ? `Đã xong ${finishedCount}/${stages.length} chặng · còn ${etaText} nếu học ${minutes} phút mỗi ngày`
+                    : `Đã xong ${finishedCount}/${stages.length} chặng · Chặng này ~${plan.minutes} phút`}
               </p>
             </div>
             {startsLower && (
@@ -386,7 +458,7 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
         ) : (
           <Card className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300">
-              <Check className="h-5 w-5" />
+              <Check className="h-5 w-5" aria-hidden="true" />
             </span>
             <p className="text-sm text-slate-700 dark:text-zinc-300">
               🎉 Bạn đã đi hết lộ trình {level}! Bạn vẫn luyện thêm bằng "Hỏi đáp nhanh" và "Dịch câu" bên dưới.
@@ -394,9 +466,35 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
           </Card>
         )}
 
+        {weeklyBoss && (
+          <Card className="space-y-2.5 border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/20">
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-amber-950 dark:text-amber-100">
+                Thử thách trùm Tuần {weeklyBoss.week}: Nói trọn 2 hội thoại
+              </p>
+              <p className="text-xs text-amber-900/90 dark:text-amber-200/90">
+                Trộn 2 tình huống bạn vừa hoàn thành ({weeklyBoss.stageTitles[0]} + {weeklyBoss.stageTitles[1]}), không xem gợi ý.
+              </p>
+            </div>
+            <Button
+              size="md"
+              variant="secondary"
+              block
+              onClick={() =>
+                setBoss({
+                  challenge: weeklyBoss,
+                  runsBefore: getSituationProgress(weeklyBoss.situation.id).runs,
+                })
+              }
+            >
+              <Play className="w-4 h-4" aria-hidden="true" /> Bắt đầu thử thách Tuần {weeklyBoss.week}
+            </Button>
+          </Card>
+        )}
+
         {PATTERNS.length > 0 && (
           <div className="grid gap-2 sm:grid-cols-2">
-            <button onClick={() => setTranslating(true)} className="min-w-0 text-left rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 md:p-4 flex items-center gap-3 shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:border-teal-600/50">
+            <button onClick={() => setTranslating(true)} className="motion-lift min-w-0 text-left rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 md:p-4 flex items-center gap-3 shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:border-teal-600/50">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300">
                 <Languages className="w-5 h-5" />
               </span>
@@ -406,7 +504,7 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
               </span>
             </button>
             {poolSize > 0 && (
-              <button onClick={rapid} className="min-w-0 text-left rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 md:p-4 flex items-center gap-3 shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:border-teal-600/50">
+              <button onClick={rapid} className="motion-lift min-w-0 text-left rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 md:p-4 flex items-center gap-3 shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:border-teal-600/50">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300">
                   <Zap className="w-5 h-5" />
                 </span>
@@ -421,13 +519,49 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
           </div>
         )}
 
+        {PATTERNS.length > 0 && (
+          <Card className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100">Trò chơi luyện câu (≤2 phút)</p>
+              <span className="text-xs text-slate-500 dark:text-zinc-400">Nghe · Xếp · Nói nhanh</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setGame("ask_answer")}
+                className="motion-lift min-h-12 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-800/60 px-2.5 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-200 hover:border-teal-600/60"
+              >
+                Hỏi – đáp
+              </button>
+              <button
+                type="button"
+                onClick={() => setGame("order_dialogue")}
+                className="motion-lift min-h-12 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-800/60 px-2.5 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-200 hover:border-teal-600/60"
+              >
+                Xếp hội thoại
+              </button>
+              <button
+                type="button"
+                onClick={() => setGame("speed_speak")}
+                className="motion-lift min-h-12 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-800/60 px-2.5 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-200 hover:border-teal-600/60"
+              >
+                Nói nhanh
+              </button>
+            </div>
+          </Card>
+        )}
+
         <div className="space-y-2">
           <h3 className="pt-2 text-sm font-semibold text-slate-500 dark:text-zinc-400">Các chặng</h3>
           {stages.map((stage, i) => {
             const status = road.done.includes(stage.id) ? "done" : road.skipped.includes(stage.id) ? "skipped" : stage === current ? "current" : "later";
             const isOpen = open === stage.id;
             return (
-              <div key={stage.id} className={`rounded-2xl border ${status === "current" ? "border-teal-600/60 dark:border-teal-500/50" : "border-slate-200 dark:border-zinc-800"} bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)]`}>
+              // A closed stage row lifts under the mouse like the other cards that open something (not once open)
+              <div
+                key={stage.id}
+                className={`${isOpen ? "" : "motion-lift"} rounded-2xl border ${status === "current" ? "border-teal-600/60 dark:border-teal-500/50" : "border-slate-200 dark:border-zinc-800"} bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)]`}
+              >
                 <button onClick={() => setOpen(isOpen ? null : stage.id)} className="w-full min-h-14 flex items-center gap-3 p-3.5 text-left" aria-expanded={isOpen}>
                   <span
                     className={`shrink-0 w-8 h-8 rounded-full text-xs font-bold inline-flex items-center justify-center ${
@@ -438,7 +572,7 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
                           : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300"
                     }`}
                   >
-                    {status === "done" || status === "skipped" ? <Check className="w-4 h-4" /> : i + 1}
+                    {status === "done" || status === "skipped" ? <Check className="w-4 h-4" aria-hidden="true" /> : i + 1}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-slate-900 dark:text-zinc-100">{stage.title}</span>
@@ -456,7 +590,7 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
                       const s = stateOf(p);
                       const avg = averageTime(s);
                       return (
-                        <button key={p.id} onClick={() => learn(p)} className="w-full text-left rounded-xl border border-slate-200 dark:border-zinc-800 p-3 space-y-0.5 hover:border-teal-600/50">
+                        <button key={p.id} onClick={() => learn(p)} className="motion-lift w-full text-left rounded-xl border border-slate-200 dark:border-zinc-800 p-3 space-y-0.5 hover:border-teal-600/50">
                           <span className="flex items-center justify-between gap-2">
                             <span className="min-w-0 font-semibold text-slate-900 dark:text-zinc-100">{p.frame_en}</span>
                             <StepDots step={s.step} />

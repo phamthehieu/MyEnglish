@@ -25,6 +25,7 @@ import { persistKeyNow } from "./storageBackup";
 import { KNOWN_DIFFICULTY, knownCheckDays, notifyWordsChanged } from "./reviewRecorder";
 import { reviewLogBefore } from "./smartReview";
 import { MASTERED_STABILITY_DAYS } from "./progress";
+import { isFastTrack } from "./learnerProfile";
 import {
   CATALOG_LEVEL_COUNTS,
   CATALOG_VERSION,
@@ -422,8 +423,13 @@ async function doTopUp({ target, now = new Date() }: { target?: number; now?: Da
   }
 
   // Runs every minute: with a full buffer this is the only query (the deck scan below is skipped)
-  const need = goal - (await countWaitingWords());
+  let need = goal - (await countWaitingWords());
   if (need <= 0) return { added: 0, exhausted: lastTopUp?.levels === levelsKey ? lastTopUp.exhausted : false };
+
+  // The 12-week track learns the words of its stages (current and next), nothing else: the Oxford deck stays in its
+  // tab (words picked there or learned early still come in), never fed to Today's "từ của chặng" when the stages
+  // have no word left to add. Not "exhausted": the next stage brings more.
+  if (isFastTrack()) return { added: await pullFastStageWords(need, now).catch(() => 0), exhausted: false };
 
   const available = await availableByLevel(setting.levels);
   const left = Object.values(available).reduce((a, b) => a + (b ?? 0), 0);
@@ -452,6 +458,74 @@ async function doTopUp({ target, now = new Date() }: { target?: number; now?: Da
     writeSetting({ ...latest, drawn });
   }
   return { added: created.length, exhausted: left - created.length <= 0 };
+}
+
+/**
+ * In fast track, top up "Học từ mới" from current & next stage `wordContexts` (keeping stage sentence
+ * examples) instead of general Oxford frequency order (A4).
+ */
+/** A stage word (lower case) → its deck entry id, or null when it is not in the deck */
+const stageWordEntryIds = new Map<string, string | null>();
+
+async function pullFastStageWords(need: number, now: Date): Promise<number> {
+  if (need <= 0) return 0;
+  const [{ PATTERNS }, { buildPathStages }, { getRoadmap }, { chosenLevel }, { getCurrentAndNextStageWordContexts }] =
+    await Promise.all([
+      import("@/data/patterns"),
+      import("./roadmap/stages"),
+      import("./roadmap/state"),
+      import("./learnerProfile"),
+      import("./roadmap/words"),
+    ]);
+  const road = getRoadmap();
+  const level = chosenLevel();
+  const fromLevel = level && level !== "A0" ? level : "A1";
+  const stages = buildPathStages(PATTERNS, road.goal ?? "all", fromLevel);
+  const contexts = getCurrentAndNextStageWordContexts(stages, road);
+  if (contexts.length === 0) return 0;
+
+  // Each stage word resolved to its deck entry once (the words of a stage never change)
+  await ensureCatalogSeeded();
+  const resolved: Array<{ item: (typeof contexts)[number]; entryId: string }> = [];
+  for (const item of contexts) {
+    const key = item.word.trim().toLowerCase();
+    if (!stageWordEntryIds.has(key)) {
+      const [entry] = await findCatalogWord(item.word).catch(() => []);
+      stageWordEntryIds.set(key, entry?.id ?? null);
+    }
+    const entryId = stageWordEntryIds.get(key);
+    if (entryId) resolved.push({ item, entryId });
+  }
+  if (resolved.length === 0) return 0;
+
+  // Only words not in the word bank yet, and never one the learner deleted. Pulling a word that is already there
+  // rewrites its dates and example on every top-up (and sends the row to sync each time).
+  const db = await getDatabase();
+  const ids = [...new Set(resolved.map((r) => r.entryId))];
+  const placeholders = ids.map((_, i) => `$${i + 1}`).join(", ");
+  const [inBank, deleted] = await Promise.all([
+    db.select<Array<{ catalog_id: string }>>(`SELECT catalog_id FROM words WHERE catalog_id IN (${placeholders})`, ids),
+    db
+      .select<Array<{ key: string }>>(`SELECT key FROM sync_tombstones WHERE kind = 'word' AND key IN (${placeholders})`, ids)
+      .catch(() => [] as Array<{ key: string }>),
+  ]);
+  const skip = new Set<string>([...inBank.map((r) => r.catalog_id), ...deleted.map((r) => r.key)]);
+
+  let added = 0;
+  for (const { item, entryId } of resolved) {
+    if (added >= need) break;
+    if (skip.has(entryId)) continue;
+    // Two spellings of a stage word can lead to the same entry: pull it once
+    skip.add(entryId);
+    const res = await pullWordFromDeck(item.word, item.en ?? null, {
+      sentenceVn: item.vi ?? null,
+      origin: "stage",
+      stageId: item.stageId,
+      now,
+    });
+    if (res.status === "added") added++;
+  }
+  return added;
 }
 
 /**
@@ -884,6 +958,7 @@ export interface PullWordOptions {
   sentenceVn?: string | null;
   origin?: string | null;
   stageId?: string | null;
+  now?: Date;
 }
 
 /**
@@ -898,7 +973,7 @@ export async function pullWordFromDeck(
   await ensureCatalogSeeded();
   const [entry] = await findCatalogWord(text);
   if (!entry) return { status: "not_in_deck", word: text.trim() };
-  const status = await learnEarly(entry.id);
+  const status = await learnEarly(entry.id, options?.now);
   const db = await getDatabase();
   const rows = await db.select<Array<{ id: string }>>(`SELECT id FROM words WHERE catalog_id = $1`, [entry.id]);
   const wordId = rows[0]?.id;

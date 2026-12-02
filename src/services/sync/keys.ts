@@ -51,6 +51,12 @@ export const SYNCED_KV: Record<string, KvStrategy> = {
   myenglish_starter_decks_v1: "lww",
   myenglish_foundation_mode_v1: "lww",
   myenglish_simple_mode_v1: "lww",
+  // The learning track ("fast" | "full"), the day the 12-week count starts, the dismissed invite and the day-one
+  // win: a second device must show the same path and week, not the full track and the invite again
+  myenglish_learning_track_v1: "lww",
+  myenglish_fast_track_started_v1: "lww",
+  myenglish_fast_track_invite_dismissed_v1: "lww",
+  myenglish_day1_quickwin_v1: "lww",
   myenglish_pretest_enabled_v1: "lww",
   myenglish_auto_replenish_settings_v1: "lww",
   myenglish_mnemonics_v1: "unionObj",

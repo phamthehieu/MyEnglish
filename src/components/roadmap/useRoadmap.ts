@@ -4,10 +4,10 @@ import { getDailyGoal } from "@/services/streak";
 import { allocateDailyBudget, chosenDailyMinutes } from "../dashboard/todayPlan";
 import { getStudyLevels } from "@/services/vocabFeed";
 import type { StudyLevel } from "@/services/vocabCatalog";
-import { chosenLevel } from "@/services/learnerProfile";
+import { chosenLevel, getFastTrackStartDay, getLearningTrack } from "@/services/learnerProfile";
 import { allPatternStates, completeStep, duePatterns, PATTERNS_UPDATED_EVENT, STEPS } from "@/services/patterns/progress";
 import { buildDayPlan } from "@/services/roadmap/plan";
-import { buildPathStages, estimateDays } from "@/services/roadmap/stages";
+import { buildPathStages, estimateDays, fastTrackProgress, fastTrackWeek } from "@/services/roadmap/stages";
 import { currentStage, getRoadmap, isFinished, markDone, ROADMAP_EVENT } from "@/services/roadmap/state";
 
 /**
@@ -22,12 +22,14 @@ export function useRoadmap() {
     window.addEventListener(PATTERNS_UPDATED_EVENT, refresh);
     window.addEventListener(ROADMAP_EVENT, refresh);
     window.addEventListener("myenglish-study-levels-changed", refresh);
+    window.addEventListener("myenglish-profile-updated", refresh);
     // The daily goal (the minutes a day) changed
     window.addEventListener("myenglish-activity-updated", refresh);
     return () => {
       window.removeEventListener(PATTERNS_UPDATED_EVENT, refresh);
       window.removeEventListener(ROADMAP_EVENT, refresh);
       window.removeEventListener("myenglish-study-levels-changed", refresh);
+      window.removeEventListener("myenglish-profile-updated", refresh);
       window.removeEventListener("myenglish-activity-updated", refresh);
     };
   }, []);
@@ -38,9 +40,11 @@ export function useRoadmap() {
   const minutes = chosenDailyMinutes(getDailyGoal());
   const studyLevels = getStudyLevels();
   const profileLevel = chosenLevel();
-  const speakingMinutes = road.goal
-    ? allocateDailyBudget(minutes, { hasSpeaking: true, hasVocab: true, level: profileLevel }).speakingMinutes
-    : minutes;
+  const track = getLearningTrack();
+  const speakingMinutes =
+    road.goal || track === "fast"
+      ? allocateDailyBudget(minutes, { hasSpeaking: true, hasVocab: true, level: profileLevel, track }).speakingMinutes
+      : minutes;
   const wantedLevel: StudyLevel =
     profileLevel && profileLevel !== "A0" && studyLevels.includes(profileLevel as StudyLevel)
       ? (profileLevel as StudyLevel)
@@ -75,10 +79,35 @@ export function useRoadmap() {
   }, [sentBack]);
   const finishedCount = stages.filter((s) => isFinished(road, s.id)).length;
   const aheadPlan = current && plan?.waiting ? buildDayPlan(current, road, states, duePatterns().filter((id) => (states[id]?.step ?? 0) >= STEPS), speakingMinutes, undefined, true) : null;
+  // Situations really spoken (a skipped stage is finished, but was not said), and the calendar week of the track
+  const spokenCount = stages.filter((s) => road.done.includes(s.id)).length;
+  const fastProgress = fastTrackProgress(spokenCount, track === "fast" ? fastTrackWeek(getFastTrackStartDay()) : 1);
   const etaDays = estimateDays(
     stages.filter((s) => !isFinished(road, s.id)),
-    minutes
+    road.goal || track === "fast" ? speakingMinutes : minutes
   );
-  const etaText = etaDays <= 14 ? `${etaDays} ngày` : etaDays <= 60 ? `khoảng ${Math.round(etaDays / 7)} tuần` : `khoảng ${Math.round(etaDays / 30)} tháng`;
-  return { road, states, minutes, stages, current, plan, aheadPlan, finishedCount, etaText, wantedLevel, startsLower };
+  const etaText =
+    track === "fast"
+      ? fastProgress.label
+      : etaDays <= 14
+        ? `${etaDays} ngày`
+        : etaDays <= 60
+          ? `khoảng ${Math.round(etaDays / 7)} tuần`
+          : `khoảng ${Math.round(etaDays / 30)} tháng`;
+  return {
+    road,
+    states,
+    minutes,
+    speakingMinutes,
+    track,
+    fastProgress,
+    stages,
+    current,
+    plan,
+    aheadPlan,
+    finishedCount,
+    etaText,
+    wantedLevel,
+    startsLower,
+  };
 }

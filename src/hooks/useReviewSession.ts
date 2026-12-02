@@ -26,6 +26,7 @@ import {
   pickExample,
   prepareContextMatch,
   prepareMeaningMatch,
+  batchMeaningMatchGroup,
   freeWritingUsedToday,
   FREE_WRITING_PER_DAY,
   MATURE_STABILITY_DAYS,
@@ -404,15 +405,36 @@ export function useReviewSession({
    * Checked here (not only by the exercise's own onFallback) because a fallback requested while the card
    * is being set up is cleared by resetCardState, which left an empty card on screen.
    */
-  const playableOrFallback = (type: ExerciseType, card: ReviewCard): ExerciseType => {
+  const playableOrFallback = (type: ExerciseType, card: ReviewCard, preferWords: readonly WordDetail[] = []): ExerciseType => {
     const pool = distractorPool && distractorPool.length >= 4 ? distractorPool : (wordsToReview as WordDetail[]);
     const upcoming = new Set(queue.slice(currentIndex + 1).map((c) => c.id));
     if (type === "cloze" && !pickExample(card)) return "spelling";
     if (type === "reverse_cloze" && !pickExample(card)) return "multiple_choice";
     if (type === "context_match" && prepareContextMatch(card, pool, upcoming).length < 3) return "multiple_choice";
-    if (type === "meaning_match" && prepareMeaningMatch(card, pool, upcoming).length < 3) return "multiple_choice";
+    if (type === "meaning_match" && prepareMeaningMatch(card, pool, upcoming, undefined, preferWords).length < 3) return "multiple_choice";
     return type;
   };
+
+  // C1: each group of new words introduced in this session ends with a meaning match of the group's words
+  const matchedBatchesRef = useRef<Set<number>>(new Set());
+  const cardKeyOf = (c: ReviewCard) => `${c.id}:${c.direction}`;
+  /** The group of new words this card's turn closes (see batchMeaningMatchGroup), or null */
+  const batchMatchAt = (key: string, idx: number) =>
+    batchMeaningMatchGroup(recallsAfterIntroRef.current, key, {
+      matched: matchedBatchesRef.current,
+      moreNewComing: queue
+        .slice(idx + 1)
+        .some((c) => !introducedAtRef.current.has(cardKeyOf(c)) && (needsIntro(c) || needsRelearnIntro(c))),
+    });
+  // The words of the group the current turn closes (the current one among them), or null
+  const batchMatchWords = useMemo(() => {
+    if (!currentWord || isIntroCard || fallbackMode || mode !== "mixed") return null;
+    const group = batchMatchAt(currentKey, currentIndex);
+    if (!group) return null;
+    const byKey = new Map(queue.map((c) => [cardKeyOf(c), c] as const));
+    return group.keys.map((k) => byKey.get(k)).filter((c): c is ReviewCard => !!c);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, currentWord, fallbackMode, isIntroCard, currentKey, currentIndex]);
 
   // Adaptive exercise type calculation
   const effectiveExerciseType: ExerciseType = useMemo(() => {
@@ -420,14 +442,18 @@ export function useReviewSession({
     if (fallbackMode) return fallbackMode;
     if (mode !== "mixed") return currentWord ? playableOrFallback(mode as ExerciseType, currentWord) : (mode as ExerciseType);
     if (!currentWord) return "flip";
-    // Second recall after this session's introduction: the word built from its letters. Typing it whole minutes
-    // after meeting it was too hard to remember anything from; typing comes on later days (selectExerciseType).
     const recalls = recallsAfterIntroRef.current.get(currentKey);
+    // The group's match takes the second recall of its last word; when too few words can be matched, the
+    // usual letter tiles stay
+    if (batchMatchWords && playableOrFallback("meaning_match", currentWord, batchMatchWords) === "meaning_match") {
+      return "meaning_match";
+    }
     if (recalls === 1) return "letter_tiles";
-    // Quiz after the introduction: ALWAYS multiple choice first (recognition before production)
-    // to build passive familiarity with meaning and spelling before asking to build letters.
+    // Quiz after the introduction: one new word in two is heard (listening), the others read (multiple choice).
+    // By its place among the session's new words: a word just met has no review count to rotate on yet.
     if (recalls === 0 || (introducedAtRef.current.has(currentKey) && isNewCard(currentWord))) {
-      return "multiple_choice";
+      const order = [...recallsAfterIntroRef.current.keys()].indexOf(currentKey);
+      return (order >= 0 ? order : (currentWord.srs?.reps ?? 0)) % 2 === 1 ? "listening" : "multiple_choice";
     }
     const picked = selectExerciseType(currentWord);
     // Mature recall cards sometimes get output practice: recall the word and write a sentence with it,
@@ -445,7 +471,7 @@ export function useReviewSession({
     }
     return playableOrFallback(picked, currentWord);
     // currentIndex: the second recall is the same card object under the same key, later in the queue
-  }, [mode, currentWord, fallbackMode, isIntroCard, currentKey, currentIndex, knownCheck, aiReady]);
+  }, [mode, currentWord, fallbackMode, isIntroCard, currentKey, currentIndex, knownCheck, aiReady, batchMatchWords]);
 
   /**
    * A new word's first quiz (a choice among four): the learner first recalls the meaning without the options,
@@ -846,6 +872,11 @@ export function useReviewSession({
       const card = currentWord;
       setQueue((prev) => [...prev, card]);
       nextQueueLength += 1;
+    }
+    // A group's match is offered once: failed, the word goes back to its usual second recall
+    if (activeExType === "meaning_match" && recallsAfterIntro === 1) {
+      const group = batchMatchAt(cardKey, currentIndex);
+      if (group) matchedBatchesRef.current.add(group.index);
     }
     if (recallsAfterIntro !== undefined && rating !== Rating.Again) recallsAfterIntroRef.current.set(cardKey, recallsAfterIntro + 1);
     return { nextQueueLength, reviewCountAfter: nextReviewCount };
@@ -1251,6 +1282,7 @@ export function useReviewSession({
     currentIndex,
     currentWord,
     effectiveExerciseType,
+    batchMatchWords,
     isIntroCard,
     handleIntroDone,
     introSayPassed,

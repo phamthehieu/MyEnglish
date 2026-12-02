@@ -20,6 +20,8 @@ import { setMainSessionActive } from "@/services/activeSession";
 import { asrAvailable, cancelListening, finishListening, prepareListening, startListening } from "@/services/pronunciationCheck";
 import { playSound } from "@/services/sound";
 import { DayFlowNext, useDayFlow } from "@/components/dashboard/DayFlowContext";
+import { TILE_SHAPE, useBoxHeight } from "@/components/ui/WordTileBoard";
+import { useFlip } from "@/lib/motion";
 import type { TodayTaskId } from "@/components/dashboard/todayPlan";
 
 interface GrammarPlayerProps {
@@ -657,6 +659,11 @@ interface QuestionProps {
 function Question({ entry, task, hinted, busy, onHint, onNext, onHide, onFinishEarly, onOpenLesson }: QuestionProps) {
   const [values, setValues] = useState<string[]>(() => initialValues(task));
   const [placed, setPlaced] = useState<number[]>([]);
+  // The word bank keeps an empty slot for each word taken and the answer box is as tall as the bank: nothing moves
+  const [bankRef, bankHeight] = useBoxHeight<HTMLDivElement>();
+  // A tapped word glides between the bank and the answer (keys "t<i>": the answer side, "b<i>": the bank side, so
+  // the bank's own button never takes the glide meant for the answer); the words after one taken out slide back
+  const flip = useFlip();
   const [picked, setPicked] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -836,20 +843,33 @@ function Question({ entry, task, hinted, busy, onHint, onNext, onHide, onFinishE
     </p>
   );
 
-  const chip = (tile: string, key: string | number, onClick: () => void) => (
+  // "box": in the answer box, the size of the bank's tiles (a word does not shrink when it moves); "inline": in the
+  // blank of the sentence
+  const chip = (tile: string, key: string | number, tileIndex: number, onClick: () => void, size: "box" | "inline") => (
     <button
       key={key}
+      ref={flip.land(`t${tileIndex}`)}
+      data-flip={tileIndex}
       type="button"
       disabled={answered}
-      onClick={onClick}
-      className="min-h-9 px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-400/10 text-teal-800 dark:text-teal-200 text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-500/10 disabled:hover:bg-teal-50 dark:disabled:hover:bg-teal-400/10 transition-colors break-words"
+      onClick={(e) => {
+        e.currentTarget.parentElement
+          ?.querySelectorAll<HTMLElement>("[data-flip]")
+          .forEach((el) => flip.capture(`t${el.dataset.flip}`, el));
+        flip.capture(`b${tileIndex}`, e.currentTarget);
+        onClick();
+      }}
+      className={`${TILE_SHAPE} ${
+        size === "box" ? "min-h-11 px-3.5 py-2 rounded-xl border border-teal-200 dark:border-teal-800 text-base" : "min-h-9 px-3 py-1 rounded-full text-sm"
+      } bg-teal-50 dark:bg-teal-400/10 text-teal-800 dark:text-teal-200 font-semibold hover:bg-red-50 dark:hover:bg-red-500/10 disabled:hover:bg-teal-50 dark:disabled:hover:bg-teal-400/10 transition-colors`}
       title={answered ? undefined : "Bấm để bỏ từ này"}
     >
       {tile}
     </button>
   );
 
-  const placedChips = placed.map((ti, pos) => chip(tiles[ti] ?? "", `${pos}-${ti}`, () => setPlaced((prev) => prev.filter((_, p) => p !== pos))));
+  const placedChips = (size: "box" | "inline") =>
+    placed.map((ti, pos) => chip(tiles[ti] ?? "", `${pos}-${ti}`, ti, () => setPlaced((prev) => prev.filter((_, p) => p !== pos)), size));
 
   const renderOptionsBody = () => {
     const options = task.options ?? [];
@@ -982,27 +1002,37 @@ function Question({ entry, task, hinted, busy, onHint, onNext, onHide, onFinishE
           <PromptText
             prompt={task.prompt}
             underline={task.underline}
-            renderBlank={() => (intoBlank ? <Slot tone={tone}>{placed.length > 0 ? placedChips : "____"}</Slot> : <Slot>____</Slot>)}
+            renderBlank={() => (intoBlank ? <Slot tone={tone}>{placed.length > 0 ? placedChips("inline") : "____"}</Slot> : <Slot>____</Slot>)}
           />
         </p>
         {givenLine}
         {!intoBlank && (
-          <div className={`min-h-14 p-2.5 rounded-2xl border-2 border-dashed flex flex-wrap items-center gap-1.5 ${TONE_BOX[tone]}`}>
+          <div
+            style={bankHeight ? { minHeight: bankHeight } : undefined}
+            className={`min-h-14 p-2.5 rounded-2xl border-2 border-dashed flex flex-wrap items-center content-start gap-1.5 ${TONE_BOX[tone]}`}
+          >
             {placed.length === 0 ? (
               <span className="text-sm text-slate-500 dark:text-zinc-400">Chạm vào các từ bên dưới để ghép câu...</span>
             ) : (
-              placedChips
+              placedChips("box")
             )}
           </div>
         )}
-        <div className="flex flex-wrap gap-2 justify-center p-3 rounded-2xl bg-slate-50 dark:bg-zinc-950/40 border border-slate-200 dark:border-zinc-800">
+        <div
+          ref={bankRef}
+          className="flex flex-wrap gap-1.5 justify-center p-2.5 rounded-2xl bg-slate-50 dark:bg-zinc-950/40 border-2 border-slate-100 dark:border-zinc-800"
+        >
           {tiles.map((tile, i) => (
             <button
               key={i}
+              ref={flip.land(`b${i}`)}
               type="button"
               disabled={answered || placedSet.has(i)}
-              onClick={() => setPlaced((prev) => (prev.includes(i) ? prev : [...prev, i]))}
-              className={`min-h-11 px-3.5 py-2 rounded-xl border text-base font-semibold shadow-sm transition-colors break-words ${
+              onClick={(e) => {
+                flip.capture(`t${i}`, e.currentTarget);
+                setPlaced((prev) => (prev.includes(i) ? prev : [...prev, i]));
+              }}
+              className={`${TILE_SHAPE} min-h-11 px-3.5 py-2 rounded-xl border text-base font-semibold shadow-sm transition-colors ${
                 placedSet.has(i)
                   ? "border-dashed border-slate-200 dark:border-zinc-800 bg-transparent text-transparent select-none shadow-none"
                   : "border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-slate-800 dark:text-zinc-100 hover:border-teal-600 hover:bg-teal-50/50 dark:hover:bg-teal-400/10"

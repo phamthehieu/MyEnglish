@@ -24,7 +24,8 @@ import { ensureGrammarBookSeeded } from "@/services/grammarBook";
 import { hasChosenInitialTenses } from "@/services/grammarPath";
 import { markVocabDeckMigrated, needsVocabMigration } from "@/services/vocabReset";
 import { syncWeeklyRewards } from "@/services/weeklyChallenges";
-import { isSimpleMode } from "@/services/learnerProfile";
+import { isFastTrack, isSimpleMode } from "@/services/learnerProfile";
+import { PATTERNS_AUTOSTART_KEY } from "./dashboard/runTask";
 import { countWordStatus } from "@/services/wordStatus";
 import {
   getRetrievabilityInfo,
@@ -45,6 +46,8 @@ import LevelUpModal from "./LevelUpModal";
 import VoiceModelSheet from "./VoiceModelSheet";
 import StorageWarning from "./StorageWarning";
 import { useBackHandler } from "@/lib/backNavigation";
+import { usePresence } from "@/lib/motion";
+import { EXIT_MOTION } from "./ui/kit";
 
 // Tabs and modals that are not visible on startup are loaded on demand to keep the initial bundle small
 const FlashcardReview = lazy(() => import("./FlashcardReview"));
@@ -198,6 +201,8 @@ export default function MainDashboard({
     body?: string;
     confirmText?: string;
   } | null>(null);
+  // Closed: the popup fades out (its last text kept) instead of vanishing
+  const exitConfirmShown = usePresence(confirmExitNav);
 
   /**
    * If a review session has already completed (reached SessionSummary), automatically finalize it
@@ -350,6 +355,10 @@ export default function MainDashboard({
     return () => clearTimeout(id);
   }, [startNotice]);
   const [autoReplenishBanner, setAutoReplenishBanner] = useState<AutoReplenishSummary | null>(null);
+  // The notices at the top leave with a short fade instead of vanishing (the last one stays on screen while it goes)
+  const toastShown = usePresence(globalToast);
+  const startNoticeShown = usePresence(startNotice);
+  const replenishShown = usePresence(autoReplenishBanner);
   const [expandedTerms, toggleTermExpanded] = useToggleMap();
   const [expandedQueueItems, toggleQueueItemExpand] = useToggleMap();
   const [activityVersion, setActivityVersion] = useState(0);
@@ -660,7 +669,16 @@ export default function MainDashboard({
     setVocabSetup((v) => (v === "levels" && hasChosenStudyLevels() ? null : v));
     await refreshWords();
     setActivityVersion((v) => v + 1);
-    if (startNow) setPendingAutoStart(true);
+    if (startNow) {
+      if (isFastTrack()) {
+        try {
+          sessionStorage.setItem(PATTERNS_AUTOSTART_KEY, "1");
+        } catch {}
+        setActiveTab("patterns");
+      } else {
+        setPendingAutoStart(true);
+      }
+    }
   };
 
   useEffect(() => {
@@ -1434,26 +1452,29 @@ export default function MainDashboard({
     {/* h-full, not h-screen: with the interface scale (zoom on <html>) 100vh is taller than the window */}
     <div className="flex h-full w-full overflow-hidden bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans selection:bg-cyan-500 selection:text-white relative">
       {/* GLOBAL NOTIFICATION INTERACTIVE TOAST */}
-      {globalToast && (
+      {toastShown.value && (
         <GlobalToast
-          globalToast={globalToast}
+          globalToast={toastShown.value}
           handleOpenReview={handleOpenReview}
           setGlobalToast={setGlobalToast}
+          exiting={toastShown.exiting}
         />
       )}
 
       {/* NOTHING TO STUDY: why, and where to pick levels / words */}
-      {startNotice && (
+      {startNoticeShown.value && (
         <div
           role="status"
-          className="fixed top-[calc(env(safe-area-inset-top)+0.75rem)] inset-x-3 mx-auto max-w-sm md:inset-x-auto md:right-5 md:mx-0 md:w-full z-50 bg-white dark:bg-zinc-900 border-2 border-cyan-500/80 rounded-2xl shadow-2xl p-4 flex items-start gap-3 animate-in slide-in-from-top-4 duration-300"
+          className={`fixed top-[calc(env(safe-area-inset-top)+0.75rem)] inset-x-3 mx-auto max-w-sm md:inset-x-auto md:right-5 md:mx-0 md:w-full z-50 bg-white dark:bg-zinc-900 border-2 border-cyan-500/80 rounded-2xl shadow-2xl p-4 flex items-start gap-3 ${
+            startNoticeShown.exiting ? EXIT_MOTION.top : "animate-in slide-in-from-top-4 duration-300"
+          }`}
         >
           <div className="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
             <Layers className="w-5 h-5" />
           </div>
           <div className="flex-1 min-w-0 select-text">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white">{startNotice.title}</h4>
-            <p className="text-xs text-slate-600 dark:text-zinc-300 mt-1 leading-snug">{startNotice.body}</p>
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white">{startNoticeShown.value.title}</h4>
+            <p className="text-xs text-slate-600 dark:text-zinc-300 mt-1 leading-snug">{startNoticeShown.value.body}</p>
             <button
               onClick={() => {
                 setStartNotice(null);
@@ -1476,11 +1497,12 @@ export default function MainDashboard({
       )}
 
       {/* SMART AUTO-REPLENISH BANNER NOTIFICATION */}
-      {autoReplenishBanner && (
+      {replenishShown.value && (
         <AutoReplenishBanner
-          autoReplenishBanner={autoReplenishBanner}
+          autoReplenishBanner={replenishShown.value}
           setActiveTab={handleSelectTab}
           setAutoReplenishBanner={setAutoReplenishBanner}
+          exiting={replenishShown.exiting}
         />
       )}
 
@@ -2022,23 +2044,23 @@ export default function MainDashboard({
       <LevelUpModal />
 
       {/* CONFIRM EXIT CURRENT REVIEW MODAL */}
-      {confirmExitNav && (
+      {exitConfirmShown.value && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={confirmExitNav.title || "Thoát bài đang học"}
-          className="popup-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          aria-label={exitConfirmShown.value.title || "Thoát bài đang học"}
+          className={`${exitConfirmShown.exiting ? EXIT_MOTION.fade : "popup-backdrop-enter"} fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4`}
           onClick={cancelExit}
         >
           <div
-            className="popup-card-enter w-full max-w-sm rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-6 space-y-3 shadow-xl"
+            className={`${exitConfirmShown.exiting ? EXIT_MOTION.pop : "popup-card-enter"} w-full max-w-sm rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-6 space-y-3 shadow-xl`}
             onClick={(e) => e.stopPropagation()}
           >
             <p className="text-lg font-bold text-slate-900 dark:text-white">
-              {confirmExitNav.title || "Thoát bài đang học?"}
+              {exitConfirmShown.value.title || "Thoát bài đang học?"}
             </p>
             <p className="text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
-              {confirmExitNav.body || "Bạn có muốn thoát phiên học đang diễn ra không? Các câu đã trả lời vẫn được lưu."}
+              {exitConfirmShown.value.body || "Bạn có muốn thoát phiên học đang diễn ra không? Các câu đã trả lời vẫn được lưu."}
             </p>
             <div className="flex flex-col gap-2 pt-2">
               <button
@@ -2046,13 +2068,13 @@ export default function MainDashboard({
                 onClick={cancelExit}
                 className="w-full min-h-12 px-5 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-700 dark:hover:bg-teal-800 text-white text-base font-semibold shadow-sm transition-colors"
               >
-                {confirmExitNav.pendingStart ? "Học tiếp bài cũ" : "Học tiếp"}
+                {exitConfirmShown.value.pendingStart ? "Học tiếp bài cũ" : "Học tiếp"}
               </button>
               <button
                 onClick={handleConfirmExit}
                 className="w-full min-h-12 px-5 rounded-2xl border border-red-200 bg-white text-red-700 hover:bg-red-50 dark:border-red-500/40 dark:bg-transparent dark:text-red-300 dark:hover:bg-red-500/10 text-base font-semibold transition-colors"
               >
-                {confirmExitNav.confirmText || "Thoát"}
+                {exitConfirmShown.value.confirmText || "Thoát"}
               </button>
             </div>
           </div>

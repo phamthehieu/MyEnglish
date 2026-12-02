@@ -18,19 +18,21 @@ import {
   Trophy,
   Turtle,
   Volume2,
+  VolumeX,
 } from "lucide-react";
 import type { DialogueNode, Situation, SituationLine } from "@/types/situation";
 import { englishVoices, getTtsSettings, handleSpeak } from "@/components/review/speech";
 import { turnVariants } from "@/data/situations/variants";
 import { fillSlots } from "@/data/situations/templates";
+import { isFastTrack } from "@/services/learnerProfile";
 import { asrAvailable, playRecording, canPlayRecording } from "@/services/pronunciationCheck";
 import {
   buildChoices,
   buildTiles,
+  defaultConversationMethod,
   judgeSpoken,
   matchTiles,
   matchTyped,
-  pickMethod,
   swapRoles,
   type Choice,
   type Level,
@@ -50,13 +52,30 @@ import {
 import { scheduleMiss } from "@/services/talk/review";
 import { answeredSentence, WORDS_USED_EVENT } from "@/services/learningLinks";
 import { Button } from "@/components/ui/kit";
+import { FeedbackNote } from "@/components/ui/Motion";
+import { prefersReducedMotion, useAnswerMotion } from "@/lib/motion";
 import MicButton from "./MicButton";
 import TapText, { useWordTap } from "./WordTap";
+import WordTileBoard from "@/components/ui/WordTileBoard";
 import { useMic } from "./useMic";
 import ViText, { ViTextNote } from "./ViText";
 
-const LEVEL_LABEL: Record<Level, string> = { auto: "Tự động", choose: "Chọn câu", tiles: "Ghép từ", say: "Nói", type: "Gõ" };
-const METHOD_ICON: Record<Method, typeof Mic> = { choose: ListChecks, tiles: Puzzle, say: Mic, type: Keyboard };
+const LEVEL_LABEL: Record<Level, string> = {
+  auto: "Tự động",
+  choose: "Chọn câu",
+  tiles: "Ghép từ",
+  self: "Tự nói",
+  say: "Nói",
+  type: "Gõ",
+};
+const METHOD_ICON: Record<Method, typeof Mic> = {
+  choose: ListChecks,
+  tiles: Puzzle,
+  self: Volume2,
+  say: Mic,
+  type: Keyboard,
+};
+const QUIET_KEY = "talk.quietMode";
 
 /** The other person is "typing" this long before their message shows */
 const TYPING_MS = 450;
@@ -135,13 +154,25 @@ const speechMs = (text: string, slow: boolean) => {
 const speakable = (text: string) => /[a-z]/i.test(text);
 
 /** The chat, with the "swap roles" choice: switching it starts the talk again from the top */
-export default function Conversation({ situation, onBack }: { situation: Situation; onBack: () => void }) {
+export default function Conversation({
+  situation,
+  onBack,
+  backLabel = "Về danh sách",
+  challengeDefault = false,
+}: {
+  situation: Situation;
+  onBack: () => void;
+  backLabel?: string;
+  challengeDefault?: boolean;
+}) {
   const [swap, setSwap] = useState(() => readFlag(SWAP_KEY));
   return (
     <ConversationChat
       key={swap ? "swap" : "normal"}
       original={situation}
       swap={swap}
+      backLabel={backLabel}
+      challengeDefault={challengeDefault}
       onSwap={(on) => {
         writeFlag(SWAP_KEY, on);
         setSwap(on);
@@ -155,11 +186,15 @@ export default function Conversation({ situation, onBack }: { situation: Situati
 function ConversationChat({
   original,
   swap,
+  backLabel,
+  challengeDefault,
   onSwap,
   onBack,
 }: {
   original: Situation;
   swap: boolean;
+  backLabel: string;
+  challengeDefault: boolean;
   onSwap: (on: boolean) => void;
   onBack: () => void;
 }) {
@@ -172,9 +207,11 @@ function ConversationChat({
   const situation = useMemo(() => (swap ? swapRoles(filled.situation) : filled.situation), [filled, swap]);
   const partnerEmoji = swap ? "🙋" : situation.partner_emoji;
   const partnerName = swap ? `Bạn đóng vai: ${original.partner_vi}` : situation.partner_vi;
-  // Listening only: the other person's words stay hidden until tapped
-  const [listenOnly, setListenOnly] = useState(() => readFlag(LISTEN_KEY));
-  const [peeked, setPeeked] = useState<string | null>(null);
+  // Listening only: reuses existing listenOnly option; automatically starts ON on first fast-track dialogue (B1)
+  const [listenOnly, setListenOnly] = useState(
+    () => readFlag(LISTEN_KEY) || (isFastTrack() && getSituationProgress(original.id).runs === 0)
+  );
+  const [revealStage, setRevealStage] = useState<Record<string, "en" | "vi">>({});
   // Hands-free: the microphone opens by itself after the other person speaks
   const [handsFree, setHandsFree] = useState(() => readFlag(HANDS_KEY));
   const [slow, setSlow] = useState(() => readFlag(SLOW_KEY));
@@ -204,10 +241,13 @@ function ConversationChat({
   // How the talk went: turns right at the first try, and the words the machine was unsure it heard
   const turnCount = useRef(0);
   const firstTry = useRef(0);
+  // Turns answered aloud (voice recognised right, or "Tự nói" rated right / close): a run is a spoken one when at
+  // least half its turns were (choices, tiles and typing do not count as speaking)
+  const voiceTurns = useRef(0);
   const weakWords = useRef<Set<string>>(new Set());
   const [summary, setSummary] = useState<{ score: number; first: number; turns: number; prev?: number; stars?: number } | null>(null);
   // Challenge: no hints, the answer is spoken (or typed), the text of the other person stays hidden, and the run earns stars
-  const [challenge, setChallenge] = useState(() => readFlag(CHALLENGE_KEY));
+  const [challenge, setChallenge] = useState(() => challengeDefault || readFlag(CHALLENGE_KEY));
   const challengeRef = useRef(challenge);
   challengeRef.current = challenge;
   // The other person speaks with a voice other than the learner's own, picked again each time the talk starts
@@ -225,8 +265,15 @@ function ConversationChat({
   const partnerVoiceRef = useRef(partnerVoice);
   partnerVoiceRef.current = partnerVoice;
 
-  // This turn's way of answering
-  const [method, setMethod] = useState<Method>("tiles");
+  // This turn's way of answering: default to "say" when ASR works, otherwise "self" ("Tự nói") unless quiet mode
+  const [quietMode, setQuietMode] = useState(() => readFlag(QUIET_KEY));
+  const quietRef = useRef(quietMode);
+  quietRef.current = quietMode;
+  const [method, setMethod] = useState<Method>(() =>
+    canSpeak ? "say" : readFlag(QUIET_KEY) ? "tiles" : "self"
+  );
+  const [selfRevealed, setSelfRevealed] = useState(false);
+  const [hintsOpen, setHintsOpen] = useState(false);
   const [target, setTarget] = useState<SituationLine | null>(null);
   const [choices, setChoices] = useState<Choice[]>([]);
   const [wrongPicks, setWrongPicks] = useState<Set<string>>(new Set());
@@ -234,8 +281,12 @@ function ConversationChat({
   const [chosen, setChosen] = useState<Tile[]>([]);
   const [typed, setTyped] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
+  /** Changes with each message: a second miss rises in again even with the same words */
+  const [feedbackKey, setFeedbackKey] = useState(0);
   const [fails, setFails] = useState(0);
   const [hint, setHint] = useState(false);
+  /** The way of answering this turn (choices, tiles, keyboard, mic): it shakes on a miss */
+  const answerMotion = useAnswerMotion();
   /** A word of the answer was looked up (tap on the Vietnamese): the answer is not unaided */
   const lookedUp = useRef(false);
   // Words of the bank credited as reviewed because the learner used them in this conversation
@@ -276,15 +327,18 @@ function ConversationChat({
       const seen = Math.max(0, ...replies.map((l) => seenCount(l.id)));
       const next =
         forced ??
-        (challengeRef.current
-          ? canSpeak
-            ? "say"
-            : "type"
-          : handsFreeRef.current && canSpeak
-            ? "say"
-            : pickMethod(levelRef.current, seen, canSpeak));
+        (handsFreeRef.current && canSpeak
+          ? "say"
+          : defaultConversationMethod({
+              level: levelRef.current,
+              seen,
+              canSpeak,
+              quietMode: quietRef.current,
+              challenge: challengeRef.current,
+            }));
       const pick = replies[Math.floor(Math.random() * replies.length)];
       setMethod(next);
+      setSelfRevealed(false);
       setTarget(pick);
       setChoices(buildChoices(pick, replies, situation));
       setWrongPicks(new Set());
@@ -317,7 +371,7 @@ function ConversationChat({
   }, [node.id, finished, round]);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    bottom.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "end" });
   }, [steps.length, pending, finished, method, chosen.length, feedback]);
 
   /** Hands-free: open the microphone after `delay`, if the talk is still at this turn */
@@ -359,15 +413,26 @@ function ConversationChat({
       const score = turnCount.current > 0 ? firstTry.current / turnCount.current : 0;
       const before = getSituationProgress(original.id);
       const stars = challengeRef.current ? starsFor(score) : undefined;
-      recordRun(original.id, new Date(), { score, stars });
+      const spoken = voiceTurns.current > 0 && voiceTurns.current * 2 >= turnCount.current;
+      recordRun(original.id, new Date(), { score, stars, spoken });
       setSummary({ score, first: firstTry.current, turns: turnCount.current, prev: before.lastScore, stars });
       setFinished(true);
     }
   };
 
-  const wrong = (message: string, lineId?: string) => {
-    setFails((f) => f + 1);
+  /** A hint or a microphone problem under the answer */
+  const note = (message: string) => {
     setFeedback(message);
+    setFeedbackKey((k) => k + 1);
+  };
+
+  // A right answer needs no motion here: the answer goes up into the chat as the learner's new bubble (M3)
+  // `still`: the machine did not hear clearly ("unclear"): counted as before, but no shake, since the note says the
+  // machine is the one unsure
+  const wrong = (message: string, lineId?: string, still = false) => {
+    setFails((f) => f + 1);
+    note(message);
+    if (!still) answerMotion.play("wrong");
     const id = lineId ?? (replies.length === 1 ? replies[0].id : target?.id);
     if (id) {
       setMissed((m) => new Set(m).add(id));
@@ -438,7 +503,7 @@ function ConversationChat({
       for (const w of result.words ?? []) if (w.word && w.word !== "[unk]" && w.conf < 0.6) weakWords.current.add(w.word);
       // A microphone problem says nothing about the learner: try again, nothing is counted
       if (v.kind === "error" || v.kind === "silent") {
-        setFeedback(v.message);
+        note(v.message);
         if (handsFreeRef.current && autoTries.current < 2) {
           autoTries.current++;
           armAuto(1800);
@@ -449,11 +514,12 @@ function ConversationChat({
       const right = (v.kind === "ok" || v.kind === "shaky") && !!v.lineId;
       if (id) recordLineTry(id, right, v.heard);
       if (right && v.lineId) {
+        voiceTurns.current++;
         answered(v.lineId, v.kind === "ok");
         send(v.lineId);
         return;
       }
-      wrong(v.message, v.lineId && replies.some((l) => l.id === v.lineId) ? v.lineId : undefined);
+      wrong(v.message, v.lineId && replies.some((l) => l.id === v.lineId) ? v.lineId : undefined, v.kind === "unclear");
       // Hands-free tries again by itself, twice at most
       if (handsFreeRef.current && autoTries.current < 2) {
         autoTries.current++;
@@ -500,27 +566,95 @@ function ConversationChat({
     setTalkLevel(l);
     setLevelOpen(false);
     mic.cancel();
-    if (waiting) beginTurn(l === "auto" ? undefined : l === "say" && !canSpeak ? "type" : (l as Method));
+    if (waiting) {
+      const seen = Math.max(0, ...replies.map((r) => seenCount(r.id)));
+      beginTurn(
+        l === "auto"
+          ? undefined
+          : defaultConversationMethod({
+              level: l,
+              seen,
+              canSpeak,
+              quietMode: quietRef.current,
+              challenge: challengeRef.current,
+            })
+      );
+    }
+  };
+
+  const toggleQuietMode = () => {
+    const nextQuiet = !quietMode;
+    writeFlag(QUIET_KEY, nextQuiet);
+    setQuietMode(nextQuiet);
+    quietRef.current = nextQuiet;
+    mic.cancel();
+    clearAuto();
+    if (nextQuiet) {
+      if (method === "say" || method === "self") {
+        setMethod(challenge ? "type" : "tiles");
+      }
+    } else if (waiting) {
+      setSelfRevealed(false);
+      setMethod(canSpeak ? "say" : "self");
+    }
+  };
+
+  const revealSelfSpeak = () => {
+    if (!target) return;
+    setSelfRevealed(true);
+    handleSpeak(target.en);
+  };
+
+  const rateSelfSpeak = (verdict: "ok" | "close" | "miss") => {
+    if (!target) return;
+    if (verdict === "miss") {
+      recordLineTry(target.id, false);
+      if (!target.id.includes("~")) scheduleMiss(target.id);
+      answeredSentence("talk", target.en, { ok: false, unaided: false });
+      send(target.id, true);
+      return;
+    }
+    recordLineTry(target.id, true);
+    voiceTurns.current++;
+    answered(target.id, verdict === "ok");
+    send(target.id);
   };
 
   const restart = () => {
     mic.cancel();
     clearAuto();
     setSteps([{ nodeId: situation.dialogue[0].id, v: pickVariant(situation.dialogue[0].id) }]);
+    setRevealStage({});
     setFinished(false);
     setMissed(new Set());
     setUsedWords([]);
     setSummary(null);
     turnCount.current = 0;
     firstTry.current = 0;
+    voiceTurns.current = 0;
     weakWords.current = new Set();
     setRound((r) => r + 1);
   };
 
-  // A challenge is said or typed (as its label promises)
-  const methods: Method[] = challenge ? (canSpeak ? ["say", "type"] : ["type"]) : canSpeak ? ["choose", "tiles", "say", "type"] : ["choose", "tiles", "type"];
+  // Primary speaking / typing methods; "choose" and "tiles" sit under "Cần gợi ý" when speaking is default (A6)
+  const primaryMethods: Method[] = challenge
+    ? canSpeak
+      ? ["say", "self", "type"]
+      : ["self", "type"]
+    : canSpeak
+      ? ["say", "self", "type"]
+      : ["self", "type"];
+  const hintMethods: Method[] = challenge ? [] : ["choose", "tiles"];
   const levels = (Object.keys(LEVEL_LABEL) as Level[]).filter((l) => canSpeak || l !== "say");
-  const notChosen = bank.filter((t) => !chosen.some((c) => c.id === t.id));
+  // Only the newest messages come in with a motion: the other person's last one and the learner's last answer.
+  // The class stays put on later renders (keys are stable), so older bubbles never play it again.
+  let newestMine = -1;
+  for (let i = steps.length - 1; i >= 0; i--) {
+    if (steps[i].lineId) {
+      newestMine = i;
+      break;
+    }
+  }
   // Everything that changes how the talk goes, in one panel, each with what it does
   const options: Array<{ label: string; hint: string; on: boolean; icon: typeof Mic; flip: () => void }> = [
     {
@@ -660,43 +794,82 @@ function ConversationChat({
           const isLast = i === steps.length - 1;
           const hidden = isLast && pending; // the other person is still typing
           const key = `${round}-${i}`;
-          const concealed = (listenOnly || challenge) && isLast && peeked !== key && speakable(spoken.en);
+          const isAudio = speakable(spoken.en);
+          const concealedMode = (listenOnly || challenge) && isAudio;
+          const stage = revealStage[key];
+          // Progressive listen-first reveal (B1):
+          // - Challenge mode hides text until tapped ("Xem chữ")
+          // - Listen-first hides EN until answered (mine) or tapped "Xem chữ"; VI only after tapping "Xem nghĩa"
+          const showEn = !concealedMode || stage === "en" || stage === "vi" || (!challenge && !!mine);
+          const showVi = !concealedMode || (!challenge && stage === "vi");
           return (
             <div key={key} className="space-y-3">
               {hidden ? (
                 <TypingDots />
               ) : (
-                <div className="flex items-end gap-2">
+                <div className={`flex flex-wrap items-end gap-2 ${isLast ? "origin-bottom-left animate-bubble-in" : ""}`}>
                   <div className="w-8 h-8 shrink-0 rounded-full bg-teal-50 dark:bg-teal-400/10 flex items-center justify-center text-sm">
                     {partnerEmoji}
                   </div>
                   <button
                     onClick={() => {
-                      if (speakable(spoken.en)) handleSpeak(spoken.en, slow ? PARTNER_SLOW : undefined, partnerVoice);
+                      if (isAudio) handleSpeak(spoken.en, slow ? PARTNER_SLOW : undefined, partnerVoice);
                     }}
                     className="max-w-[80%] min-w-0 break-words text-left rounded-2xl rounded-bl-sm bg-slate-100 dark:bg-zinc-800 px-4 py-2.5"
                   >
-                    {concealed ? (
-                      <span className="block text-sm text-slate-700 dark:text-zinc-300">🔊 Nghe rồi trả lời (chạm để nghe lại)</span>
+                    {!showEn ? (
+                      <span className="inline-flex items-center gap-1.5 text-sm text-slate-700 dark:text-zinc-300">
+                        <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Nghe rồi trả lời (chạm để nghe lại)</span>
+                      </span>
                     ) : (
                       <>
                         <span className="block text-base font-medium text-slate-900 dark:text-zinc-100">
                           <TapText text={spoken.en} unlearned={words.unlearned} onWord={(w) => words.open(w, spoken.en)} tone="light" />
                         </span>
-                        <span className="block text-sm text-slate-500 dark:text-zinc-400">{spoken.vi}</span>
+                        {showVi && <span className="block text-sm text-slate-500 dark:text-zinc-400">{spoken.vi}</span>}
                       </>
                     )}
                   </button>
-                  {concealed && (
-                    <button onClick={() => setPeeked(key)} className="min-h-[40px] text-xs font-semibold text-teal-800 dark:text-teal-300">
-                      Xem chữ
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {isAudio && (
+                      <button
+                        type="button"
+                        onClick={() => handleSpeak(spoken.en, PARTNER_SLOW, partnerVoice)}
+                        aria-label="Nghe chậm"
+                        className="min-h-10 rounded-full border border-slate-200 dark:border-zinc-700 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      >
+                        <Turtle className="w-3.5 h-3.5" aria-hidden="true" /> Chậm
+                      </button>
+                    )}
+                    {!showEn && (
+                      <button
+                        type="button"
+                        onClick={() => setRevealStage((prev) => ({ ...prev, [key]: "en" }))}
+                        className="min-h-10 px-2 text-xs font-semibold text-teal-800 dark:text-teal-300 hover:underline"
+                      >
+                        Xem chữ
+                      </button>
+                    )}
+                    {showEn && !showVi && !challenge && (
+                      <button
+                        type="button"
+                        onClick={() => setRevealStage((prev) => ({ ...prev, [key]: "vi" }))}
+                        className="min-h-10 px-2 text-xs font-semibold text-teal-800 dark:text-teal-300 hover:underline"
+                      >
+                        Xem nghĩa
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
               {mine && (
                 <div className="flex justify-end">
-                  <div className="max-w-[80%] min-w-0 break-words rounded-2xl rounded-br-sm bg-teal-700 dark:bg-teal-700 text-white px-4 py-2.5">
+                  <div
+                    className={`max-w-[80%] min-w-0 break-words rounded-2xl rounded-br-sm bg-teal-700 dark:bg-teal-700 text-white px-4 py-2.5 ${
+                      i === newestMine ? "origin-bottom-right animate-bubble-in-mine" : ""
+                    }`}
+                  >
                     <span className="block text-base font-medium">
                       <TapText text={mine.en} unlearned={words.unlearned} onWord={(w) => words.open(w, mine.en)} tone="dark" />
                     </span>
@@ -712,7 +885,7 @@ function ConversationChat({
           <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3.5 md:p-4 space-y-3">
             <p className="inline-flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-zinc-100">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300">
-                <Trophy className="h-4 w-4" />
+                <Trophy className="h-4 w-4" aria-hidden="true" />
               </span>
               Xong rồi! 🎉
             </p>
@@ -744,7 +917,7 @@ function ConversationChat({
                   {[...missed].map((id) => (
                     <li key={id} className="flex items-center gap-2">
                       <button onClick={() => handleSpeak(lineOf.get(id)?.en ?? "")} aria-label="Nghe câu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-400/10 dark:text-teal-300">
-                        <Volume2 className="w-4 h-4" />
+                        <Volume2 className="w-4 h-4" aria-hidden="true" />
                       </button>
                       <span>{lineOf.get(id)?.en}</span>
                     </li>
@@ -757,19 +930,19 @@ function ConversationChat({
                 <p className="font-semibold text-slate-900 dark:text-zinc-100">Từ máy nghe chưa chắc, hãy nói rõ hơn:</p>
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   {[...weakWords.current].map((w) => (
-                    <button key={w} onClick={() => handleSpeak(w)} className="min-h-10 px-3 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 text-sm font-semibold">
-                      🔊 {w}
+                    <button key={w} onClick={() => handleSpeak(w)} className="min-h-10 px-3 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 text-sm font-semibold inline-flex items-center gap-1.5">
+                      <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> {w}
                     </button>
                   ))}
                 </div>
               </div>
             )}
             <div className="grid grid-cols-2 gap-2">
-              <Button size="lg" onClick={restart}>
-                <RotateCcw className="w-5 h-5" /> Nói lại
+              <Button variant={backLabel === "Tiếp tục" ? "secondary" : "primary"} size="lg" onClick={restart}>
+                <RotateCcw className="w-5 h-5" aria-hidden="true" /> Nói lại
               </Button>
-              <Button variant="secondary" size="lg" onClick={onBack}>
-                Về danh sách
+              <Button variant={backLabel === "Tiếp tục" ? "primary" : "secondary"} size="lg" onClick={onBack}>
+                {backLabel}
               </Button>
             </div>
           </div>
@@ -779,7 +952,7 @@ function ConversationChat({
 
       {/* The learner's answer */}
       {waiting && target && (
-        <div className="shrink-0 max-h-[60%] overflow-y-auto rounded-t-2xl border border-b-0 border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 pt-4 space-y-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-1px_3px_rgba(15,23,42,0.05)]">
+        <div className="shrink-0 max-h-[60%] overflow-y-auto overflow-x-hidden rounded-t-2xl border border-b-0 border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 pt-4 space-y-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-1px_3px_rgba(15,23,42,0.05)]">
           {method === "tiles" || method === "choose" ? (
             <p className="text-base text-slate-700 dark:text-zinc-300">
               Nói:{" "}
@@ -809,115 +982,160 @@ function ConversationChat({
               ) : (
                 !challenge && (
                   <button onClick={() => setHint(true)} className="mt-1 min-h-10 inline-flex items-center gap-1 text-sm font-semibold text-teal-700 dark:text-teal-300">
-                    <Lightbulb className="w-4 h-4" /> Xem gợi ý
+                    <Lightbulb className="w-4 h-4" aria-hidden="true" /> Xem gợi ý
                   </button>
                 )
               )}
             </div>
           )}
 
-          {method === "choose" && (
-            <div className="space-y-2">
-              {choices.map((c) => {
-                const bad = wrongPicks.has(c.line.id);
-                return (
-                  <button
-                    key={c.line.id}
-                    onClick={() => pickChoice(c)}
-                    disabled={bad}
-                    className={`w-full min-h-12 text-left rounded-xl border px-4 py-2.5 ${
-                      bad
-                        ? "border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 opacity-70"
-                        : "border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100 hover:border-teal-600/50 hover:bg-teal-50/50 dark:hover:bg-teal-400/5"
-                    }`}
-                  >
-                    <span className="block text-base font-semibold">{c.line.en}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          {/* The answer itself: shakes on a miss (transform only, no remount: typed text and focus stay) */}
+          <div ref={answerMotion.ref} className="space-y-3">
+            {method === "choose" && (
+              <div className="space-y-2">
+                {choices.map((c) => {
+                  const bad = wrongPicks.has(c.line.id);
+                  return (
+                    <button
+                      key={c.line.id}
+                      onClick={() => pickChoice(c)}
+                      disabled={bad}
+                      className={`w-full min-h-12 text-left rounded-xl border px-4 py-2.5 ${
+                        bad
+                          ? "border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 opacity-70"
+                          : "border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100 hover:border-teal-600/50 hover:bg-teal-50/50 dark:hover:bg-teal-400/5"
+                      }`}
+                    >
+                      <span className="block text-base font-semibold">{c.line.en}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-          {method === "tiles" && (
-            <>
-              <div className="min-h-[3.25rem] rounded-xl border-2 border-dashed border-slate-200 dark:border-zinc-700 p-2 flex flex-wrap gap-1.5">
-                {chosen.map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => setChosen((c) => c.filter((x) => x.id !== t.id))}
-                    className="px-3 min-h-11 rounded-xl bg-teal-700 dark:bg-teal-700 text-white text-sm font-semibold"
-                  >
-                    {t.text}
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {notChosen.map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => {
-                      setFeedback(null);
-                      setChosen((c) => [...c, t]);
-                    }}
-                    className="px-3 min-h-11 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm font-semibold text-slate-900 dark:text-zinc-100 hover:border-teal-600/50"
-                  >
-                    {t.text}
-                  </button>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <Button variant="secondary" size="lg" onClick={() => setChosen([])} disabled={chosen.length === 0} aria-label="Xóa hết" className="px-5">
-                  <Eraser className="w-5 h-5" />
-                </Button>
-                <Button size="lg" className="flex-1" onClick={sendTiles} disabled={chosen.length === 0}>
-                  <Send className="w-5 h-5" /> Gửi
-                </Button>
-              </div>
-            </>
-          )}
+            {method === "tiles" && (
+              <>
+                <WordTileBoard
+                  tiles={bank}
+                  chosen={chosen}
+                  onPick={(t) => {
+                    setFeedback(null);
+                    setChosen((c) => [...c, t]);
+                  }}
+                  onUnpick={(t) => setChosen((c) => c.filter((x) => x.id !== t.id))}
+                />
+                <div className="flex gap-2">
+                  <Button variant="secondary" size="lg" onClick={() => setChosen([])} disabled={chosen.length === 0} aria-label="Xóa hết" className="px-5">
+                    <Eraser className="w-5 h-5" aria-hidden="true" />
+                  </Button>
+                  <Button size="lg" className="flex-1" onClick={sendTiles} disabled={chosen.length === 0}>
+                    <Send className="w-5 h-5" aria-hidden="true" /> Gửi
+                  </Button>
+                </div>
+              </>
+            )}
 
-          {method === "type" && (
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                sendTyped();
-              }}
-            >
-              <input
-                value={typed}
-                onChange={(e) => {
-                  setTyped(e.target.value);
-                  setFeedback(null);
+            {method === "type" && (
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendTyped();
                 }}
-                autoCapitalize="off"
-                autoCorrect="off"
-                autoComplete="off"
-                spellCheck={false}
-                enterKeyHint="send"
-                placeholder="Gõ câu tiếng Anh…"
-                className="flex-1 min-w-0 min-h-12 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2.5 text-base text-slate-900 dark:text-zinc-100 focus:border-teal-600 focus:outline-none"
-              />
-              <Button type="submit" disabled={!typed.trim()} aria-label="Gửi" className="px-4">
-                <Send className="w-5 h-5" />
-              </Button>
-            </form>
-          )}
+              >
+                <input
+                  value={typed}
+                  onChange={(e) => {
+                    setTyped(e.target.value);
+                    setFeedback(null);
+                  }}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  autoComplete="off"
+                  spellCheck={false}
+                  enterKeyHint="send"
+                  placeholder="Gõ câu tiếng Anh…"
+                  className="flex-1 min-w-0 min-h-12 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2.5 text-base text-slate-900 dark:text-zinc-100 focus:border-teal-600 focus:outline-none"
+                />
+                <Button type="submit" disabled={!typed.trim()} aria-label="Gửi" className="px-4">
+                  <Send className="w-5 h-5" aria-hidden="true" />
+                </Button>
+              </form>
+            )}
 
-          {method === "say" && (
-            <>
-              <MicButton mic={mic} onStart={() => say()} idleLabel="Bấm để nói" />
-              {mic.problem && <p className="text-sm text-red-700 dark:text-red-300">{mic.problem}</p>}
-            </>
-          )}
+            {method === "self" && target && (
+              <div className="space-y-3">
+                {!selfRevealed ? (
+                  <>
+                    <p className="text-xs text-slate-600 dark:text-zinc-400">
+                      Tự nói thành tiếng câu tiếng Anh (đáp án đang ẩn để bạn tự nhớ), rồi bấm Đã nói.
+                    </p>
+                    <Button size="lg" block onClick={revealSelfSpeak}>
+                      <Volume2 className="w-5 h-5" aria-hidden="true" /> Đã nói
+                    </Button>
+                  </>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2.5 dark:border-teal-800 dark:bg-teal-950/30">
+                      <button
+                        type="button"
+                        onClick={() => handleSpeak(target.en)}
+                        aria-label="Nghe lại mẫu"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-teal-700 shadow-2xs dark:bg-zinc-900 dark:text-teal-300"
+                      >
+                        <Volume2 className="w-5 h-5" aria-hidden="true" />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-base font-bold text-slate-900 dark:text-zinc-100">{target.en}</p>
+                        <p className="text-xs text-slate-600 dark:text-zinc-400">{target.vi}</p>
+                      </div>
+                    </div>
+                    <p className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                      Nghe mẫu rồi tự đánh giá (kết quả được lưu vào lịch ôn):
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => rateSelfSpeak("miss")}
+                        className="min-h-11 rounded-xl border border-red-200 bg-red-50 px-2 py-2 text-sm font-semibold text-red-800 hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+                      >
+                        Chưa
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => rateSelfSpeak("close")}
+                        className="min-h-11 rounded-xl border border-amber-200 bg-amber-50 px-2 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-300"
+                      >
+                        Gần đúng
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => rateSelfSpeak("ok")}
+                        className="min-h-11 rounded-xl border border-emerald-300 bg-emerald-50 px-2 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 dark:border-emerald-800/50 dark:bg-emerald-950/30 dark:text-emerald-200"
+                      >
+                        Đúng
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {method === "say" && (
+              <>
+                <MicButton mic={mic} onStart={() => say()} idleLabel="Bấm để nói" />
+                {mic.problem && <p className="text-sm text-red-700 dark:text-red-300">{mic.problem}</p>}
+              </>
+            )}
+          </div>
 
           {feedback && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200 px-3 py-2 text-sm space-y-1" role="status">
+            <FeedbackNote motionKey={feedbackKey}>
               <p>{feedback}</p>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
                 {method === "say" && canPlayRecording() && (
                   <button onClick={playRecording} className="min-h-10 underline underline-offset-2 inline-flex items-center gap-1">
-                    <Volume2 className="w-4 h-4" /> Nghe lại giọng mình
+                    <Volume2 className="w-4 h-4" aria-hidden="true" /> Nghe lại giọng mình
                   </button>
                 )}
                 {fails >= SHOW_ANSWER_AFTER && (
@@ -926,27 +1144,76 @@ function ConversationChat({
                   </button>
                 )}
               </div>
-            </div>
+            </FeedbackNote>
           )}
 
-          <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-slate-100 pt-3 dark:border-zinc-800">
-            {methods.map((m) => {
-              const Icon = METHOD_ICON[m];
-              return (
+          <div className="space-y-2 border-t border-slate-100 pt-2.5 dark:border-zinc-800">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {primaryMethods.map((m) => {
+                const Icon = METHOD_ICON[m];
+                return (
+                  <button
+                    key={m}
+                    onClick={() => changeMethod(m)}
+                    aria-pressed={method === m}
+                    className={`px-3 min-h-11 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 ${
+                      method === m
+                        ? "bg-teal-50 dark:bg-teal-400/10 text-teal-800 dark:text-teal-300"
+                        : "text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" aria-hidden="true" /> {LEVEL_LABEL[m]}
+                  </button>
+                );
+              })}
+              {hintMethods.length > 0 && (
                 <button
-                  key={m}
-                  onClick={() => changeMethod(m)}
-                  aria-pressed={method === m}
-                  className={`px-3 min-h-10 rounded-full text-sm font-semibold inline-flex items-center gap-1 ${
-                    method === m
+                  type="button"
+                  onClick={() => setHintsOpen((v) => !v)}
+                  aria-expanded={hintsOpen || method === "choose" || method === "tiles"}
+                  className={`px-3 min-h-11 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 ${
+                    method === "choose" || method === "tiles"
                       ? "bg-teal-50 dark:bg-teal-400/10 text-teal-800 dark:text-teal-300"
-                      : "text-slate-500 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800"
+                      : "text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800"
                   }`}
                 >
-                  <Icon className="w-4 h-4" /> {LEVEL_LABEL[m]}
+                  <Lightbulb className="w-4 h-4" aria-hidden="true" /> Cần gợi ý
                 </button>
-              );
-            })}
+              )}
+              <button
+                type="button"
+                onClick={toggleQuietMode}
+                aria-pressed={quietMode}
+                className={`px-3 min-h-11 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 ${
+                  quietMode
+                    ? "bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200"
+                    : "text-slate-500 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800"
+                }`}
+              >
+                <VolumeX className="w-3.5 h-3.5" aria-hidden="true" /> Không nói to được lúc này
+              </button>
+            </div>
+            {hintMethods.length > 0 && (hintsOpen || method === "choose" || method === "tiles") && (
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                {hintMethods.map((m) => {
+                  const Icon = METHOD_ICON[m];
+                  return (
+                    <button
+                      key={m}
+                      onClick={() => changeMethod(m)}
+                      aria-pressed={method === m}
+                      className={`px-3 min-h-11 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 border ${
+                        method === m
+                          ? "border-teal-600 bg-teal-50 dark:bg-teal-400/10 text-teal-800 dark:text-teal-300"
+                          : "border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" aria-hidden="true" /> {LEVEL_LABEL[m]}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}

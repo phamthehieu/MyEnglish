@@ -11,6 +11,7 @@ import { allPatternStates, STEPS } from "./patterns/progress";
 import { getLineProgress, getSituationProgress, summarize } from "./talk/progress";
 import { buildStages } from "./roadmap/stages";
 import { getRoadmap, isFinished } from "./roadmap/state";
+import { DAY_ONE_CANDO_STATEMENT, isDayOneQuickWinDone } from "./roadmap/words";
 import { getMastery, summarizeMastery } from "./pronunciationMastery";
 import { getPronunciationProgress, isLessonPassed } from "./pronunciation";
 import { asrAvailable } from "./pronunciationCheck";
@@ -105,11 +106,21 @@ export function summarizeSpeakingProgress(
   const pStates = allPatternStates();
   const patternsMastered = PATTERNS.filter((p) => (pStates[p.id]?.step ?? 0) >= STEPS).length;
 
+  if (isDayOneQuickWinDone() && !canDo.some((c) => c.statement === DAY_ONE_CANDO_STATEMENT)) {
+    canDo.push({
+      id: "day1:introduce-yourself",
+      cefr: "A1",
+      statement: DAY_ONE_CANDO_STATEMENT,
+      source: "situation",
+      topic: "daily",
+    });
+  }
+
   const roadmap = getRoadmap();
   const allStages = buildStages(PATTERNS, "all");
   for (const st of allStages) {
     if (isFinished(roadmap, st.id)) {
-      const text = formatCanDoStatement(`nói trôi chảy chủ đề ${st.title}`);
+      const text = formatCanDoStatement(`giao tiếp trong tình huống ${st.title}`);
       canDo.push({
         id: `stage:${st.id}`,
         cefr: st.level,

@@ -2,6 +2,7 @@ import type { Pattern } from "@/types/pattern";
 import { recordDailyActivity } from "@/services/streak";
 import { notePatternMisses } from "@/services/learningLinks";
 import { getPattern } from "@/data/patterns";
+import { addSpeakingMinutes } from "@/services/localMetrics";
 import { buildListen, buildRapid, buildSubstitution, buildTilesItem, firstLetters, pickSlots, type ListenItem, type RapidItem, type SubstituteItem, type TilesItem } from "./engine";
 import { allPatternStates, completeStep, recordReview, recordTime, STEPS } from "./progress";
 
@@ -62,6 +63,18 @@ export function buildRapidMix(patterns: Pattern[], size = 8, random: () => numbe
   return chosen.map((pattern) => ({ kind: "rapid", pattern, item: buildRapid(pattern, pickSlots(pattern, 1, random)[0], random) }));
 }
 
+/** Compact Day-1 tasks (1 learn + 1 listen + 2 substitute with meaning) so 3 intro patterns + dialogue finish <= 15m */
+export function buildCompactDayOneTasks(pattern: Pattern, random: () => number = Math.random): Task[] {
+  const slots = pickSlots(pattern, Math.max(3, pattern.slots.length), random);
+  const slot = (i: number) => slots[i % slots.length];
+  return [
+    { kind: "learn", pattern },
+    { kind: "listen", pattern, item: buildListen(pattern, slot(0), random) },
+    { kind: "substitute", pattern, item: buildSubstitution(pattern, slot(1), random), withMeaning: true },
+    { kind: "substitute", pattern, item: buildSubstitution(pattern, slot(2), random), withMeaning: true },
+  ];
+}
+
 /** Right answers a step needs: enough to show it is coming, and a step can be done again */
 const PASS_SHARE = 0.6;
 
@@ -94,18 +107,28 @@ export function applyTranslate(results: ReadonlyArray<{ patternId: string; ok: b
 /**
  * Save what happened. A ladder sitting moves its pattern up one step when passed; a rapid mix records the times and
  * sends the mastered patterns through their review schedule. Both count as activity of the day.
+ * `fromStep`: a sitting that covers several steps at once (the Day-1 quick win teaches steps 1 and 2 together)
+ * moves the pattern through each of them in turn, so the next day continues from step 3.
  */
-export function applySession(kind: SessionKind, pattern: Pattern | null, step: number, tasks: readonly Task[], results: readonly TaskResult[]): boolean {
+export function applySession(
+  kind: SessionKind,
+  pattern: Pattern | null,
+  step: number,
+  tasks: readonly Task[],
+  results: readonly TaskResult[],
+  fromStep: number = step
+): boolean {
   for (const r of results) if (r.ms !== undefined) recordTime(r.patternId, r.ms);
   let passed = true;
   if (kind === "ladder" && pattern) {
     passed = sessionPassed(tasks, results);
-    if (passed) completeStep(pattern.id, step);
+    if (passed) for (let s = Math.min(fromStep, step); s <= step; s++) completeStep(pattern.id, s);
   } else {
     const states = allPatternStates();
     for (const r of results) if ((states[r.patternId]?.step ?? 0) >= STEPS) recordReview(r.patternId, r.ok);
   }
   countRightAnswers(results);
+  addSpeakingMinutes(kind === "ladder" ? (step <= 1 ? 1.5 : 2) : 2);
   // Misses keep coming while learning a stage: its grammar is offered on Today
   if (kind === "ladder" && pattern) notePatternMisses(results.map((r) => ({ topic: pattern.topic, ok: r.ok })));
   return passed;

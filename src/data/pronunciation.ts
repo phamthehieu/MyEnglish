@@ -1150,3 +1150,100 @@ export const PRONUNCIATION_LESSONS: PronunciationLesson[] = [
     ],
   },
 ];
+
+/**
+ * Extra practical lessons for the fast communication track (e.g. initial consonant clusters) kept outside
+ * `PRONUNCIATION_LESSONS` so existing curriculum progress counts and tests remain unchanged.
+ */
+export const FAST_TRACK_EXTRA_LESSONS: PronunciationLesson[] = [
+  {
+    id: "pron-consonant-clusters",
+    order: 11,
+    stage: 1,
+    stageTitle: "Chặng 1 · Cụm phụ âm đầu từ",
+    title: "Cụm phụ âm đầu từ: st-, sp-, tr-, pl-, fr-, br-",
+    tagline: "Đọc liền 2 phụ âm đầu mà không chêm nguyên âm 'ơ/ư' vào giữa (stop, please, from, student).",
+    intro: [
+      "Tiếng Việt không có cụm phụ âm đầu như 'st-', 'sp-', 'fr-', 'pl-'. Người mới hay chêm thêm âm 'ơ/xì' ở giữa: đọc 'student' thành 'xơ-tiu-đừn', 'please' thành 'pờ-li'.",
+      "Bí quyết rất đơn giản: đặt khẩu hình sẵn sàng cho âm thứ hai NGAY KHI đang phát âm thứ nhất — 'st' chỉ là xì /s/ rồi chạm lưỡi vào /t/ ngay lập tức, không mở cổ họng thêm 'ơ'.",
+    ],
+    tips: [
+      "Nhóm s- + phụ âm (student, stop, speak, small): giữ tiếng xì /s/ nhỏ nhẹ rồi bật thẳng vào /t/, /p/, /m/ — đừng tách thành 2 vần.",
+      "Nhóm phụ âm + r / l (from, friend, travel, please, brother): uốn lưỡi /r/ hoặc chạm lưỡi /l/ sẵn trước khi bật môi /f/, /p/, /b/.",
+    ],
+    examples: [
+      {
+        text: "student",
+        ipa: "/ˈstuːdnt/",
+        note: "học sinh, sinh viên — giữ /st/ gọn, không đọc 'xơ-tiu'",
+        phrase: "I'm a student.",
+        phraseVn: "Tôi là sinh viên.",
+      },
+      {
+        text: "from",
+        ipa: "/frʌm/",
+        note: "từ (nơi nào đó) — răng trên chạm môi dưới cho /f/ rồi trượt thẳng sang /r/",
+        phrase: "I'm from Vietnam.",
+        phraseVn: "Tôi đến từ Việt Nam.",
+      },
+      {
+        text: "please",
+        ipa: "/pliːz/",
+        note: "làm ơn — ghép thẳng /p/ sang /l/, không đọc 'pờ-li'",
+        phrase: "Water, please.",
+        phraseVn: "Cho tôi nước nhé.",
+      },
+      {
+        text: "speak",
+        ipa: "/spiːk/",
+        note: "nói — xì /s/ nhẹ rồi mím môi bật /p/",
+        phrase: "Do you speak English?",
+        phraseVn: "Bạn có nói tiếng Anh không?",
+      },
+      {
+        text: "friend",
+        ipa: "/frend/",
+        note: "bạn bè — ghép /fr/ mượt và giữ âm /d/ cuối nhẹ",
+        phrase: "This is my friend.",
+        phraseVn: "Đây là bạn của tôi.",
+      },
+      {
+        text: "stop",
+        ipa: "/stɑːp/",
+        note: "dừng lại — /st/ đầu từ 1 nhịp duy nhất",
+        phrase: "Where is the bus stop?",
+        phraseVn: "Trạm xe buýt ở đâu vậy?",
+      },
+    ],
+    quiz: [
+      {
+        say: "student",
+        question: "Cách đọc nào đúng cho 'student'?",
+        options: ["1 nhịp gọn ở đầu: /ˈstuːdnt/", "Thêm âm 'ơ': xơ-tiu-đừn"],
+        answer: "1 nhịp gọn ở đầu: /ˈstuːdnt/",
+        explanation: "'student' chỉ có 2 vần (stu-dent), không chêm nguyên âm vào giữa /s/ và /t/.",
+      },
+      {
+        say: "please",
+        question: "Cụm đầu của 'please' đọc như thế nào?",
+        options: ["Ghép liền /pl/", "Đọc thành hai vần 'pờ-li'"],
+        answer: "Ghép liền /pl/",
+        explanation: "Đặt lưỡi vào vị trí /l/ sẵn trước khi bật môi /p/ để ghép thành một nhịp.",
+      },
+      {
+        say: "from",
+        question: "Trong 'I'm from Vietnam', cụm đầu của 'from' là?",
+        options: ["/fr/ trượt liền mạch", "/phờ-r/ tách đôi"],
+        answer: "/fr/ trượt liền mạch",
+        explanation: "'from' chỉ có 1 vần duy nhất: /frʌm/.",
+      },
+      {
+        say: "speak",
+        question: "Bạn nghe thấy từ nào?",
+        options: ["speak", "seek"],
+        answer: "speak",
+        explanation: "'speak' có âm /p/ sau /s/, còn 'seek' chỉ bắt đầu bằng /s/.",
+      },
+    ],
+  },
+];

@@ -89,7 +89,7 @@ describe("a session's credit", () => {
 describe("the path", () => {
   beforeEach(() => localStorage.clear());
 
-  it("opens at most two new patterns a day, however many sessions", async () => {
+  it("opens at most two new patterns a day under 10 minutes, and scales up with more minutes", async () => {
     await freshServices();
     const { buildDayPlan } = await import("@/services/roadmap/plan");
     const { buildStages } = await import("@/services/roadmap/stages");
@@ -99,9 +99,14 @@ describe("the path", () => {
     const road = { goal: "all", done: [], skipped: [], tested: [], conversed: [], wordsAdded: [], tipSeen: [], focus: null } as never;
     const started = (id: string) => ({ [id]: { step: 2, due: "2026-01-11", box: 0, times: [], lastDay: "2026-01-10" } });
     const states = { ...started(stage.patterns[0].id), ...started(stage.patterns[1].id) };
-    const plan = buildDayPlan(stage, road, states, [], 25, day);
-    expect(plan.tasks).toEqual([]);
-    expect(buildDayPlan(stage, road, states, [], 25, new Date(2026, 0, 11, 9)).tasks.length).toBeGreaterThan(0);
+    // Under 10 minutes: capped at 2 patterns a day
+    const underTen = buildDayPlan(stage, road, states, [], 9, day);
+    expect(underTen.tasks).toEqual([]);
+    expect(buildDayPlan(stage, road, states, [], 9, new Date(2026, 0, 11, 9)).tasks.length).toBeGreaterThan(0);
+    // From 20 minutes: up to 4 patterns a day can run together, 1-day spacing per pattern preserved
+    const fast = buildDayPlan(stage, road, states, [], 25, day);
+    expect(fast.tasks.filter((t) => t.kind === "step")).toHaveLength(2);
+    expect(buildDayPlan(stage, road, { ...states, ...started(stage.patterns[2].id), ...started(stage.patterns[3].id) }, [], 25, day).tasks).toEqual([]);
   });
 });
 
