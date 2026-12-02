@@ -1,15 +1,14 @@
-import { getDatabase, insertCatalogWords } from "./db";
-import { MASTERED_STABILITY_DAYS } from "./progress";
-import { notifyWordsChanged } from "./reviewRecorder";
+import { getDatabase } from "./db";
+import type { FSRSState } from "@/types/database";
+import { wordStatus, type WordStatus } from "./wordStatus";
 import {
   ensureCatalogSeeded,
-  getCatalogEntries,
   rowsToEntries,
   type CatalogEntry,
   type CatalogRow,
   type StudyLevel,
 } from "./vocabCatalog";
-import { markCatalogWordsKnown, toCatalogWordInput } from "./vocabFeed";
+import { markCatalogWordsKnown, prioritizeCatalogWords } from "./vocabFeed";
 
 export interface LevelFolderMeta {
   level: StudyLevel;
@@ -410,24 +409,27 @@ export async function loadPacksForLevel(level: StudyLevel): Promise<VocabPack[]>
       `SELECT id, word, pos, vn, it, study_order FROM vocab_catalog WHERE cefr = $1 ORDER BY study_order ASC`,
       [level]
     ),
-    db.select<Array<{ catalog_id: string; met: number; remembered: number; known: number }>>(
+    db.select<Array<{ catalog_id: string; state: FSRSState; stability: number; reps: number; lapses: number; last_review: string | null }>>(
       `SELECT w.catalog_id,
-              CASE WHEN COALESCE(s.reps, 0) > 0 THEN 1 ELSE 0 END AS met,
-              CASE WHEN s.state = 2 AND COALESCE(s.stability, 0) >= $1 AND EXISTS (
-                SELECT 1 FROM review_logs r WHERE r.word_id = w.id AND r.exercise_type NOT IN ('known', 'intro')
-                  AND COALESCE(r.is_scheduled, 1) != 2
-              ) THEN 1 ELSE 0 END AS remembered,
-              CASE WHEN EXISTS (
-                SELECT 1 FROM review_logs r WHERE r.word_id = w.id AND r.exercise_type = 'known'
-              ) THEN 1 ELSE 0 END AS known
+              COALESCE(s.state, 0) AS state,
+              COALESCE(s.stability, 0) AS stability,
+              COALESCE(s.reps, 0) AS reps,
+              COALESCE(s.lapses, 0) AS lapses,
+              s.last_review
        FROM words w
        JOIN srs_reviews s ON s.word_id = w.id
-       WHERE w.catalog_id IS NOT NULL AND w.cefr_level = $2`,
-      [MASTERED_STABILITY_DAYS, level]
+       WHERE w.catalog_id IS NOT NULL AND w.cefr_level = $1`,
+      [level]
     ),
   ]);
 
-  const statusMap = new Map(statusRows.map((r) => [r.catalog_id, r]));
+  const statusMap = new Map(statusRows.map((r) => [r.catalog_id, wordStatus({ srs: r })]));
+  const tally = (st: WordStatus | undefined, target: { met: number; remembered: number; known: number }) => {
+    if (!st || st === "new") return;
+    target.met++;
+    if (st === "known_only") target.known++;
+    else if (st === "remembered_long") target.remembered++;
+  };
   const themes = LEVEL_THEMES[level] || [];
   const themeBuckets: Array<{ def: ThemeDef; ids: string[] }> = themes.map((def) => ({ def, ids: [] }));
   const remainingIds: string[] = [];
@@ -456,17 +458,8 @@ export async function loadPacksForLevel(level: StudyLevel): Promise<VocabPack[]>
   const levelLabel = LEVEL_FOLDER_META[level].subtitle.toLowerCase();
 
   const buildPack = (title: string, customDesc: string | null, ids: string[], isThematic: boolean): VocabPack => {
-    let met = 0;
-    let remembered = 0;
-    let known = 0;
-    for (const id of ids) {
-      const st = statusMap.get(id);
-      if (st) {
-        if (st.met) met++;
-        if (st.remembered) remembered++;
-        if (st.known) known++;
-      }
-    }
+    const counts = { met: 0, remembered: 0, known: 0 };
+    for (const id of ids) tally(statusMap.get(id), counts);
     const idx = packIdx++;
     const numStr = String(idx).padStart(2, "0");
     return {
@@ -479,9 +472,9 @@ export async function loadPacksForLevel(level: StudyLevel): Promise<VocabPack[]>
         `${ids.length} từ vựng "${title}" — trình độ ${level} (${levelLabel}). Có phiên âm IPA, nghĩa tiếng Việt & câu ví dụ.`,
       isThematic,
       total: ids.length,
-      met,
-      remembered,
-      known,
+      met: counts.met,
+      remembered: counts.remembered,
+      known: counts.known,
       wordIds: ids,
     };
   };
@@ -510,14 +503,7 @@ export async function loadPacksForLevel(level: StudyLevel): Promise<VocabPack[]>
       const prev = packs[packs.length - 1];
       prev.wordIds.push(...chunk);
       prev.total = prev.wordIds.length;
-      for (const id of chunk) {
-        const st = statusMap.get(id);
-        if (st) {
-          if (st.met) prev.met++;
-          if (st.remembered) prev.remembered++;
-          if (st.known) prev.known++;
-        }
-      }
+      for (const id of chunk) tally(statusMap.get(id), prev);
       prev.description = `${prev.total} từ vựng "${prev.title}" — trình độ ${level} (${levelLabel}). Có phiên âm IPA, nghĩa tiếng Việt & câu ví dụ.`;
       continue;
     }
@@ -547,14 +533,15 @@ export async function loadPackWords(wordIds: string[]): Promise<PackWordItem[]> 
     entries.push(...rowsToEntries(rows));
   }
 
-  const statusRows = await db.select<Array<{ catalog_id: string; reps: number; state: number; stability: number; is_known: number }>>(
+  const statusRows = await db.select<
+    Array<{ catalog_id: string; state: FSRSState; stability: number; reps: number; lapses: number; last_review: string | null }>
+  >(
     `SELECT w.catalog_id,
-            COALESCE(s.reps, 0) AS reps,
             COALESCE(s.state, 0) AS state,
             COALESCE(s.stability, 0) AS stability,
-            CASE WHEN EXISTS (
-              SELECT 1 FROM review_logs r WHERE r.word_id = w.id AND r.exercise_type = 'known'
-            ) THEN 1 ELSE 0 END AS is_known
+            COALESCE(s.reps, 0) AS reps,
+            COALESCE(s.lapses, 0) AS lapses,
+            s.last_review
      FROM words w
      JOIN srs_reviews s ON s.word_id = w.id
      WHERE w.catalog_id IN (${wordIds.map((_, i) => `$${i + 1}`).join(", ")})`,
@@ -569,9 +556,10 @@ export async function loadPackWords(wordIds: string[]): Promise<PackWordItem[]> 
     const st = stMap.get(entry.id);
     let status: PackWordStatus = "unstudied";
     if (st) {
-      if (st.is_known === 1) status = "known";
-      else if (st.state === 2 && st.stability >= MASTERED_STABILITY_DAYS) status = "remembered";
-      else if (st.reps > 0) status = "learning";
+      const ws = wordStatus({ srs: st });
+      if (ws === "known_only") status = "known";
+      else if (ws === "remembered_long") status = "remembered";
+      else if (ws === "learning") status = "learning";
     }
     return { entry, status };
   });
@@ -582,59 +570,8 @@ export async function loadPackWords(wordIds: string[]): Promise<PackWordItem[]> 
  * so the learner's next study session immediately teaches words from this pack.
  */
 export async function prioritizePackForStudy(pack: VocabPack, batchSize = 25): Promise<number> {
-  await ensureCatalogSeeded();
-  const db = await getDatabase();
   setActivePackId(pack.id);
-
-  if (pack.wordIds.length === 0) return 0;
-
-  const existingRows = await db.select<Array<{ id: string; catalog_id: string; reps: number; state: number }>>(
-    `SELECT w.id, w.catalog_id, COALESCE(s.reps, 0) AS reps, COALESCE(s.state, 0) AS state
-     FROM words w
-     LEFT JOIN srs_reviews s ON s.word_id = w.id
-     WHERE w.catalog_id IN (${pack.wordIds.map((_, i) => `$${i + 1}`).join(", ")})`,
-    pack.wordIds
-  );
-  const existingMap = new Map(existingRows.map((r) => [r.catalog_id, r]));
-
-  const unstudiedCatalogIds = pack.wordIds
-    .filter((cid) => {
-      const ex = existingMap.get(cid);
-      return !ex || (ex.reps === 0 && ex.state === 0);
-    })
-    .slice(0, batchSize);
-
-  if (unstudiedCatalogIds.length === 0) return 0;
-
-  const firstWaiting = await db.select<Array<{ first: string | null }>>(
-    `SELECT MIN(s.next_review_date) AS first FROM words w JOIN srs_reviews s ON s.word_id = w.id
-     WHERE COALESCE(s.reps, 0) = 0 AND COALESCE(s.state, 0) = 0`
-  );
-  const firstMs = firstWaiting[0]?.first ? Date.parse(firstWaiting[0].first) : Date.now();
-  const baseMs = Math.min(firstMs, Date.now()) - (unstudiedCatalogIds.length + 2) * 1000;
-
-  const toInsertIds: string[] = [];
-  for (let i = 0; i < unstudiedCatalogIds.length; i++) {
-    const cid = unstudiedCatalogIds[i];
-    const ex = existingMap.get(cid);
-    const at = new Date(baseMs + i * 1000).toISOString();
-    if (ex) {
-      await db.execute(`UPDATE words SET created_at = $1, suspended = 0, updated_at = $1 WHERE id = $2`, [at, ex.id]);
-      await db.execute(`UPDATE srs_reviews SET next_review_date = $1 WHERE word_id = $2`, [at, ex.id]);
-    } else {
-      toInsertIds.push(cid);
-    }
-  }
-
-  if (toInsertIds.length > 0) {
-    const entries = await getCatalogEntries(toInsertIds);
-    await insertCatalogWords(
-      entries.map((e, idx) => toCatalogWordInput(e, new Date(baseMs + idx * 1000).toISOString()))
-    );
-  }
-
-  notifyWordsChanged();
-  return unstudiedCatalogIds.length;
+  return prioritizeCatalogWords(pack.wordIds, batchSize);
 }
 
 export { markCatalogWordsKnown };

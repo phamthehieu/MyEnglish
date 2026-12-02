@@ -9,7 +9,7 @@ import {
   type ReminderSettings,
 } from "./reminderSettings";
 import { anchorTimesOf } from "./reminderMoments";
-import { getActivityLogs, getDailyGoal, getLocalDateString } from "./streak";
+import { isDailyGoalMet } from "./streak";
 import { countTodayWork } from "./todayWork";
 import { getDatabase, getDueWordsLite, getWordsLite } from "./db";
 import { selectMicroQuizQuestion, type MicroQuizQuestion } from "./duoMotivation";
@@ -23,8 +23,6 @@ const OLD_PLUGIN_ID_BASE = 71_000_000;
 const OLD_PLUGIN_ID_SPAN = 1000;
 const PLAN_KEY = "myenglish_mobile_reminders_v2";
 const ASKED_KEY = "myenglish_notification_permission_asked_v1";
-const HANDLED_KEY = "myenglish_mobile_reminder_handled_v1";
-const OPEN_WINDOW_MS = 15 * 60 * 1000;
 const MIN_SPACING_MS = 3 * 60 * 1000;
 
 const TITLE = "MyEnglish • Đến giờ ôn từ 🦉";
@@ -276,6 +274,8 @@ export async function ensureNotificationPermission(): Promise<boolean> {
 
 // Pre-cached data for handoff to Android background alarms
 let dueToday = 0;
+let reviewsDueToday = 0;
+let grammarDueToday = 0;
 /** Sentences (conversation lines, patterns) due for review: with "only when due", they are a reason to remind too */
 let sentencesDue = 0;
 let cachedQuizzes: MicroQuizQuestion[] = [];
@@ -293,7 +293,10 @@ function quizFor(idx: number): string {
 
 async function refreshDue(): Promise<void> {
   try {
-    dueToday = (await countTodayWork()).total;
+    const work = await countTodayWork();
+    dueToday = work.total;
+    reviewsDueToday = work.reviews;
+    grammarDueToday = await import("./grammarService").then((m) => m.getDueGrammarLessons().length).catch(() => 0);
     const [dueWords, allWords] = await Promise.all([getDueWordsLite(), getWordsLite()]);
     const mistakes = await listMistakes(6).catch(() => []);
     // Conversation sentences and patterns due for review are asked too, between the words
@@ -406,7 +409,11 @@ export function nextPlannedReminder(now: number = Date.now()): number {
 export function scheduleForBackground(now: Date = new Date()): void {
   const android = bridge();
   if (!android || !android.canNotify()) return;
-  const goalMetToday = (getActivityLogs()[getLocalDateString(now)] || 0) >= getDailyGoal();
+  const goalMetToday = isDailyGoalMet({
+    dueReviews: reviewsDueToday,
+    dueGrammar: grammarDueToday,
+    now,
+  });
   const settings = getReminderSettings();
   const workDue = dueToday + sentencesDue;
   const plan = planReminders(now, settings, { goalMetToday, dueToday: workDue });
@@ -423,19 +430,6 @@ export function scheduleForBackground(now: Date = new Date()): void {
     JSON.stringify(reminderRule(settings, { goalMetToday, dueToday: workDue }, now))
   );
   writeJson(PLAN_KEY, plan.map((p) => p.at));
-}
-
-/** The app came to the front right after a reminder was due */
-function openReviewIfFromReminder(): void {
-  // Do not pop up unsolicited review modals when learner opens or resumes the app.
-  // The learner is already in the app and can start reviewing whenever they choose from Today/Review tabs.
-  const now = Date.now();
-  const times = readJson<number[]>(PLAN_KEY, []);
-  const handled = readJson<number>(HANDLED_KEY, 0);
-  const hit = times.filter((t) => t <= now && now - t <= OPEN_WINDOW_MS && t > handled).sort((a, b) => b - a)[0];
-  if (hit !== undefined) {
-    writeJson(HANDLED_KEY, hit);
-  }
 }
 
 /** Sync any micro-quiz answers completed while on the floating overlay outside the app */
@@ -500,7 +494,6 @@ export function startMobileReminders(): () => void {
   syncPendingMobileQuizResults();
 
   const launchTimer = window.setTimeout(() => {
-    openReviewIfFromReminder();
     scheduleForBackground();
   }, 2000);
 
@@ -512,7 +505,6 @@ export function startMobileReminders(): () => void {
   };
   const onVisibility = () => {
     if (document.visibilityState === "visible") {
-      openReviewIfFromReminder();
       syncPendingMobileQuizResults();
     }
     reschedule();

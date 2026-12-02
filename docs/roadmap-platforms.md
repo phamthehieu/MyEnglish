@@ -10,7 +10,7 @@ Ký hiệu: **[Bắt buộc]** không có thì không phát hành được hoặ
 |---|---|---|
 | Android | ✅ Đang phát hành (APK trên GitHub, tự cập nhật trong app) | Chưa lên Google Play |
 | Windows, macOS | ✅ Chạy được (Tauri) | Chưa ký số bộ cài, macOS chưa notarize |
-| Web | ❌ Giao diện chạy được, **không lưu được dữ liệu** | `src/services/db.ts` dùng SQLite của Tauri, trình duyệt không có |
+| Web | ✅ Chạy được (PWA, lưu dữ liệu qua `sql.js` + IndexedDB) | Hoàn thành trong Giai đoạn 0 & 1 |
 | iOS | ❌ Chưa có | Cần máy Mac và tài khoản Apple Developer |
 
 Những phần chỉ chạy trên Android, các nền tảng khác phải có cách thay thế hoặc ẩn đi:

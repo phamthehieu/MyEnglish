@@ -185,4 +185,14 @@ describe("reminder tick", () => {
     await worker.tick();
     expect(shown()).toBe(true);
   });
+
+  it("evaluates isDailyGoalMet uniformly across count, due reviews, and due grammar", async () => {
+    const { isDailyGoalMet, recordDailyActivity, getDailyGoal } = await import("@/services/streak");
+    const goal = getDailyGoal();
+    expect(isDailyGoalMet({ dueReviews: 0, dueGrammar: 0 })).toBe(false);
+    recordDailyActivity(goal);
+    expect(isDailyGoalMet({ dueReviews: 0, dueGrammar: 0 })).toBe(true);
+    expect(isDailyGoalMet({ dueReviews: 1, dueGrammar: 0 })).toBe(false);
+    expect(isDailyGoalMet({ dueReviews: 0, dueGrammar: 1 })).toBe(false);
+  });
 });

@@ -219,6 +219,24 @@ function backfillActivityFromWordsOnce(words: WordDetail[], activityMap: Map<str
 }
 
 /**
+ * Shared quiet-after-goal check across Desktop, Android, and Web Push reminders:
+ * the daily answer quota is met AND no review words or due grammar lessons remain.
+ */
+export function isDailyGoalMet(
+  work: {
+    todayCount?: number;
+    dailyGoal?: number;
+    dueReviews?: number;
+    dueGrammar?: number;
+    now?: Date;
+  } = {}
+): boolean {
+  const count = work.todayCount ?? (getActivityLogs()[getLocalDateString(work.now ?? new Date())] || 0);
+  const goal = work.dailyGoal ?? getDailyGoal();
+  return count >= goal && (work.dueReviews ?? 0) === 0 && (work.dueGrammar ?? 0) === 0;
+}
+
+/**
  * Streak (with freezes) and today's goal. The goal is reached with `dailyGoal` answers, or as soon
  * as every due word has been reviewed today (`dueRemaining` = 0): nothing left to do is a success.
  */

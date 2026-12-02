@@ -3,6 +3,8 @@ import { applyDailyPlan, DAILY_PLANS, isOnboardingDone, shouldShowOnboarding } f
 import { getStudyLimits } from "@/services/srs";
 import { getDailyGoal } from "@/services/streak";
 import { getReminderSettings } from "@/services/reminderSettings";
+import { GOALS, GOAL_HINT, GOAL_LABEL, type RoadmapGoal } from "@/services/roadmap/stages";
+import { getRoadmap, setGoal } from "@/services/roadmap/state";
 
 describe("onboarding", () => {
   it("is shown once to a learner without words; learners with words skip it for good", () => {
@@ -21,5 +23,17 @@ describe("onboarding", () => {
     applyDailyPlan(15, false, { anchors: [], transitions: false }, "due_then_random");
     expect(getStudyLimits().newCardsPerDay).toBe(8);
     expect(getReminderSettings()).toMatchObject({ enabled: false, intervalMinutes: 0, triggerCondition: "due_then_random" });
+  });
+
+  it("supports all onboarding speaking goal choices with labels and persisted roadmap state (#23)", () => {
+    for (const g of GOALS) {
+      expect(GOAL_LABEL[g].length).toBeGreaterThan(0);
+      expect(GOAL_HINT[g].length).toBeGreaterThan(0);
+    }
+    for (const g of [...GOALS, "all"] as RoadmapGoal[]) {
+      expect(GOAL_LABEL[g].length).toBeGreaterThan(0);
+      setGoal(g);
+      expect(getRoadmap().goal).toBe(g);
+    }
   });
 });

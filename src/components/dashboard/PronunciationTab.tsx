@@ -32,15 +32,18 @@ import {
   loadPhonemeLessons,
   loadPronunciationLessons,
   nextPronunciationLesson,
+  pickDailyBeginnerSound,
   recordPronunciationQuiz,
   recordSayAloud,
   PRONUNCIATION_PASS_RATIO,
   type PronunciationLessonProgress,
   type PronunciationProgress,
 } from "@/services/pronunciation";
+import { getAllMetPhonemeWords } from "@/services/ipaPhonemes";
+import { isBeginner } from "@/services/learnerProfile";
 import { handleSpeak, SLOW_RATE, AUTO_SPEAK_DELAY_MS } from "../review/speech";
 import { PAGE_CONTAINER } from "./shared";
-import { PRONUNCIATION_AUTOSTART_KEY, takeAutostart } from "./runTask";
+import { PRONUNCIATION_AUTOSTART_KEY, takeAutostart, takePronunciationTarget } from "./runTask";
 import { DayFlowNext, useDayFlow } from "./DayFlowContext";
 import { buildPhonemeChallenge, type PhonemeChallengeSession } from "@/services/phonemeMatcher";
 import { getWordsLite } from "@/services/db";
@@ -1068,9 +1071,16 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
 
   // The lessons could not be read (as opposed to: still loading)
   const [loadFailed, setLoadFailed] = useState(false);
+  const [lessonsLoaded, setLessonsLoaded] = useState(false);
+  const [phonemesLoaded, setPhonemesLoaded] = useState(false);
   const loadLessons = useCallback(() => {
     setLoadFailed(false);
-    loadPronunciationLessons().then(setLessons).catch(() => setLessons([]));
+    setLessonsLoaded(false);
+    setPhonemesLoaded(false);
+    loadPronunciationLessons()
+      .then(setLessons)
+      .catch(() => setLessons([]))
+      .finally(() => setLessonsLoaded(true));
     loadPhonemeLessons()
       .then((p) => {
         setPhonemes(p.lessons);
@@ -1080,7 +1090,8 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
         setPhonemes([]);
         setChart([]);
         setLoadFailed(true);
-      });
+      })
+      .finally(() => setPhonemesLoaded(true));
   }, []);
   useEffect(loadLessons, [loadLessons]);
   const [mastery, setMastery] = useState(getMastery);
@@ -1098,13 +1109,30 @@ export default function PronunciationTab({ resetKey }: { resetKey?: number }) {
     (id: string, step: Step, session = false, intro = false) => setOpen((o) => ({ id, step, session, intro, n: (o?.n ?? 0) + 1 })),
     []
   );
-  // Opened from Today's "1 bài phát âm ngắn": straight into the next lesson (its listening quiz when already started)
+  // Opened from Today ("Phát âm nền tảng" / "1 bài phát âm ngắn") or IPA click (#36/#37)
   useEffect(() => {
-    if (lessons.length === 0 || !takeAutostart(PRONUNCIATION_AUTOSTART_KEY)) return;
+    if (!lessonsLoaded || !phonemesLoaded || !takeAutostart(PRONUNCIATION_AUTOSTART_KEY)) return;
+    const target = takePronunciationTarget();
+    if (target) {
+      const sound = phonemes.find((p) => p.id === target.lessonId);
+      if (sound) {
+        if (target.mode === "intro") openLesson(sound.id, "learn", false, true);
+        else if (target.mode === "practice") openLesson(sound.id, "learn", true, false);
+        else openLesson(sound.id, "learn", false, false);
+        return;
+      }
+    }
     const saved = getPronunciationProgress();
+    if (isBeginner() && phonemes.length > 0) {
+      const dailySound = pickDailyBeginnerSound(phonemes, saved, getAllMetPhonemeWords());
+      if (dailySound) {
+        openLesson(dailySound.id, "learn", false, true);
+        return;
+      }
+    }
     const lesson = nextPronunciationLesson(lessons, saved);
     if (lesson) openLesson(lesson.id, saved[lesson.id] ? "quiz" : "learn");
-  }, [lessons, resetKey, openLesson]);
+  }, [lessonsLoaded, phonemesLoaded, lessons, phonemes, resetKey, openLesson]);
   // A lesson belongs to one of two series (the 44 sounds, the topics): "next" and the numbering stay inside it
   const seriesOf = useCallback((id: string) => (phonemes.some((p) => p.id === id) ? phonemes : lessons), [phonemes, lessons]);
   const nextLesson = useCallback(

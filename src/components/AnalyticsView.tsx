@@ -1,4 +1,5 @@
 import BeginnerProgressCard from "./BeginnerProgressCard";
+import CanSpeakCard from "./CanSpeakCard";
 import { isBeginner, isSimpleMode } from "@/services/learnerProfile";
 import { useState, useEffect, useMemo } from "react";
 import {
@@ -317,6 +318,8 @@ export default function AnalyticsView({
       </div>
 
       {beginner && <BeginnerProgressCard />}
+
+      <CanSpeakCard />
 
       <WeeklyProgressCard words={words} />
 

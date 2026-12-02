@@ -222,18 +222,24 @@ describe("distractors never match any sense of the target (M4)", () => {
   });
 });
 
-describe("Vietnamese -> English options are words already studied (M7)", () => {
-  it("prefers studied words, fills with others", () => {
+describe("Vietnamese -> English options only include studied words (#34)", () => {
+  it("never fills English options with unseen catalog or hardcoded words", () => {
     const target = makeWord("server", { meaning_vn: "máy chủ", srs: reviewSrs(10, 2) });
     const studied = ["bàn", "ghế", "cửa sổ"].map((vn, i) => makeWord(`studied${i}`, { meaning_vn: vn, srs: reviewSrs(5, 1) }));
     const unseen = Array.from({ length: 30 }, (_, i) => makeWord(`catalog${i}`, { meaning_vn: `nghĩa số ${i} khác` }));
     for (let i = 0; i < 20; i++) {
       const ids = generateMultipleChoiceQuestion(target, [target, ...unseen, ...studied], "vn_to_en").options.map((o) => o.id);
       expect(ids.filter((id) => id.startsWith("studied"))).toHaveLength(3);
+      expect(ids.some((id) => id.startsWith("catalog") || id.startsWith("fallback-"))).toBe(false);
     }
     const one = generateMultipleChoiceQuestion(target, [target, ...unseen, studied[0]], "vn_to_en").options.map((o) => o.id);
     expect(one).toContain("studied0");
-    expect(one.filter((id) => id.startsWith("catalog"))).toHaveLength(2);
+    expect(one.some((id) => id.startsWith("catalog") || id.startsWith("fallback-"))).toBe(false);
+
+    // Zero studied distractors -> downgrades cleanly to en_to_vn instead of inventing English words
+    const solitary = generateMultipleChoiceQuestion(target, [target, ...unseen], "vn_to_en");
+    expect(solitary.promptType).toBe("en_to_vn");
+    expect(solitary.options).toHaveLength(4);
   });
 });
 

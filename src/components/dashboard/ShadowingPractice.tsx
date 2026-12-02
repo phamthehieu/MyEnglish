@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ArrowRight, Equal, Eye, Play, Repeat } from "lucide-react";
 import { bareWord, countWords, gradeBlanks, gradeDictation, pickBlanks, type DictationResult } from "@/services/shadowingPractice";
-import { SENTENCE_FONT, WORD_TONE } from "./shadowingStyle";
+import { SENTENCE_FONT, UNLEARNED_WORD_TONE, WORD_TONE } from "./shadowingStyle";
 
 /** One sentence of the lesson, as the typing exercises need it */
 interface Sentence {
@@ -210,6 +210,7 @@ export function ClozeCard({
   fontScale,
   onNext,
   onDone,
+  onWord,
 }: {
   sentence: Sentence;
   index: number;
@@ -220,6 +221,7 @@ export function ClozeCard({
   onNext: () => void;
   /** Done with this sentence; credit false: the answer was shown, so it does not count as practice */
   onDone: (credit?: boolean) => void;
+  onWord?: (word: string) => void;
 }) {
   const tokens = useMemo(() => sentence.text.split(/\s+/).filter(Boolean), [sentence.text]);
   const blanks = useMemo(() => pickBlanks(tokens, unlearned), [tokens, unlearned]);
@@ -252,12 +254,37 @@ export function ClozeCard({
       <PracticeBar index={index} total={total} {...bar} />
 
       {blanks.length === 0 ? (
-        <p className="text-base text-slate-600 dark:text-zinc-400">Câu này ngắn quá nên không có chỗ trống. Bấm "Tiếp" để sang câu sau.</p>
+        <div className="space-y-3">
+          <p className="leading-[1.7] text-slate-900 dark:text-zinc-100" style={{ ...SENTENCE_FONT, fontSize: 18 * fontScale }}>
+            {tokens.map((raw, i) => (
+              <span
+                key={i}
+                onClick={onWord ? () => onWord(raw) : undefined}
+                className={`${unlearned(raw) ? UNLEARNED_WORD_TONE : ""} ${onWord ? "cursor-pointer hover:underline decoration-teal-500/60" : ""}`}
+              >
+                {raw}{" "}
+              </span>
+            ))}
+          </p>
+          <p className="text-sm text-slate-600 dark:text-zinc-400">
+            Câu này chưa có từ đã học đủ dài để đục lỗ — chạm vào từ màu vàng để xem nghĩa, hoặc bấm "Tiếp".
+          </p>
+        </div>
       ) : (
         <p className="leading-[2.5] text-slate-900 dark:text-zinc-100" style={{ ...SENTENCE_FONT, fontSize: 18 * fontScale }}>
           {tokens.map((raw, i) => {
             const b = blanks.indexOf(i);
-            if (b < 0) return <span key={i}>{bareWord(raw)} </span>;
+            if (b < 0) {
+              return (
+                <span
+                  key={i}
+                  onClick={onWord ? () => onWord(raw) : undefined}
+                  className={`${unlearned(raw) ? UNLEARNED_WORD_TONE : ""} ${onWord ? "cursor-pointer hover:underline decoration-teal-500/60" : ""}`}
+                >
+                  {raw}{" "}
+                </span>
+              );
+            }
             const state = graded ? (graded[b] ? "right" : "wrong") : "idle";
             return (
               <span key={i}>

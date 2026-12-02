@@ -416,4 +416,14 @@ describe("mistakes: the lesson link of a category comes from the imported book",
     expect(await mistakes.getCategoryLesson("article")).toBeUndefined();
     expect(mistakes.CATEGORY_LESSON.agreement).toBeUndefined();
   });
+
+  it("tracks daily standup limit with zero-padded YYYY-MM-DD local date keys (#30)", async () => {
+    const mistakes = await import("@/services/mistakes");
+    const jan5 = new Date(2026, 0, 5, 9, 30);
+    expect(mistakes.standupUsedToday(jan5)).toBe(0);
+    mistakes.recordStandupUse(jan5);
+    expect(mistakes.standupUsedToday(jan5)).toBe(1);
+    const stored = JSON.parse(localStorage.getItem("myenglish_standup_v1") || "{}") as { day?: string; count?: number };
+    expect(stored.day).toBe("2026-01-05");
+  });
 });

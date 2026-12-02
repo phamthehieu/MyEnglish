@@ -10,7 +10,12 @@
  */
 import type { SRSReview } from "@/types/database";
 import { isKnownOnly } from "./smartReview";
-import { MASTERED_STABILITY_DAYS } from "./progress";
+
+/** A word counts as "nhớ chắc" / "nhớ lâu" from this stability, in days */
+export const MASTERED_STABILITY_DAYS = 21;
+
+/** Short-term known threshold: recognition card in Review (or interval) of at least 7 days */
+export const KNOWN_MIN_STABILITY_DAYS = 7;
 
 /** What the status functions read: a word, or a review card (whose `srs` may be the production card) */
 export interface StatusWord {
@@ -42,6 +47,16 @@ export function isRememberedLong(w: StatusWord): boolean {
   const srs = recognitionSrs(w);
   if (!srs || isKnownOnly(srs)) return false;
   return srs.state === 2 && (srs.stability ?? 0) >= MASTERED_STABILITY_DAYS;
+}
+
+/** Recognised cleanly at short-to-medium horizon: confirmed Review stability >= 7d or interval >= 7d */
+export function isKnown(w: StatusWord): boolean {
+  const srs = recognitionSrs(w);
+  if (!srs || isKnownOnly(srs)) return false;
+  return (
+    (srs.state === 2 && (srs.stability ?? 0) >= KNOWN_MIN_STABILITY_DAYS) ||
+    (srs.interval ?? 0) >= KNOWN_MIN_STABILITY_DAYS
+  );
 }
 
 /** Being learnt: met at least once, not remembered for the long run yet (words only marked "Đã biết" are not) */

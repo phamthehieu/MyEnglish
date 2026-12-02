@@ -232,6 +232,9 @@ export function shardKeyForWord(word: string): string {
 // ---- In-memory shard caches ----
 interface LoadedShard {
   list: DictEntry[];
+  /** Exact headword case (`IT` vs `it`) (#22) */
+  byExactKey: Map<string, DictEntry>;
+  /** Case-folded fallback preferring lowercase headwords over all-caps acronyms */
   byKey: Map<string, DictEntry>;
   byForm: Map<string, DictEntry>;
 }
@@ -242,12 +245,24 @@ let viIndexCache: RawViIndexRow[] | null = null;
 let viIndexPromise: Promise<RawViIndexRow[]> | null = null;
 
 function buildLoadedShard(list: DictEntry[]): LoadedShard {
+  const byExactKey = new Map<string, DictEntry>();
   const byKey = new Map<string, DictEntry>();
   const byForm = new Map<string, DictEntry>();
   for (const entry of list) {
+    const prevExact = byExactKey.get(entry.w);
+    if (!prevExact || (!prevExact.c && entry.c)) {
+      byExactKey.set(entry.w, entry);
+    }
+
     const k = entry.w.toLowerCase();
-    // Prefer entry with CEFR tag if duplicate keys exist
-    if (!byKey.has(k) || entry.c) {
+    const prev = byKey.get(k);
+    // Prefer lowercase headwords (e.g. "it" pronoun) over uppercase acronyms ("IT") on case-folded lookup;
+    // when casing tier ties, prefer the entry with a CEFR tag.
+    if (
+      !prev ||
+      (prev.w !== k && entry.w === k) ||
+      ((prev.w === k) === (entry.w === k) && !prev.c && Boolean(entry.c))
+    ) {
       byKey.set(k, entry);
     }
     if (entry.f) {
@@ -257,7 +272,7 @@ function buildLoadedShard(list: DictEntry[]): LoadedShard {
       }
     }
   }
-  return { list, byKey, byForm };
+  return { list, byExactKey, byKey, byForm };
 }
 
 function getBaseUrl(): string {
@@ -385,9 +400,9 @@ export async function lookupDictionaryWord(
   if (!clean) return null;
   const lower = clean.toLowerCase();
 
-  // 1. Direct lookup in its letter shard
+  // 1. Direct lookup in its letter shard (exact case first so "IT" vs "it" stay distinct #22)
   const primaryShard = await loadDictionaryShard(shardKeyForWord(lower));
-  const exact = primaryShard.byKey.get(lower);
+  const exact = primaryShard.byExactKey.get(clean) ?? primaryShard.byKey.get(lower);
   if (exact && (exact.m?.some((s) => s.v && s.e) || (exact.m?.length ?? 0) > 0)) {
     // Also check if a lemmatized base form has richer Vietnamese meanings when `exact` only has EN-EN
     const hasVi = exact.m?.some((s) => s.v);
@@ -477,7 +492,8 @@ export async function lookupDictionaryWord(
  * Search English words/phrases by prefix, exact match, inflected forms, and close spelling.
  */
 export async function searchEnglishDictionary(query: string, limit = 30): Promise<DictEntry[]> {
-  const clean = query.trim().toLowerCase();
+  const trimmed = query.trim();
+  const clean = trimmed.toLowerCase();
   if (!clean) return [];
 
   const shard = await loadDictionaryShard(shardKeyForWord(clean));
@@ -485,16 +501,21 @@ export async function searchEnglishDictionary(query: string, limit = 30): Promis
   const seen = new Set<string>();
 
   const push = (entry: DictEntry) => {
-    const k = entry.w.toLowerCase();
-    if (!seen.has(k)) {
-      seen.add(k);
+    // Key by exact headword so both "it" and "IT" can appear when searching
+    if (!seen.has(entry.w)) {
+      seen.add(entry.w);
       results.push(entry);
     }
   };
 
-  // 1. Exact match
+  // 1. Exact match (exact case first, then any case-folded matches like "it" & "IT")
+  const exactCase = shard.byExactKey.get(trimmed);
+  if (exactCase) push(exactCase);
   const exact = shard.byKey.get(clean);
   if (exact) push(exact);
+  for (const entry of shard.list) {
+    if (entry.w.toLowerCase() === clean) push(entry);
+  }
 
   // 2. Lemmatized base forms (e.g. user types "went" or "debugging")
   for (const base of candidateBaseForms(clean)) {
@@ -802,14 +823,6 @@ export async function addDictionaryEntryToSrs(
         }
       }
     }
-    if (examples.length === 0) {
-      examples.push({
-        sentence_en: `Let's look up the meaning of "${entry.w}".`,
-        sentence_vn: combinedMeaning,
-        grammar_analysis: enMeanings[0] ? `EN: ${enMeanings[0]}` : "",
-        source: "dictionary",
-      });
-    }
 
     await insertEnrichedWord({
       word: entry.w,
@@ -821,6 +834,7 @@ export async function addDictionaryEntryToSrs(
       collocations: (entry.id || []).slice(0, 5).map(([p, m]) => `${p} (${m})`),
       topic: entry.t || "Everyday Life",
       cefr_level: entry.c || "B2",
+      origin: "dictionary",
       examples,
     });
 

@@ -6,6 +6,9 @@
 import { getDatabase } from "./db";
 import { WORD_KEY_SQL } from "./sync/keys";
 
+/** Once set, the device is on the Oxford deck and must never be forced through legacy reset again */
+export const VOCAB_DECK_MIGRATED_KEY = "myenglish_vocab_deck_migrated_v1";
+
 /** localStorage keys that describe the old words (cleared in app_kv too, or the startup restore brings them back) */
 const VOCAB_KEYS = [
   "myenglish_mnemonics_v1",
@@ -19,10 +22,58 @@ const VOCAB_KEYS = [
   "myenglish_picked_words_v1",
 ];
 
-/** Words from before the deck (no catalog entry): the learner must go through the switch first */
+export async function markVocabDeckMigrated(): Promise<void> {
+  try {
+    localStorage.setItem(VOCAB_DECK_MIGRATED_KEY, "1");
+  } catch {}
+  try {
+    const db = await getDatabase();
+    await db.execute(`INSERT OR REPLACE INTO app_kv (key, value) VALUES ($1, $2)`, [VOCAB_DECK_MIGRATED_KEY, "1"]);
+  } catch {}
+}
+
+/**
+ * Words from before the deck (legacy, no catalog entry and not added from the extended dictionary):
+ * the learner must go through the switch first, unless the device was already migrated / on the Oxford deck.
+ */
 export async function needsVocabMigration(): Promise<boolean> {
+  try {
+    if (typeof localStorage !== "undefined" && localStorage.getItem(VOCAB_DECK_MIGRATED_KEY) === "1") {
+      return false;
+    }
+  } catch {}
+
   const db = await getDatabase();
-  const rows = await db.select<Array<{ n: number }>>(`SELECT COUNT(*) AS n FROM words WHERE catalog_id IS NULL`);
+  const flagRows = await db
+    .select<Array<{ value: string }>>(`SELECT value FROM app_kv WHERE key = $1 LIMIT 1`, [VOCAB_DECK_MIGRATED_KEY])
+    .catch(() => []);
+  if (flagRows[0]?.value === "1") {
+    try {
+      localStorage.setItem(VOCAB_DECK_MIGRATED_KEY, "1");
+    } catch {}
+    return false;
+  }
+
+  // Device already has Oxford deck words or chose study levels -> already on the Oxford deck (don't wipe)
+  const hasLevels = (() => {
+    try {
+      return typeof localStorage !== "undefined" && localStorage.getItem("myenglish_study_levels_v1") !== null;
+    } catch {
+      return false;
+    }
+  })();
+  const deckRows = await db.select<Array<{ n: number }>>(`SELECT COUNT(*) AS n FROM words WHERE catalog_id IS NOT NULL`);
+  if (hasLevels || Number(deckRows[0]?.n ?? 0) > 0) {
+    await markVocabDeckMigrated();
+    return false;
+  }
+
+  const rows = await db.select<Array<{ n: number }>>(
+    `SELECT COUNT(*) AS n FROM words w
+     WHERE w.catalog_id IS NULL
+       AND (w.origin IS NULL OR w.origin = 'legacy')
+       AND NOT EXISTS (SELECT 1 FROM examples e WHERE e.word_id = w.id AND e.source = 'dictionary')`
+  );
   return Number(rows[0]?.n ?? 0) > 0;
 }
 
@@ -53,4 +104,5 @@ export async function resetVocabulary(): Promise<void> {
       localStorage.removeItem(key);
     } catch {}
   }
+  await markVocabDeckMigrated();
 }

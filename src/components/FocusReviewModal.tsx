@@ -42,7 +42,7 @@ import {
   schedulingDecision,
 } from "@/services/reviewRecorder";
 import { setPopupSessionActive } from "@/services/activeSession";
-import { buildPopupChoices, describeWrongChoice, needsIntro, popupAnswerRating, selectSmartPopupMode } from "@/services/popupSession";
+import { describeWrongChoice, needsIntro, popupAnswerRating, selectSmartPopupMode } from "@/services/popupSession";
 import { getStudyLevels, topUpNewWords } from "@/services/vocabFeed";
 import { loadCatalogDistractors, loadCatalogMeanings } from "@/services/vocabCatalog";
 import { parseTerms } from "@/types/database";
@@ -77,6 +77,7 @@ import {
   pickExample,
   smartSortReviewQueue,
   multipleChoiceDirection,
+  generateMultipleChoiceQuestion,
   type ExerciseType,
 } from "@/services/smartReview";
 import { weakWordIds } from "@/services/weakPoints";
@@ -952,7 +953,13 @@ export default function FocusReviewModal({ onClose, isPreview = false }: FocusRe
           : loadCatalogDistractors(getStudyLevels(), 600).catch(() => [] as WordDetail[]);
       pool.then((all) => {
         if (cancelled) return;
-        setChoices(buildPopupChoices(wordObj, all.filter((w) => !isPlaceholderMeaning(w.meaning_vn)), direction));
+        const q = generateMultipleChoiceQuestion(
+          wordObj,
+          all.filter((w) => !isPlaceholderMeaning(w.meaning_vn)),
+          direction
+        );
+        if (smartMode === "multiple_choice") setMcDirection(q.promptType);
+        setChoices(q.options.map((o) => ({ id: o.id, word: o.text, isCorrect: o.isCorrect })));
       });
     } else {
       // Bài tập ngữ pháp

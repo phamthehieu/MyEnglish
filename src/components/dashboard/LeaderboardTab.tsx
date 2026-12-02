@@ -13,6 +13,7 @@ import {
   type LeaderRow,
 } from "@/services/leaderboard";
 import { cn } from "@/lib/utils";
+import { REFLEX_MAX_RUN_XP } from "@/services/reflexChallenge";
 import { PAGE_CONTAINER } from "./shared";
 import Avatar from "../Avatar";
 
@@ -241,7 +242,7 @@ export default function LeaderboardTab({
                     </h3>
                   </div>
                   <p className="text-sm text-slate-500 dark:text-zinc-400 mt-0.5">
-                    Vượt 3 chặng phản xạ tính giờ để giành tới <strong className="text-teal-700 dark:text-teal-300 font-semibold">+80 XP</strong> bứt phá bảng xếp hạng!
+                    Vượt 3 chặng phản xạ tính giờ để giành tới <strong className="text-teal-700 dark:text-teal-300 font-semibold">+{REFLEX_MAX_RUN_XP} XP</strong> bứt phá bảng xếp hạng!
                   </p>
                 </div>
               </div>

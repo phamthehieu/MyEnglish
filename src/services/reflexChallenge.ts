@@ -11,10 +11,12 @@
 import type { WordDetail } from "@/types/database";
 import type { CatalogEntry } from "./vocabCatalog";
 import { getConciseMeaning } from "./meaningText";
-import { awardXP, isLeechWord, isKnownOnly, isWordKnown } from "./smartReview";
-import { isRememberedLong, isLearning } from "./wordStatus";
+import { awardXP, isLeechWord, isKnownOnly } from "./smartReview";
+import { isKnown, isRememberedLong, isLearning } from "./wordStatus";
 import { logLearningEvent } from "./learningEvents";
 import { getLocalDateString } from "./streak";
+import { persistKeyNow } from "./storageBackup";
+import { capDailyXP, dailyXpForDay } from "./xpCaps";
 import { shuffle } from "@/lib/utils";
 
 export type WordCategory = "leech" | "learning" | "remembered_long" | "known" | "catalog";
@@ -47,6 +49,15 @@ export const REFLEX_CONFIG = {
     { tier: 3, targetCount: 15, xpReward: 40, label: "Chặng 3: Chạm đỉnh" },
   ] as const satisfies readonly ReflexTierConfig[],
 };
+
+export const REFLEX_MAX_RUN_XP =
+  REFLEX_CONFIG.TIERS.reduce((sum, t) => sum + t.xpReward, 0) + REFLEX_CONFIG.PERFECT_BONUS_XP;
+export const REFLEX_DAILY_XP_CAP = REFLEX_MAX_RUN_XP;
+const REFLEX_XP_KEY = "myenglish_reflex_xp_v1";
+
+export function reflexXpToday(day: string = getLocalDateString()): number {
+  return dailyXpForDay(REFLEX_XP_KEY, day);
+}
 
 export type QuestionType = "true_false" | "choice";
 
@@ -177,13 +188,13 @@ export function classifyWord(w: WordDetail): WordCategory {
   if (isRememberedLong(w)) {
     return "remembered_long";
   }
-  if (isKnownOnly(w.srs) || isWordKnown(w)) {
+  if (isKnownOnly(w.srs) || isKnown(w)) {
     return "known";
   }
   if (isLearning(w)) {
     return "learning";
   }
-  return (w.srs?.stability ?? 0) >= 21 ? "remembered_long" : "learning";
+  return "learning";
 }
 
 /**
@@ -238,6 +249,17 @@ export function buildCandidatePool(
   return candidates;
 }
 
+export const MIN_REFLEX_STUDIED_WORDS = 30;
+
+/** Reflex only drills words the learner has actually met at least once (never unstarted buffer/catalog words). */
+export function filterStudiedReflexWords(words: readonly WordDetail[]): WordDetail[] {
+  return words.filter(
+    (w) =>
+      ((w.srs?.reps ?? 0) > 0 || (w.srs?.state ?? 0) > 0 || Boolean(w.srs?.last_review)) &&
+      Boolean(getConciseMeaning(w.meaning_vn || "", w.word?.trim()))
+  );
+}
+
 /**
  * Builds the complete deck of 37 reflex questions partitioned across all 3 tiers.
  *
@@ -253,9 +275,9 @@ export function buildCandidatePool(
  */
 export function generateReflexQuestions(
   words: readonly WordDetail[],
-  catalogFallback: readonly CatalogEntry[] = []
+  _catalogFallback: readonly CatalogEntry[] = []
 ): ReflexQuestion[] {
-  const pool = buildCandidatePool(words, catalogFallback);
+  const pool = buildCandidatePool(filterStudiedReflexWords(words), []);
   if (pool.length === 0) return [];
 
   // Need at least 4 items for choices; if pool is very small, duplicate with unique IDs
@@ -553,14 +575,23 @@ export function getReflexStats(): ReflexStats {
   }
 }
 
+export interface ReflexCompletionResult {
+  awardedXP: number;
+  capped: boolean;
+}
+
 /**
- * Saves completed reflex session, updates personal bests, awards XP and logs event.
+ * Saves completed reflex session, updates personal bests, awards XP within the daily cap, and logs event.
  * Absolutely NO FSRS recalculation or scheduling is performed.
  */
-export function recordReflexCompletion(summary: ReflexSummary): void {
-  // 1. Award XP if any was earned
-  if (summary.totalXP > 0) {
-    awardXP(summary.totalXP);
+export function recordReflexCompletion(
+  summary: ReflexSummary,
+  now: Date = new Date()
+): ReflexCompletionResult {
+  // 1. Award XP within the daily cap if any was earned
+  const { awardedXP, capped } = capDailyXP(REFLEX_XP_KEY, REFLEX_DAILY_XP_CAP, summary.totalXP, now);
+  if (awardedXP > 0) {
+    awardXP(awardedXP);
   }
 
   // 2. Log learning event
@@ -568,7 +599,9 @@ export function recordReflexCompletion(summary: ReflexSummary): void {
     meta: {
       reflex: true,
       tiersCleared: summary.tiersCleared,
-      totalXP: summary.totalXP,
+      totalXP: awardedXP,
+      rawXP: summary.totalXP,
+      xpCapped: capped,
       accuracy: summary.accuracy,
       avgResponseTimeMs: summary.avgResponseTimeMs,
       secondChanceUsed: summary.secondChanceUsed,
@@ -588,13 +621,16 @@ export function recordReflexCompletion(summary: ReflexSummary): void {
             ? Math.min(current.fastestAvgMs, summary.avgResponseTimeMs)
             : summary.avgResponseTimeMs
           : current.fastestAvgMs,
-      lastPlayedAt: new Date().toISOString(),
+      lastPlayedAt: now.toISOString(),
     };
     localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(updated));
+    persistKeyNow(STATS_STORAGE_KEY);
     window.dispatchEvent(new CustomEvent("myenglish-reflex-updated"));
     window.dispatchEvent(new CustomEvent("myenglish-activity-updated"));
     window.dispatchEvent(new CustomEvent("myenglish-quests-updated"));
   } catch {}
+
+  return { awardedXP, capped };
 }
 
 /**

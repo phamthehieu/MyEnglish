@@ -49,11 +49,15 @@ describe("words marked Đã biết", () => {
     expect(marks.has(a)).toBe(true);
     let [wa] = await db.getWordsByIds([a]);
     expect(cards.isWordDue(wa)).toBe(false);
+    // Simulate a known word marked 10 days ago so elapsed days are preserved when checked now
+    const tenDaysAgo = ago(10);
+    await conn.execute(`UPDATE srs_reviews SET last_review = $1 WHERE word_id = $2`, [tenDaysAgo, a]);
 
     expect(await known.checkKnownNow([a, b])).toBe(1);
     [wa] = await db.getWordsByIds([a]);
     const [wb] = await db.getWordsByIds([b]);
     expect(cards.isWordDue(wa)).toBe(true);
+    expect(wa.srs.last_review).toBe(tenDaysAgo);
     expect(cards.isWordDue(wb)).toBe(false);
   });
 });

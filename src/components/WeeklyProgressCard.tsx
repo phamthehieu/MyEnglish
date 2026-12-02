@@ -12,6 +12,7 @@ import {
   ensureWeeklyState,
   isDone,
   loadWeeklyData,
+  recentWeeklyReward,
   TIER_LABEL,
   TIER_XP,
   type Tier,
@@ -50,13 +51,13 @@ export default function WeeklyProgressCard({ words, compact = false }: { words: 
         }
       })
       .catch((err) => console.warn("Weekly progress failed:", err));
-    // The week's three challenges: picked once a week, paid as soon as one is done
+    // The week's three challenges: display progress and ensure rewards are claimed if any are pending
     loadWeeklyData(words)
       .then((data) => {
         if (cancelled) return;
         const wk = weekKey();
         ensureWeeklyState(wk, data.context);
-        const reward = claimWeeklyRewards(wk, data.thisWeek);
+        const reward = claimWeeklyRewards(wk, data.thisWeek) ?? recentWeeklyReward(wk);
         if (reward) setJustRewarded(reward);
         const state = ensureWeeklyState(wk, data.context);
         setChallenges({ state, facts: data.thisWeek, lastWeek: data.lastWeek });

@@ -289,27 +289,32 @@ async function buildLesson(id, { level, group, order }) {
   };
 }
 
-/** The list of the screen: one small entry per lesson, so the app need not load every lesson to show it */
+/** The list of the screen: one small entry per unique video/lesson, so the app need not load every lesson to show it (#20) */
 function writeIndex() {
   mkdirSync(outDir, { recursive: true });
   const lessons = readdirSync(outDir)
     .filter((f) => f.endsWith(".json"))
     .map((f) => JSON.parse(readFileSync(join(outDir, f), "utf8")));
-  // A lesson is listed under the level it was built for, and under the others it was also asked for ("also")
-  const entries = lessons
-    .flatMap((l) => [{ level: l.level, group: l.group, order: l.order }, ...(l.also ?? [])].map((where) => ({ l, where })))
-    .map(({ l, where }) => ({
+  const seenIds = new Set();
+  const entries = [];
+  for (const l of lessons) {
+    const key = l.youtubeId || l.id;
+    if (seenIds.has(key)) continue;
+    seenIds.add(key);
+    entries.push({
       id: l.id,
       youtubeId: l.youtubeId,
       title: l.title,
       channel: l.channel,
-      level: where.level,
-      group: where.group,
-      order: where.order ?? 0,
+      level: l.level,
+      group: l.group,
+      order: l.order ?? 0,
       duration: l.duration,
       count: l.segments.length,
-    }))
-    .sort((a, b) => a.level.localeCompare(b.level) || a.order - b.order || a.title.localeCompare(b.title));
+      ...(l.segments.some((s) => Boolean(s.vi)) ? { hasVi: true } : {}),
+    });
+  }
+  entries.sort((a, b) => a.level.localeCompare(b.level) || a.order - b.order || a.title.localeCompare(b.title));
   writeFileSync(join(dataDir, "index.json"), JSON.stringify(entries, null, 1));
   return entries.length;
 }
@@ -360,7 +365,10 @@ if (args.includes("--fill-vi")) {
     left += missing.length - got;
     console.log(`${lesson.id}: ${got}/${missing.length} sentences translated`);
   }
+  writeIndex();
   console.log(`\nDone: ${filled} sentences translated, ${left} still without Vietnamese.`);
+} else if (args.includes("--index")) {
+  console.log(`Rebuilt src/data/shadowing/index.json (${writeIndex()} unique lessons).`);
 } else if (batchFile || channelUrl) {
   // One line per video: "<group>\t<link>", or the videos of a channel (--channel). Videos already in lessons/ are skipped (--force builds them again).
   const rows = channelUrl
@@ -387,16 +395,9 @@ if (args.includes("--fill-vi")) {
     const label = `[${i + 1}/${rows.length}] ${id} (${group})`;
     const existing = join(outDir, `${id}.json`);
     if (!args.includes("--force") && existsSync(existing)) {
-      // Built for another level already: the same lesson is listed under this level too, nothing is fetched again
+      // Already present: keep one canonical level per video so index.json never accumulates duplicates (#20)
       const lesson = JSON.parse(readFileSync(existing, "utf8"));
-      if (lesson.level === level || (lesson.also ?? []).some((a) => a.level === level)) {
-        console.log(`${label}: already there`);
-      } else {
-        lesson.also = [...(lesson.also ?? []), { level, group: group || undefined, order: i }];
-        saveLesson(lesson);
-        writeIndex();
-        console.log(`${label}: also listed under ${level} (built as ${lesson.level})`);
-      }
+      console.log(`${label}: already there (level ${lesson.level})`);
       continue;
     }
     try {

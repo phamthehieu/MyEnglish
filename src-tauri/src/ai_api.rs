@@ -1,11 +1,14 @@
 //! Direct Gemini API access with a key the learner pastes into Settings.
 //!
-//! When a key is stored, every AI feature calls the API over HTTPS and needs no CLI. The key lives in
-//! the OS credential store (Windows Credential Manager / macOS Keychain), never in SQLite,
-//! localStorage or a plain file. Without a key the app falls back to the AI CLI (see `run_ai_cli`).
+//! When a key is stored, every AI feature calls the API over HTTPS and needs no CLI. On Windows and
+//! macOS the key lives in the OS credential store (Windows Credential Manager / macOS Keychain); on
+//! Android/Linux where no native store is wired, it is stored in a `0600` file inside the app's
+//! private data directory (with `android:allowBackup="false"` on Android), never in SQLite or
+//! localStorage. Without a key the app falls back to the AI CLI (see `run_ai_cli`).
 
 use std::time::Duration;
 
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 const KEYRING_SERVICE: &str = "MyEnglish";
 const KEYRING_USER: &str = "gemini_api_key";
 const API_BASE: &str = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -50,6 +53,39 @@ fn read_entry(user: &str) -> Option<String> {
     }
 }
 
+/// Write a secret file with owner-only `0600` permissions from creation (avoiding any pre-chmod race window).
+#[allow(dead_code)]
+fn write_secret_file(path: &std::path::Path, value: &str) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("Không tạo được thư mục lưu key: {}", e))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+        }
+    }
+    #[cfg(unix)]
+    {
+        use std::io::Write;
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(path)
+            .map_err(|e| format!("Không lưu được key: {}", e))?;
+        f.write_all(value.as_bytes()).map_err(|e| format!("Không lưu được key: {}", e))?;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+            .map_err(|e| format!("Không đặt được quyền riêng tư cho file key: {}", e))?;
+    }
+    #[cfg(not(unix))]
+    {
+        std::fs::write(path, value).map_err(|e| format!("Không lưu được key: {}", e))?;
+    }
+    Ok(())
+}
+
 fn write_entry(user: &str, value: &str) -> Result<(), String> {
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     {
@@ -58,16 +94,7 @@ fn write_entry(user: &str, value: &str) -> Result<(), String> {
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         let path = secret_path(user).ok_or_else(|| "Chưa xác định được thư mục dữ liệu của ứng dụng.".to_string())?;
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| format!("Không tạo được thư mục lưu key: {}", e))?;
-        }
-        std::fs::write(&path, value).map_err(|e| format!("Không lưu được key: {}", e))?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
-        }
-        Ok(())
+        write_secret_file(&path, value)
     }
 }
 
@@ -434,5 +461,19 @@ mod tests {
     #[test]
     fn success_status_is_success() {
         assert!(success_status().success());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_secret_file_creates_owner_only_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("myenglish-secret-test-{}", std::process::id()));
+        let file = dir.join("gemini_api_key.secret");
+        let _ = std::fs::remove_dir_all(&dir);
+        write_secret_file(&file, "AIzaSy-test").unwrap();
+        let mode = std::fs::metadata(&file).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "AIzaSy-test");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

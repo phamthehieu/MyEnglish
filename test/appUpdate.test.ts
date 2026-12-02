@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { compareVersions, fetchAppUpdate, IDLE_UPDATE, nextUpdateState, parseUpdateManifest, pickUpdate } from "@/services/appUpdate";
 
-const good = { version: "0.3.6", apkUrl: "https://github.com/phamthehieu/MyEnglish/releases/download/v0.3.6/MyEnglish-v0.3.6.apk", notes: "Lộ trình nói B1" };
 const hash = "a".repeat(64);
+const good = { version: "0.3.6", apkUrl: "https://github.com/phamthehieu/MyEnglish/releases/download/v0.3.6/MyEnglish-v0.3.6.apk", notes: "Lộ trình nói B1", sha256: hash };
 
 const reply = (body: unknown, ok = true) => (async () => ({ ok, json: async () => body })) as unknown as typeof fetch;
 
@@ -18,12 +18,14 @@ describe("versions", () => {
 
 describe("the published update file", () => {
   it("is read when it is complete", () => {
-    expect(parseUpdateManifest(good)).toEqual({ ...good, sha256: "" });
-    expect(parseUpdateManifest({ version: "0.3.6", apkUrl: good.apkUrl })?.notes).toBe("");
+    expect(parseUpdateManifest(good)).toEqual(good);
+    expect(parseUpdateManifest({ version: "0.3.6", apkUrl: good.apkUrl, sha256: hash })?.notes).toBe("");
   });
 
-  it("carries the hash of the APK, which must be a real one when given", () => {
+  it("requires a valid 64-hex SHA-256 hash", () => {
     expect(parseUpdateManifest({ ...good, sha256: hash.toUpperCase() })?.sha256).toBe(hash);
+    expect(parseUpdateManifest({ version: "0.3.6", apkUrl: good.apkUrl, notes: "Missing hash" })).toBeNull();
+    expect(parseUpdateManifest({ ...good, sha256: "" })).toBeNull();
     expect(parseUpdateManifest({ ...good, sha256: "abc" })).toBeNull();
     expect(parseUpdateManifest({ ...good, sha256: "g".repeat(64) })).toBeNull();
     expect(parseUpdateManifest({ ...good, sha256: 123 })).toBeNull();

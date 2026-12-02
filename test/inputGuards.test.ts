@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { applyRawInputAttributes, RAW_INPUT_PROPS } from "@/lib/inputGuards";
 
-function createMockElement(tagName: string, type?: string) {
-  const attrs: Record<string, string> = {};
+function createMockElement(tagName: string, type?: string, initialAttrs: Record<string, string> = {}, insideAutofill = false) {
+  const attrs: Record<string, string> = { ...initialAttrs };
   if (type) attrs["type"] = type;
 
   return {
@@ -16,6 +16,9 @@ function createMockElement(tagName: string, type?: string) {
     },
     hasAttribute(name: string) {
       return name in attrs;
+    },
+    closest(selector: string) {
+      return insideAutofill && selector === "[data-allow-autofill]" ? {} : null;
     },
     attrs,
   };
@@ -81,5 +84,29 @@ describe("inputGuards (enforce raw keyboard typing)", () => {
     applyRawInputAttributes(form);
 
     expect(form.getAttribute("autocomplete")).toBe("off");
+  });
+
+  it("allows password managers inside [data-allow-autofill] login forms while still guarding API key password inputs", () => {
+    const loginForm = createMockElement("form", undefined, { "data-allow-autofill": "" });
+    applyRawInputAttributes(loginForm);
+    expect(loginForm.hasAttribute("autocomplete")).toBe(false);
+
+    const email = createMockElement("input", "email", { autocomplete: "email" }, true);
+    applyRawInputAttributes(email);
+    expect(email.getAttribute("autocomplete")).toBe("email");
+    expect(email.hasAttribute("data-lpignore")).toBe(false);
+    expect(email.hasAttribute("data-1p-ignore")).toBe(false);
+
+    const password = createMockElement("input", "password", { autocomplete: "current-password" }, true);
+    applyRawInputAttributes(password);
+    expect(password.getAttribute("autocomplete")).toBe("current-password");
+    expect(password.hasAttribute("data-lpignore")).toBe(false);
+
+    // Non-autofill password inputs (e.g. Gemini API key in settings) remain guarded
+    const apiKeyInput = createMockElement("input", "password", {}, false);
+    applyRawInputAttributes(apiKeyInput);
+    expect(apiKeyInput.getAttribute("autocomplete")).toBe("off");
+    expect(apiKeyInput.getAttribute("data-lpignore")).toBe("true");
+    expect(apiKeyInput.getAttribute("data-1p-ignore")).toBe("true");
   });
 });

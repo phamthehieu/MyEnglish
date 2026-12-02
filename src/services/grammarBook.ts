@@ -16,8 +16,8 @@ import { persistKeyNow } from "./storageBackup";
 import { answerReadings } from "./smartReview";
 
 /**
- * The grammar book is the learner's own data: JSON files they convert from their copy of the book and import
- * in the app (Ngữ pháp → Nhập dữ liệu sách). It lives only in the local database, never in the app bundle.
+ * The 31-chapter grammar book: bundled (`grammarCatalog.json`) and seeded into local SQLite on first run,
+ * while also supporting custom JSON chapter/exercise imports (Ngữ pháp → Nhập dữ liệu sách).
  */
 
 export const ACCEPTED_ANSWERS_KEY = "myenglish_grammar_accepted_answers_v1";
@@ -1285,7 +1285,7 @@ let bookSeeding: Promise<void> | null = null;
 const BOOK_SEEDED_KEY = "grammar_book_seeded_v1";
 const BUNDLED_REVISION_KEY = "grammar_book_revision";
 /** Must match `version` in grammarCatalog.json: a new revision is written over a book seeded earlier */
-export const GRAMMAR_BOOK_REVISION = 2;
+export const GRAMMAR_BOOK_REVISION = 3;
 
 /**
  * Seed all 31 chapters into SQLite from the bundled grammarCatalog.json, once per database: a book the

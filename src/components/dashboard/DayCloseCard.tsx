@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlarmClock, ArrowRight, Check, Flame, Timer } from "lucide-react";
+import { AlarmClock, ArrowRight, Check, Flame, PartyPopper, Timer } from "lucide-react";
 import { Button, Card } from "../ui/kit";
 import type { StreakStats } from "@/services/streak";
 import { loadWorkloadForecast } from "@/services/progress";
@@ -55,6 +55,8 @@ interface DayCloseCardProps {
   nextReview: NextReview | null;
   /** Cards due right now (new ones included) */
   dueNow: number;
+  /** Newly reached "Nhớ lâu" milestone (100/250/500/1000) celebrated for today (#29) */
+  milestone?: number | null;
   /** Fixed clock for previews */
   now?: Date;
   /** Opens the feedback form; shown only once the day is done, never while studying */
@@ -76,6 +78,7 @@ export default function DayCloseCard({
   more,
   nextReview,
   dueNow,
+  milestone,
   now,
   onFeedback,
 }: DayCloseCardProps) {
@@ -130,6 +133,13 @@ export default function DayCloseCard({
       )}
 
       <p className="inline-flex flex-wrap items-center gap-1.5 text-slate-700 dark:text-zinc-300">{streakLine}</p>
+
+      {milestone && (
+        <p className="inline-flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+          <PartyPopper className="h-4 w-4 shrink-0" />
+          <span>Mốc mới: {milestone} từ nhớ lâu!</span>
+        </p>
+      )}
 
       {/* What comes next: the next review, and tomorrow */}
       <div className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 dark:bg-zinc-800/50">

@@ -19,6 +19,8 @@ export const FLOW_LABEL: Record<TodayTaskId, string> = {
   speaking: "Lộ trình nói",
   talkReview: "Ôn câu hội thoại",
   vocab: "Ôn từ và học từ mới",
+  vocabReview: "Ôn từ đến hạn",
+  vocabNew: "Học từ mới",
   weakGrammar: "Ngữ pháp hay sai",
   grammar: "Ngữ pháp",
   pronunciation: "Phát âm",
@@ -41,10 +43,16 @@ function grammarStudiedToday(now: Date): boolean {
 }
 
 /** Whether a thing of the day is done, read the same way the Today list ticks it off */
-function taskDone(id: TodayTaskId, s: { vocabLeft: number; speakingDone: boolean }, now: Date = new Date()): boolean {
+function taskDone(
+  id: TodayTaskId,
+  s: { vocabLeft: number; reviewsLeft: number; newWordsLeft: number; speakingDone: boolean },
+  now: Date = new Date()
+): boolean {
   try {
     if (id === "speaking") return s.speakingDone;
     if (id === "vocab") return s.vocabLeft === 0;
+    if (id === "vocabReview") return s.reviewsLeft === 0;
+    if (id === "vocabNew") return s.newWordsLeft === 0;
     if (id === "talkReview") return dueLines(now).filter((line) => !!getLine(line)).length === 0;
     if (id === "weakGrammar") {
       const weak = weakGrammarStage(now);
@@ -85,6 +93,8 @@ function SpeakingProbe({ onDone }: { onDone: (done: boolean) => void }) {
 interface DayFlowProviderProps {
   /** Cards still to do today (reviews and new words) */
   vocabLeft: number;
+  reviewsLeft?: number;
+  newWordsLeft?: number;
   activeTab: DashboardTab;
   onRun: (id: TodayTaskId) => void;
   onFinish: () => void;
@@ -95,7 +105,7 @@ interface DayFlowProviderProps {
  * The day's flow for every screen: the bar at the top and the end of each lesson read it here, so both know which
  * thing the learner is on, whether it is done, and go to the next one the same way.
  */
-export function DayFlowProvider({ vocabLeft, activeTab, onRun, onFinish, children }: DayFlowProviderProps) {
+export function DayFlowProvider({ vocabLeft, reviewsLeft, newWordsLeft, activeTab, onRun, onFinish, children }: DayFlowProviderProps) {
   const [flow, setFlow] = useState(() => getFlow());
   const [, setTick] = useState(0);
   const [speakingDone, setSpeakingDone] = useState(false);
@@ -118,7 +128,13 @@ export function DayFlowProvider({ vocabLeft, activeTab, onRun, onFinish, childre
     if (now && now.index >= now.queue.length - 1) stopFlow();
   }, [activeTab]);
 
-  const isDone = (id: TodayTaskId) => taskDone(id, { vocabLeft, speakingDone });
+  const isDone = (id: TodayTaskId) =>
+    taskDone(id, {
+      vocabLeft,
+      reviewsLeft: reviewsLeft ?? vocabLeft,
+      newWordsLeft: newWordsLeft ?? vocabLeft,
+      speakingDone,
+    });
   const current = flow ? flow.queue[flow.index] : null;
   const value: DayFlowState = {
     flow,

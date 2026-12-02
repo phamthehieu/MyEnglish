@@ -6,6 +6,7 @@
 import { Rating, type Grade } from "ts-fsrs";
 import { getDatabase } from "./db";
 import { getGrammarScheduler, srsRowToCard } from "./srs";
+import { getLocalDateString } from "./streak";
 import { persistKeyNow } from "./storageBackup";
 import type { MistakeCategory } from "./ai";
 import { BOOK_CHAPTERS, getAllBookChapters, getKnownLessonIds } from "./grammarBook";
@@ -376,7 +377,7 @@ const STANDUP_KEY = "myenglish_standup_v1";
 export const STANDUP_PER_DAY = 3;
 
 function todayKey(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  return getLocalDateString(now);
 }
 
 export function standupUsedToday(now: Date = new Date()): number {

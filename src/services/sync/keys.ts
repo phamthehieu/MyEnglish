@@ -59,6 +59,7 @@ export const SYNCED_KV: Record<string, KvStrategy> = {
   myenglish_achievements_v1: "unionObj",
   myenglish_first_try_total_v1: "counter",
   myenglish_pronunciation_v1: "pronunciation",
+  myenglish_phoneme_words_v1: "unionObj",
   myenglish_grammar_introduced_v1: "arrayUnion",
   myenglish_grammar_intro_dates_v1: "unionObj",
   myenglish_grammar_item_levels_v1: "maxMap",
@@ -77,6 +78,8 @@ export const SYNCED_KV: Record<string, KvStrategy> = {
   myenglish_grammar_path_reopened_v1: "lww",
   myenglish_talk_level_v1: "lww",
   myenglish_reflex_stats_v1: "lww",
+  myenglish_reflex_xp_v1: "maxMap",
+  myenglish_focus_xp_v1: "maxMap",
   // What the learner keeps getting wrong outside the word sessions (weakPoints.ts)
   myenglish_weak_words_v1: "lww",
   myenglish_weak_grammar_v1: "lww",
@@ -94,6 +97,7 @@ export const SPLIT_KV: Record<string, readonly string[] | null> = {
   myenglish_patterns_v1: null,
   myenglish_talk_review_v1: null,
   myenglish_pronunciation_mastery_v1: null,
+  myenglish_shadowing_progress_v1: null,
   myenglish_talk_v1: ["lines", "situations"],
 };
 

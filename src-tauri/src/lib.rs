@@ -610,16 +610,16 @@ mod macos_app {
 
     pub fn activate_app_ignoring_other_apps() {
         unsafe {
-            let ns_app_cls = objc_getClass(b"NSApplication\0".as_ptr() as *const _);
+            let ns_app_cls = objc_getClass(c"NSApplication".as_ptr());
             if ns_app_cls.is_null() {
                 return;
             }
-            let shared_app_sel = sel_registerName(b"sharedApplication\0".as_ptr() as *const _);
+            let shared_app_sel = sel_registerName(c"sharedApplication".as_ptr());
             let shared_app = msg_send_id(ns_app_cls, shared_app_sel);
             if shared_app.is_null() {
                 return;
             }
-            let activate_sel = sel_registerName(b"activateIgnoringOtherApps:\0".as_ptr() as *const _);
+            let activate_sel = sel_registerName(c"activateIgnoringOtherApps:".as_ptr());
             // -[NSApplication activateIgnoringOtherApps:(BOOL)] returns void
             let activate_fn: unsafe extern "C" fn(*mut c_void, *mut c_void, bool) =
                 std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
@@ -777,25 +777,25 @@ mod macos_focus {
     }
 
     unsafe fn frontmost_app_pid_inner() -> Option<i64> {
-        let cls = objc_getClass(b"NSWorkspace\0".as_ptr() as *const _);
+        let cls = objc_getClass(c"NSWorkspace".as_ptr());
         if cls.is_null() {
             return None;
         }
         // objc_msgSend typed as `id (id, SEL)`
         let msg_send_id: unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void =
             std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
-        let workspace = msg_send_id(cls, sel_registerName(b"sharedWorkspace\0".as_ptr() as *const _));
+        let workspace = msg_send_id(cls, sel_registerName(c"sharedWorkspace".as_ptr()));
         if workspace.is_null() {
             return None;
         }
-        let app = msg_send_id(workspace, sel_registerName(b"frontmostApplication\0".as_ptr() as *const _));
+        let app = msg_send_id(workspace, sel_registerName(c"frontmostApplication".as_ptr()));
         if app.is_null() {
             return None;
         }
         // -[NSRunningApplication processIdentifier] returns pid_t (int32)
         let pid_fn: unsafe extern "C" fn(*mut c_void, *mut c_void) -> i32 =
             std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
-        Some(pid_fn(app, sel_registerName(b"processIdentifier\0".as_ptr() as *const _)) as i64)
+        Some(pid_fn(app, sel_registerName(c"processIdentifier".as_ptr())) as i64)
     }
 
     fn covers(window: &CGRect, display: &CGRect) -> bool {
@@ -943,6 +943,7 @@ fn get_monitor_at_cursor(window: &tauri::WebviewWindow) -> Option<tauri::Monitor
 /// 1. If "main" window is visible, show popup on the SAME monitor the user is viewing the dashboard!
 /// 2. If "main" window is hidden/minimized, target the monitor where the cursor currently resides.
 /// 3. Fallback to primary monitor (guaranteed to be the active display with menu bar).
+///
 /// Monitor for the review popup/nudge: the one under the mouse cursor, i.e. where the user is
 /// working (not the one holding the main window). `prefer_primary` forces the primary monitor.
 #[cfg(desktop)]
@@ -1525,26 +1526,25 @@ fn get_cli_bin_path(custom_path: Option<&str>) -> (String, bool) {
 
     let home_path = std::path::Path::new(&home);
 
-    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
-
-    // Check .gemini/antigravity-cli (common on Windows)
-    candidates.push(home_path.join(".gemini").join("antigravity-cli"));
-    candidates.push(home_path.join(".gemini").join("antigravity-cli").join("agy.exe"));
-    candidates.push(home_path.join(".gemini").join("antigravity-cli").join("agy"));
-    candidates.push(home_path.join(".gemini").join("antigravity-cli").join("bin").join("agy.exe"));
-    candidates.push(home_path.join(".gemini").join("antigravity-cli").join("bin").join("agy"));
-    candidates.push(home_path.join(".gemini").join("antigravity-cli").join("antigravity.exe"));
-    candidates.push(home_path.join(".gemini").join("antigravity-cli.exe"));
-
-    // Check .gemini/bin
-    candidates.push(home_path.join(".gemini").join("bin").join("agy.exe"));
-    candidates.push(home_path.join(".gemini").join("bin").join("agy"));
-    candidates.push(home_path.join(".gemini").join("bin").join("gemini.exe"));
-    candidates.push(home_path.join(".gemini").join("bin").join("gemini"));
-
-    // Check .antigravity
-    candidates.push(home_path.join(".antigravity").join("bin").join("agy.exe"));
-    candidates.push(home_path.join(".antigravity").join("bin").join("agy"));
+    #[allow(unused_mut)]
+    let mut candidates: Vec<std::path::PathBuf> = vec![
+        // Check .gemini/antigravity-cli (common on Windows)
+        home_path.join(".gemini").join("antigravity-cli"),
+        home_path.join(".gemini").join("antigravity-cli").join("agy.exe"),
+        home_path.join(".gemini").join("antigravity-cli").join("agy"),
+        home_path.join(".gemini").join("antigravity-cli").join("bin").join("agy.exe"),
+        home_path.join(".gemini").join("antigravity-cli").join("bin").join("agy"),
+        home_path.join(".gemini").join("antigravity-cli").join("antigravity.exe"),
+        home_path.join(".gemini").join("antigravity-cli.exe"),
+        // Check .gemini/bin
+        home_path.join(".gemini").join("bin").join("agy.exe"),
+        home_path.join(".gemini").join("bin").join("agy"),
+        home_path.join(".gemini").join("bin").join("gemini.exe"),
+        home_path.join(".gemini").join("bin").join("gemini"),
+        // Check .antigravity
+        home_path.join(".antigravity").join("bin").join("agy.exe"),
+        home_path.join(".antigravity").join("bin").join("agy"),
+    ];
 
     #[cfg(target_os = "windows")]
     {
@@ -2587,17 +2587,15 @@ pub fn run() {
                 label,
                 event: tauri::WindowEvent::Focused(true),
                 ..
-            } => {
-                if label == "main" {
-                    let now = SystemTime::now()
-                        .duration_since(UNIX_EPOCH)
-                        .unwrap_or_default()
-                        .as_secs();
-                    let last = LAST_NOTIFICATION_TIME.swap(0, Ordering::SeqCst);
-                    if now.saturating_sub(last) < 120 {
-                        if let Some(window) = app_handle.get_webview_window("main") {
-                            let _ = window.emit("open-review-tab", serde_json::json!({ "auto_start": false }));
-                        }
+            } if label == "main" => {
+                let now = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_secs();
+                let last = LAST_NOTIFICATION_TIME.swap(0, Ordering::SeqCst);
+                if now.saturating_sub(last) < 120 {
+                    if let Some(window) = app_handle.get_webview_window("main") {
+                        let _ = window.emit("open-review-tab", serde_json::json!({ "auto_start": false }));
                     }
                 }
             }

@@ -118,7 +118,7 @@ async function applyDeletions(db: Db, rows: SyncRow[], ctx: ApplyContext): Promi
   return applied;
 }
 
-const WORD_FREE_COLUMNS = ["phonetic", "part_of_speech", "meaning_vn", "synonyms", "antonyms", "collocations", "code_snippet", "topic", "cefr_level", "variants", "forms"];
+const WORD_FREE_COLUMNS = ["phonetic", "part_of_speech", "meaning_vn", "synonyms", "antonyms", "collocations", "code_snippet", "topic", "cefr_level", "variants", "forms", "origin", "stage_id"];
 
 async function applyWords(db: Db, rows: SyncRow[], ctx: ApplyContext): Promise<number> {
   let applied = 0;
@@ -132,11 +132,13 @@ async function applyWords(db: Db, rows: SyncRow[], ctx: ApplyContext): Promise<n
       // Nothing to change (the usual case on a first pull: the word was just created from the deck)
       const suspended = Number(d.suspended) ? 1 : 0;
       const createdAt = str(d.created_at);
-      if (found.ts >= row.ts || (found.suspended === suspended && (!createdAt || createdAt === found.created_at))) continue;
+      const origin = str(d.origin);
+      const stageId = str(d.stage_id);
+      if (found.ts >= row.ts || (found.suspended === suspended && (!createdAt || createdAt === found.created_at) && !origin && !stageId)) continue;
       const res = await db.execute(
-        `UPDATE words SET suspended = $1, created_at = COALESCE($2, created_at), updated_at = $3
-         WHERE id = $4 AND COALESCE(updated_at, created_at) < $3`,
-        [suspended, createdAt, row.ts, local]
+        `UPDATE words SET suspended = $1, created_at = COALESCE($2, created_at), origin = COALESCE($3, origin), stage_id = COALESCE($4, stage_id), updated_at = $5
+         WHERE id = $6 AND COALESCE(updated_at, created_at) < $5`,
+        [suspended, createdAt, origin, stageId, row.ts, local]
       );
       if (res.rowsAffected > 0) {
         index.set(row.key, { ...found, ts: row.ts, suspended, created_at: createdAt ?? found.created_at });
@@ -360,6 +362,7 @@ export const KV_EVENTS: Record<string, string> = {
   myenglish_talk_v1: "myenglish-talk-updated",
   myenglish_talk_review_v1: "myenglish-talk-updated",
   myenglish_pronunciation_mastery_v1: "myenglish-pronunciation-updated",
+  myenglish_shadowing_progress_v1: "myenglish-shadowing-updated",
 };
 
 /** Entries of split keys (SPLIT_KV), one key at a time: the newer entry wins. Returns how many changed here. */

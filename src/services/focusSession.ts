@@ -11,6 +11,7 @@ import type { WordDetail } from "@/types/database";
 import { logLearningEvent } from "./learningEvents";
 import { awardXP } from "./smartReview";
 import { getLocalDateString } from "./streak";
+import { capDailyXP, dailyXpForDay } from "./xpCaps";
 
 export {
   FOCUS_DURATIONS,
@@ -91,17 +92,8 @@ export function focusOutcome(endedBy: FocusEnd, activeMs: number, plannedMs: num
   return activeMs >= plannedMs * FOCUS_DONE_SHARE ? "completed" : "abandoned";
 }
 
-function readFocusXp(): Record<string, number> {
-  try {
-    const v = JSON.parse(localStorage.getItem(XP_KEY) || "{}");
-    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
-  } catch {
-    return {};
-  }
-}
-
 export function focusXpToday(day: string = getLocalDateString()): number {
-  return Number(readFocusXp()[day]) || 0;
+  return dailyXpForDay(XP_KEY, day);
 }
 
 /** XP a completed session earns: per active minute (at most the planned minutes), within today's cap */
@@ -134,15 +126,19 @@ export function endFocus(
   now: Date = new Date()
 ): FocusResult {
   const outcome = focusOutcome(s.endedBy, s.activeMs, plan.plannedMin * 60 * 1000);
-  const today = getLocalDateString(now);
-  const xp = focusXp({ completed: outcome === "completed", activeMs: s.activeMs, plannedMin: plan.plannedMin, cards: s.cards, earnedToday: focusXpToday(today) });
+  const { awardedXP: xp } = capDailyXP(
+    XP_KEY,
+    FOCUS_XP_DAILY_CAP,
+    focusXp({
+      completed: outcome === "completed",
+      activeMs: s.activeMs,
+      plannedMin: plan.plannedMin,
+      cards: s.cards,
+      earnedToday: 0,
+    }),
+    now
+  );
   if (xp > 0) {
-    const log = readFocusXp();
-    // Older days are not needed for the cap
-    const kept: Record<string, number> = { [today]: (Number(log[today]) || 0) + xp };
-    try {
-      localStorage.setItem(XP_KEY, JSON.stringify(kept));
-    } catch {}
     awardXP(xp);
   }
   const result: FocusResult = {

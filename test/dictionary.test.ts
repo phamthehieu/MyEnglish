@@ -97,4 +97,32 @@ describe("Multi-purpose Dictionary Service (EN-VI, EN-EN, VI-EN)", () => {
     expect(savedAfterRemove.bookmarked).toBe(false);
     expect(isWordBookmarked("algorithm")).toBe(false);
   });
+
+  it("keeps pronoun 'it' and acronym 'IT' separate across EN-VI, case-sensitive lookup, and VI-EN search (#22)", async () => {
+    const viNo = await searchVietnameseDictionary("nó", 5);
+    const exactNo = viNo.find((m) => m.vi === "nó");
+    expect(exactNo).toBeDefined();
+    expect(exactNo!.words[0].word).toBe("it");
+    expect(exactNo!.words[0].pos).toBe("pron");
+
+    const viIt = await searchVietnameseDictionary("công nghệ thông tin", 5);
+    expect(viIt.some((m) => m.words.some((w) => w.word === "IT"))).toBe(true);
+
+    const lowerIt = await lookupDictionaryWord("it", { allowOnlineFallback: false });
+    expect(lowerIt?.w).toBe("it");
+    expect(lowerIt?.i).toBe("/ɪt/");
+    expect(lowerIt?.m?.some((s) => s.p === "pron" && s.v?.includes("nó"))).toBe(true);
+
+    const upperIT = await lookupDictionaryWord("IT", { allowOnlineFallback: false });
+    expect(upperIT?.w).toBe("IT");
+    expect(upperIT?.i).toBe("/ˌaɪ ˈtiː/");
+    expect(upperIT?.m?.some((s) => s.v?.includes("công nghệ thông tin"))).toBe(true);
+
+    // Sentence-case "It" falls back to the common pronoun rather than the acronym
+    const titleIt = await lookupDictionaryWord("It", { allowOnlineFallback: false });
+    expect(titleIt?.w).toBe("it");
+
+    const searched = await searchEnglishDictionary("it", 5);
+    expect(searched.map((e) => e.w).slice(0, 2)).toEqual(["it", "IT"]);
+  });
 });

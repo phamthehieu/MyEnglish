@@ -5,6 +5,7 @@ import { generateSmartMnemonic, getStoredMnemonic, saveMnemonic } from "@/servic
 import { generateMemoryAidWithAI, type MemoryAid } from "@/services/ai";
 import { addUserContextExample } from "@/services/db";
 import { getActiveCefrLevel } from "@/services/pipeline";
+import { features } from "@/lib/platform";
 
 /** AI Mnemonic Memory Hook for Leech / Challenging Words (generated on demand for leeches / 2+ lapses) */
 export default function MnemonicPanel({
@@ -107,7 +108,7 @@ export default function MnemonicPanel({
           <p className="text-xs text-amber-700/80 dark:text-amber-300/70">Các câu mới đã được thêm làm ví dụ cho những lần ôn sau.</p>
         </div>
       )}
-      {!aid && (wordIsLeech || (currentWord.srs?.lapses ?? 0) >= 2) && (
+      {!aid && features.ai() && (wordIsLeech || (currentWord.srs?.lapses ?? 0) >= 2) && (
         <button
           onClick={makeMemoryAid}
           disabled={aiState === "loading"}

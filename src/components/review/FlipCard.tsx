@@ -1,8 +1,18 @@
+import { useEffect } from "react";
 import { Volume2, Eye, Snail } from "lucide-react";
 import type { ReviewCard, TermWithMeaning } from "@/types/database";
+import { PATTERNS } from "@/data/patterns";
+import { recordMetPhonemesFromIpa } from "@/services/ipaPhonemes";
+import ClickableIpa from "./ClickableIpa";
 import RevealedWordContent from "./RevealedWordContent";
 import { handleSpeak, SLOW_RATE } from "./speech";
 import { isTouchDevice } from "@/lib/platform";
+
+export function stageSourceLabel(word: { origin?: string | null; stage_id?: string | null }): string | null {
+  if (word.origin !== "stage" || !word.stage_id) return null;
+  const title = PATTERNS.find((p) => p.topic === word.stage_id)?.topic_vi ?? word.stage_id;
+  return `Từ của chủ đề ${title}`;
+}
 
 interface FlipCardProps {
   currentWord: ReviewCard;
@@ -16,14 +26,25 @@ interface FlipCardProps {
 
 /** MODE 1: STANDARD FLIP */
 export default function FlipCard({ currentWord, synonyms, isFlipped, setIsFlipped, isIntro, introPrompt }: FlipCardProps) {
+  useEffect(() => {
+    if (currentWord.phonetic) recordMetPhonemesFromIpa(currentWord.phonetic, currentWord.word);
+  }, [currentWord.id, currentWord.phonetic, currentWord.word]);
+
   return (
     <div className="flex-1 min-h-0 flex flex-col justify-between">
       {!isFlipped ? (
         <div key="front" className="flip-reveal flex-1 min-h-0 flex flex-col overflow-y-auto">
           <div className="my-auto flex flex-col items-center text-center space-y-4 py-6">
-          <span className="text-xs font-semibold text-teal-700 dark:text-teal-300">
-            Từ vựng
-          </span>
+          <div className="flex items-center gap-2 flex-wrap justify-center">
+            <span className="text-xs font-semibold text-teal-700 dark:text-teal-300">
+              Từ vựng
+            </span>
+            {stageSourceLabel(currentWord) && (
+              <span className="text-xs font-semibold text-cyan-800 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/30 px-2.5 py-0.5 rounded-full">
+                {stageSourceLabel(currentWord)}
+              </span>
+            )}
+          </div>
 
           <div className="flex items-center gap-2.5 flex-wrap justify-center">
             <h2 className="text-4xl md:text-5xl font-bold text-slate-900 dark:text-white tracking-tight font-mono">
@@ -55,8 +76,8 @@ export default function FlipCard({ currentWord, synonyms, isFlipped, setIsFlippe
           </div>
 
           {currentWord.phonetic && (
-            <span className="text-sm font-mono text-teal-700 dark:text-teal-300 bg-slate-50 dark:bg-zinc-800/50 border border-slate-200 dark:border-zinc-700 px-3 py-1 rounded-full">
-              {currentWord.phonetic}
+            <span className="text-sm font-mono bg-slate-50 dark:bg-zinc-800/50 border border-slate-200 dark:border-zinc-700 px-3 py-1 rounded-full">
+              <ClickableIpa ipa={currentWord.phonetic} word={currentWord.word} />
             </span>
           )}
 

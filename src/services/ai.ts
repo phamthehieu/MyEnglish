@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { features } from "@/lib/platform";
 import type { TermWithMeaning } from "@/types/database";
 import type { GrammarExercise } from "@/types/grammar";
 import { normalizeCefr, isWithinLevel, isOneLevelAbove, type CefrLevel } from "./cefr";
@@ -502,6 +503,24 @@ export function parseMemoryAid(raw: string, word: string): MemoryAid {
         ? { word: confusableWord, differenceVn: String(c.difference_vn ?? "").trim() }
         : null,
   };
+}
+
+export async function checkAiReady(): Promise<boolean> {
+  if (!features.ai()) return false;
+  try {
+    const keyStatus = await invoke<{ configured?: boolean }>("get_ai_api_key_status");
+    if (keyStatus?.configured) return true;
+  } catch {
+    // Fall through to CLI check on desktop
+  }
+  if (!features.aiCli()) return false;
+  try {
+    const customPath = localStorage.getItem("myenglish_custom_cli_path") || undefined;
+    const cli = await invoke<{ installed?: boolean }>("check_cli_status", { customPath });
+    return Boolean(cli?.installed);
+  } catch {
+    return false;
+  }
 }
 
 export async function generateMemoryAidWithAI(word: string, meaningVn: string, level?: string): Promise<MemoryAid> {

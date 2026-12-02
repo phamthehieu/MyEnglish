@@ -7,7 +7,7 @@ import { INTRO_READY_MS, nextLocalDayStart } from "./cards";
 import { WORD_KEY_SQL, wordKey } from "./sync/keys";
 
 const DB_PATH = "sqlite:myenglish.db";
-const SCHEMA_VERSION = 17;
+const SCHEMA_VERSION = 18;
 let dbInstance: Database | null = null;
 let initPromise: Promise<Database> | null = null;
 
@@ -30,6 +30,8 @@ export const WORD_COLUMNS = [
   "catalog_id",
   "variants",
   "forms",
+  "origin",
+  "stage_id",
 ].join(", ");
 
 /** Columns selected for WordExample records */
@@ -61,6 +63,11 @@ export const SRS_COLUMNS = [
   "last_review",
   "learning_steps",
 ].join(", ");
+
+/** True after the local SQLite database has been initialized in this session. */
+export function isDatabaseReady(): boolean {
+  return dbInstance !== null;
+}
 
 /**
  * Initialize and get the database connection singleton.
@@ -716,6 +723,13 @@ async function runMigrations(db: Database): Promise<void> {
     await tryExec(`CREATE INDEX IF NOT EXISTS idx_mistakes_sync ON mistakes(last_review, created_at);`);
   }
 
+  await checkpoint(17);
+  if (version < 18) {
+    // Schema v18: track where non-catalog or stage-pulled words came from ("dictionary", "stage", "legacy")
+    await tryExec(`ALTER TABLE words ADD COLUMN origin TEXT;`);
+    await tryExec(`ALTER TABLE words ADD COLUMN stage_id TEXT;`);
+  }
+
   // Every block is idempotent: when a step failed unexpectedly, user_version stays put so the failed
   // steps are retried on the next launch (later blocks still run, so new columns always exist)
   if (version < SCHEMA_VERSION) {
@@ -810,8 +824,10 @@ export async function insertEnrichedWord(input: CreateWordInput): Promise<string
              antonyms = $5,
              collocations = COALESCE($6, collocations),
              code_snippet = COALESCE($7, code_snippet),
-             topic = COALESCE($8, topic, 'General Tech')
-         WHERE id = $9;`,
+             topic = COALESCE($8, topic, 'General Tech'),
+             origin = COALESCE($9, origin),
+             stage_id = COALESCE($10, stage_id)
+         WHERE id = $11;`,
         [
           input.phonetic || null,
           input.part_of_speech || null,
@@ -821,6 +837,8 @@ export async function insertEnrichedWord(input: CreateWordInput): Promise<string
           input.collocations ? JSON.stringify(input.collocations) : null,
           input.code_snippet || null,
           nextTopic,
+          input.origin ?? null,
+          input.stage_id ?? null,
           wordId,
         ]
       );
@@ -847,8 +865,8 @@ export async function insertEnrichedWord(input: CreateWordInput): Promise<string
     wordId = crypto.randomUUID();
     try {
       await db.execute(
-        `INSERT INTO words (id, word, phonetic, part_of_speech, meaning_vn, image_url, synonyms, antonyms, collocations, code_snippet, topic, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+        `INSERT INTO words (id, word, phonetic, part_of_speech, meaning_vn, image_url, synonyms, antonyms, collocations, code_snippet, topic, origin, stage_id, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
         [
           wordId,
           cleanWord,
@@ -861,6 +879,8 @@ export async function insertEnrichedWord(input: CreateWordInput): Promise<string
           input.collocations ? JSON.stringify(input.collocations) : null,
           input.code_snippet || null,
           topic,
+          input.origin ?? null,
+          input.stage_id ?? null,
           now,
         ]
       );
@@ -1059,6 +1079,9 @@ async function hydrateWords(
     const list = examplesByWord.get(ex.word_id);
     if (list) list.push(ex);
     else examplesByWord.set(ex.word_id, [ex]);
+  }
+  for (const list of examplesByWord.values()) {
+    list.sort((a, b) => (a.source === "user_context" ? 0 : 1) - (b.source === "user_context" ? 0 : 1));
   }
   const srsByWord = new Map(srsRows.map((row) => [row.word_id, row]));
   const productionByWord = new Map(productionRows.map((row) => [row.word_id, row]));

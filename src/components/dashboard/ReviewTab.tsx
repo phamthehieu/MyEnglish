@@ -5,7 +5,7 @@ import { PAGE_CONTAINER, type LibraryStats } from "./shared";
 import WeeklyProgressCard from "../WeeklyProgressCard";
 import ComebackCard from "./ComebackCard";
 import type { ComebackStatus } from "@/services/comeback";
-import { forecastSessionLoad, getUnmasteredWords, youngWordCap, type TodayWork } from "@/services/smartReview";
+import { forecastSessionLoad, getUnmasteredWords, NEW_WORDS_BATCH_SIZE, youngWordCap, type TodayWork } from "@/services/smartReview";
 import { isSimpleMode } from "@/services/learnerProfile";
 import { getStudyLimits } from "@/services/srs";
 import { minutesFor } from "@/services/comeback";
@@ -21,7 +21,13 @@ interface ReviewTabProps {
   comeback?: ComebackStatus | null;
   libraryStats: LibraryStats;
   availableTopics: string[];
-  handleStartReview: (onlyDue?: boolean, topicFilter?: string, maxCards?: number) => void;
+  handleStartReview: (
+    onlyDue?: boolean,
+    topicFilter?: string,
+    maxCards?: number,
+    focus?: undefined,
+    options?: { mode?: "mixed" | "review" | "new" }
+  ) => void;
   /** Timed focus session (minutes) */
   onStartFocus?: (minutes: number) => void;
   /** The word library showing the words due */
@@ -94,11 +100,9 @@ export default function ReviewTab({
 
   const startLabel =
     dueCount > 0
-      ? reviews > 0 && newToday > 0
-        ? "Bắt đầu học"
-        : reviews > 0
-          ? "Bắt đầu ôn tập"
-          : "Học từ mới"
+      ? reviews > 0
+        ? "Bắt đầu ôn tập"
+        : `Học ${Math.min(NEW_WORDS_BATCH_SIZE, newToday)} từ mới`
       : isCapped
         ? `Ôn từ chưa thuộc (${unmasteredCount})`
         : "Học thêm từ mới";
@@ -189,17 +193,36 @@ export default function ReviewTab({
               <Button
                 size="lg"
                 block
-                onClick={() => handleStartReview(true, undefined, preferredBatch > 0 ? preferredBatch : undefined)}
+                onClick={() =>
+                  handleStartReview(
+                    true,
+                    undefined,
+                    reviews > 0 && preferredBatch > 0 ? preferredBatch : undefined,
+                    undefined,
+                    { mode: reviews > 0 ? "review" : !isCapped ? "new" : "review" }
+                  )
+                }
                 disabled={words.length === 0}
               >
                 {dueCount > 0 ? <Play className="h-5 w-5" /> : isCapped ? <RotateCcw className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
                 {startLabel}
-                {dueCount > 0 && preferredBatch > 0 && (
+                {reviews > 0 && preferredBatch > 0 && (
                   <span className="text-xs opacity-85 font-normal ml-1">
                     (gói {preferredBatch} thẻ)
                   </span>
                 )}
               </Button>
+
+              {reviews > 0 && newToday > 0 && (
+                <Button
+                  variant="secondary"
+                  block
+                  onClick={() => handleStartReview(true, undefined, Math.min(NEW_WORDS_BATCH_SIZE, newToday), undefined, { mode: "new" })}
+                  disabled={words.length === 0}
+                >
+                  <Sparkles className="h-4 w-4" /> Học riêng {Math.min(NEW_WORDS_BATCH_SIZE, newToday)} từ mới
+                </Button>
+              )}
 
               <div className="grid grid-cols-2 gap-2">
                 {onStartFocus && (

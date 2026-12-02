@@ -1,4 +1,4 @@
-import type { Pattern, PatternGoal, PatternLevel } from "@/types/pattern";
+import { fillPattern, type Pattern, type PatternGoal, type PatternLevel } from "@/types/pattern";
 
 /** "Lộ trình nói": the sentence patterns of a level as a path of stages, one topic per stage */
 
@@ -156,6 +156,12 @@ export const MINUTES = { learn: 2, substitute: 2, tiles: 2, rapid: 1.5, test: 3,
 const FIRST_TOPIC = "greetings-introductions";
 const SKIP_WORDS = new Set(["a", "an", "the", "some", "any", "my", "your", "this", "that", "these", "those"]);
 
+export interface StageWord {
+  word: string;
+  en?: string;
+  vi?: string;
+}
+
 export interface Stage {
   /** The topic slug (topics of a level above A1 start with the level: "a2-past-trips") */
   id: string;
@@ -164,6 +170,8 @@ export interface Stage {
   patterns: Pattern[];
   /** The words of the blanks of this stage, to meet again in its sentences */
   words: string[];
+  /** Unique stage words paired with their first filled pattern sentence + Vietnamese meaning (#35) */
+  wordContexts?: StageWord[];
   conversationId?: string;
   /** About how long the whole stage takes, in minutes */
   minutes: number;
@@ -194,9 +202,20 @@ export function buildStages(patterns: readonly Pattern[], goal: RoadmapGoal): St
       .map((x) => x.t);
   }
   return topics.map(([topic, list]) => {
-    const words = [...new Set(list.flatMap((p) => p.slots.flatMap((s) => s.en.toLowerCase().match(/[a-z']+/g) ?? [])))].filter((w) => !SKIP_WORDS.has(w));
+    const contextByWord = new Map<string, StageWord>();
+    for (const p of list) {
+      for (const s of p.slots) {
+        const filled = fillPattern(p, s);
+        for (const w of s.en.toLowerCase().match(/[a-z']+/g) ?? []) {
+          if (SKIP_WORDS.has(w) || contextByWord.has(w)) continue;
+          contextByWord.set(w, { word: w, en: filled.en, vi: filled.vi });
+        }
+      }
+    }
+    const wordContexts = [...contextByWord.values()];
+    const words = wordContexts.map((wc) => wc.word);
     const minutes = (list.length * (MINUTES.learn + MINUTES.substitute + MINUTES.tiles + MINUTES.rapid) + MINUTES.test + MINUTES.conversation) * 1.2;
-    return { id: topic, level: list[0].level, title: list[0].topic_vi, patterns: list, words, conversationId: STAGE_CONVERSATION[topic], minutes: Math.round(minutes) };
+    return { id: topic, level: list[0].level, title: list[0].topic_vi, patterns: list, words, wordContexts, conversationId: STAGE_CONVERSATION[topic], minutes: Math.round(minutes) };
   });
 }
 

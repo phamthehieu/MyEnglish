@@ -305,12 +305,6 @@ export async function getTodayGrammarPlan(now: Date = new Date()): Promise<Today
   };
 }
 
-/** Kept for callers of the old name */
-export async function getTodaySuggestedLesson(): Promise<GrammarBookLesson | null> {
-  const plan = await getTodayGrammarPlan();
-  return plan.relearn ?? plan.nextLesson;
-}
-
 /** Practice groups whose lessons are all among the given ones ("luyện theo 1, 2… thì") */
 export async function getPracticeGroupsForSelection(
   selectedLessonIds: string[],

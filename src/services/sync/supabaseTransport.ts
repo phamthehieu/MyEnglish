@@ -60,9 +60,10 @@ export function supabaseTransport(client: SupabaseClient, userId: string): SyncT
     },
 
     async pushProfile(stats: ProfileStats) {
+      // `level` is computed on the server from `xp_daily` inside `xp_push`; omit here so client state cannot overwrite it.
       const { error } = await client
         .from("profiles")
-        .update({ level: stats.level, streak: stats.streak, updated_at: new Date().toISOString() })
+        .update({ streak: stats.streak, updated_at: new Date().toISOString() })
         .eq("user_id", userId);
       fail("profile", error);
     },

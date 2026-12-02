@@ -1,5 +1,6 @@
 import type { Situation } from "@/types/situation";
 import { FEED_BASE } from "@/services/shadowingFeed";
+import { getLocalDateString } from "@/services/streak";
 import { TALK_GENERATED_EVENT } from "./custom";
 import { validateSituation } from "./validate";
 
@@ -24,10 +25,7 @@ export function getFeedSituations(): Situation[] {
   }
 }
 
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-};
+const today = () => getLocalDateString();
 
 /** `have` are the ids the app already knows (built in, written by the AI for the learner, or downloaded before) */
 export async function syncDailySituations(have: ReadonlySet<string>): Promise<number> {

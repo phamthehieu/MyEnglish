@@ -39,6 +39,7 @@ import { setWordSuspended } from "@/services/reviewRecorder";
 import { generateSmartMnemonic, getStoredMnemonic } from "@/services/aiMnemonic";
 import { formatNextReviewRelative } from "@/utils/reviewSchedule";
 import ReviewTrajectoryModal from "../review/ReviewTrajectoryModal";
+import ClickableIpa from "../review/ClickableIpa";
 
 interface WordInspectorProps {
   requestDeleteWord: (wordId: string, wordText: string, e?: React.MouseEvent) => void;
@@ -305,15 +306,25 @@ export default function WordInspector({
             {/* Pronunciation: US and UK IPA, normal and slow */}
             <div className="flex flex-wrap items-center gap-2 text-sm select-text">
               {ipaUs.length > 0 && (
-                <span className="font-mono text-slate-700 dark:text-zinc-200">
+                <span className="inline-flex flex-wrap items-center gap-1 font-mono text-slate-700 dark:text-zinc-200">
                   <span className="text-xs font-sans font-bold text-slate-600 dark:text-zinc-400 mr-1">US</span>
-                  {ipaUs.join(", ")}
+                  {ipaUs.map((ipa, i) => (
+                    <span key={`us-${i}`} className="inline-flex items-baseline">
+                      {i > 0 && <span className="mr-1 text-slate-400">,</span>}
+                      <ClickableIpa ipa={ipa} word={w.word} />
+                    </span>
+                  ))}
                 </span>
               )}
               {ipaUk.length > 0 && ipaUk.join() !== ipaUs.join() && (
-                <span className="font-mono text-slate-700 dark:text-zinc-200">
+                <span className="inline-flex flex-wrap items-center gap-1 font-mono text-slate-700 dark:text-zinc-200">
                   <span className="text-xs font-sans font-bold text-slate-600 dark:text-zinc-400 mr-1">UK</span>
-                  {ipaUk.join(", ")}
+                  {ipaUk.map((ipa, i) => (
+                    <span key={`uk-${i}`} className="inline-flex items-baseline">
+                      {i > 0 && <span className="mr-1 text-slate-400">,</span>}
+                      <ClickableIpa ipa={ipa} word={w.word} />
+                    </span>
+                  ))}
                 </span>
               )}
               <div className="ml-auto flex items-center gap-1.5">

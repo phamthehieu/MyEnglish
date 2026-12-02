@@ -155,7 +155,7 @@ describe("migrations", () => {
     const wordCols = (await conn.select<{ name: string }[]>(`PRAGMA table_info(words);`)).map((c) => c.name);
     expect(wordCols).toContain("suspended");
     const [{ user_version }] = await conn.select<{ user_version: number }[]>(`PRAGMA user_version;`);
-    expect(user_version).toBe(17);
+    expect(user_version).toBe(18);
     // v17: the mistakes' normalized key
     const mistakeCols = (await conn.select<{ name: string }[]>(`PRAGMA table_info(mistakes);`)).map((c) => c.name);
     expect(mistakeCols).toContain("norm_key");
@@ -164,7 +164,7 @@ describe("migrations", () => {
     expect(tables).toContain("mistakes");
     expect(tables).toContain("vocab_catalog");
     expect(tables).toContain("grammar_book_chapters");
-    expect(wordCols).toEqual(expect.arrayContaining(["catalog_id", "variants", "forms"]));
+    expect(wordCols).toEqual(expect.arrayContaining(["catalog_id", "variants", "forms", "origin", "stage_id"]));
     const exampleCols = (await conn.select<{ name: string }[]>(`PRAGMA table_info(examples);`)).map((c) => c.name);
     expect(exampleCols).toContain("sense_index");
     // v14: cloud sync

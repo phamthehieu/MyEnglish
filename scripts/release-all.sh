@@ -141,6 +141,9 @@ gh release upload "$TAG" --repo "$RELEASES_REPO" --clobber \
   "release_dist/MyEnglish_${VERSION}_x64-setup.exe" \
   "release_dist/latest.json"
 
+echo "==> Publishing latest.json to app-update branch (keeps desktop updater independent of Android releases)"
+node scripts/publish-app-update.mjs --desktop-manifest release_dist/latest.json --push
+
 echo
 echo "============================================================"
 echo " DONE. Review and PUBLISH the draft release on GitHub:"

@@ -2,7 +2,6 @@ import type { WordDetail } from "@/types/database";
 import { isWordDue } from "./cards";
 import { isPlaceholderMeaning } from "./db";
 import type { GrammarLevel } from "@/types/grammar";
-import { AI_GRAMMAR_ENABLED } from "./features";
 import { assessUserProficiency } from "./userProficiency";
 import { generateVocabularyRecommendationsAI, type VocabularyRecommendation } from "./ai";
 import { pipeline } from "./pipeline";
@@ -298,23 +297,13 @@ export async function triggerAutoReplenish(
       addedWords.push(rec.word);
     }
 
-    // 3. Auto-generate grammar exercises (disabled via AI_GRAMMAR_ENABLED)
-    let grammarTopic: string | undefined;
-    let questionsGenerated = 0;
-
-    if (AI_GRAMMAR_ENABLED && settings.autoGenerateGrammar) {
-      // Disabled by default
-    }
-
-    // 4. Record summary & update date
+    // 3. Record summary & update date
     const today = getTodayStr();
     const summary: AutoReplenishSummary = {
       date: today,
       timestamp: Date.now(),
       level: targetLevel,
       words: addedWords,
-      grammarTopic,
-      questionCount: questionsGenerated,
     };
 
     saveAutoReplenishSettings({
@@ -323,11 +312,9 @@ export async function triggerAutoReplenish(
       lastFailedAttemptAt: null,
     });
 
-    // 5. Send Desktop Notification
+    // 4. Send Desktop Notification
     const notifTitle = `🎉 MyEnglish: Bổ Sung Bài Học Cấp Độ ${targetLevel}`;
-    const notifBody = questionsGenerated > 0
-      ? `Đã thêm ${addedWords.length} từ vựng mới (${addedWords.join(", ")}) & ${questionsGenerated} câu hỏi ngữ pháp "${grammarTopic}" cho bạn!`
-      : `Đã tự động thêm ${addedWords.length} từ vựng mới (${addedWords.join(", ")}) chuẩn CEFR ${targetLevel} cho bạn!`;
+    const notifBody = `Đã tự động thêm ${addedWords.length} từ vựng mới (${addedWords.join(", ")}) chuẩn CEFR ${targetLevel} cho bạn!`;
 
     triggerDesktopNotification(notifTitle, notifBody).catch(() => {});
 

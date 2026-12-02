@@ -12,6 +12,7 @@ interface ReviewTopBarProps {
   queue: ReviewCard[];
   currentWord: ReviewCard;
   practiceMode: boolean;
+  sessionKind?: "review" | "new" | "mixed";
   consecutiveCorrect?: number;
   /** Focus session: leaving goes through its own bar (asks first) */
   hideExit?: boolean;
@@ -41,6 +42,7 @@ export default function ReviewTopBar({
   queue,
   currentWord,
   practiceMode,
+  sessionKind,
   consecutiveCorrect,
   hideExit = false,
 }: ReviewTopBarProps) {
@@ -77,6 +79,7 @@ export default function ReviewTopBar({
                   : "Hiểu nghĩa khi gặp từ tiếng Anh (lịch ôn riêng)"
               }
             >
+              {sessionKind === "new" ? "Học từ mới · " : sessionKind === "review" ? "Ôn tập · " : ""}
               {currentWord ? (currentWord.direction === "production" ? "Tự nhớ ra từ" : "Hiểu nghĩa") : "Tiến độ"}
               {practiceMode && " · Luyện thêm"}
             </span>

@@ -19,6 +19,7 @@ export const RAW_INPUT_PROPS = {
 
 export function applyRawInputAttributes(el: Element | null | undefined | any): void {
   if (!el || typeof el.setAttribute !== "function") return;
+  if (el.hasAttribute?.("data-allow-autofill") || el.closest?.("[data-allow-autofill]")) return;
   const tag = (el.tagName || "").toUpperCase();
 
   // Already done (each React render of a screen re-adds its inputs to the observed tree)

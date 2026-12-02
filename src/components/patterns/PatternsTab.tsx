@@ -157,9 +157,10 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
 
   // Starting the day: the words of the stage go to the word bank (once per stage) so they come back as cards too
   const begin = (stage: Stage, dayPlan: DayPlan) => {
+    setNotice(null);
     setDay({ stage, plan: dayPlan });
     void addStageWords(stage).then((n) => {
-      if (n > 0) setNotice(`Đã thêm ${n} từ của chặng "${stage.title}" vào sổ từ của bạn.`);
+      if (n > 0) setNotice(`Đã thêm ${n} từ của chủ đề "${stage.title}" vào danh sách từ mới.`);
     });
   };
   const startDay = () => {
@@ -194,7 +195,13 @@ export default function PatternsTab({ resetKey, onOpenGrammarLesson }: { resetKe
     return (
       <div className={PAGE_CONTAINER}>
         <div className="max-w-2xl mx-auto w-full">
-          <DaySession stage={day.stage} plan={day.plan} onExit={() => setDay(null)} />
+          <DaySession
+            stage={day.stage}
+            plan={day.plan}
+            stageWordsNotice={notice}
+            onOpenGrammarLesson={onOpenGrammarLesson}
+            onExit={() => setDay(null)}
+          />
         </div>
       </div>
     );

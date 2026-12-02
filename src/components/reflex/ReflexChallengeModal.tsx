@@ -15,9 +15,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { WordDetail } from "@/types/database";
-import { getCatalogSample, type CatalogEntry } from "@/services/vocabCatalog";
 import {
   REFLEX_CONFIG,
+  REFLEX_DAILY_XP_CAP,
+  MIN_REFLEX_STUDIED_WORDS,
+  filterStudiedReflexWords,
   generateReflexQuestions,
   calculateReflexXP,
   speedRating,
@@ -27,6 +29,7 @@ import {
   type ReflexQuestion,
   type ReflexSummary,
   type ReflexAnswerRecord,
+  type ReflexCompletionResult,
 } from "@/services/reflexChallenge";
 import { playSound } from "@/services/sound";
 import { handleSpeak } from "@/components/review/speech";
@@ -53,7 +56,8 @@ export default function ReflexChallengeModal({
   const phaseRef = useRef<ModalPhase>("ready");
   phaseRef.current = phase;
 
-  const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
+  const studiedWords = useMemo(() => filterStudiedReflexWords(words), [words]);
+  const canStart = studiedWords.length >= MIN_REFLEX_STUDIED_WORDS;
   const [questions, setQuestions] = useState<ReflexQuestion[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [timeLeft, setTimeLeft] = useState<number>(REFLEX_CONFIG.INITIAL_TIME_SECONDS);
@@ -73,6 +77,7 @@ export default function ReflexChallengeModal({
 
   // Detailed answer records for post-game review
   const [answerRecords, setAnswerRecords] = useState<ReflexAnswerRecord[]>([]);
+  const [xpResult, setXpResult] = useState<ReflexCompletionResult | null>(null);
 
   // Response time tracking
   const [responseTimes, setResponseTimes] = useState<number[]>([]);
@@ -89,24 +94,14 @@ export default function ReflexChallengeModal({
   // Pending timeout ref to prevent transition race conditions
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load catalog for distractors/fallback on mount only when active word pool is small (< 40)
-  useEffect(() => {
-    if (words.length >= 40) return;
-    getCatalogSample(60)
-      .then((entries) => setCatalog(entries))
-      .catch(() => {});
-  }, [words.length]);
-
-  const wordsRef = useRef(words);
-  wordsRef.current = words;
-  const catalogRef = useRef(catalog);
-  catalogRef.current = catalog;
+  const studiedWordsRef = useRef(studiedWords);
+  studiedWordsRef.current = studiedWords;
   const wasOpenRef = useRef(false);
 
   // Initialize fresh session
   const initSession = useCallback(() => {
     if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
-    const deck = generateReflexQuestions(wordsRef.current, catalogRef.current);
+    const deck = generateReflexQuestions(studiedWordsRef.current);
     setQuestions(deck);
     setCurrentIdx(0);
     setTimeLeft(REFLEX_CONFIG.INITIAL_TIME_SECONDS);
@@ -128,6 +123,7 @@ export default function ReflexChallengeModal({
     setSelectedOptionIdx(null);
     setIsLocked(false);
     setConfirmExit(false);
+    setXpResult(null);
     setPhase("ready");
   }, []);
 
@@ -193,6 +189,7 @@ export default function ReflexChallengeModal({
 
   // Start actual game from ready screen
   const handleStartGame = () => {
+    if (!canStart || questions.length === 0) return;
     questionStartTimeRef.current = Date.now();
     setPhase("playing");
   };
@@ -413,9 +410,10 @@ export default function ReflexChallengeModal({
   useEffect(() => {
     if (phase === "game_over" && !recordedRef.current) {
       recordedRef.current = true;
-      recordReflexCompletion(summary);
-      if (onXPUpdated && summary.totalXP > 0) {
-        onXPUpdated(summary.totalXP);
+      const result = recordReflexCompletion(summary);
+      setXpResult(result);
+      if (onXPUpdated && result.awardedXP > 0) {
+        onXPUpdated(result.awardedXP);
       }
     } else if (phase !== "game_over") {
       recordedRef.current = false;
@@ -549,16 +547,24 @@ export default function ReflexChallengeModal({
             </div>
           </div>
 
+          {!canStart && (
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-3.5 text-sm text-amber-900 dark:text-amber-200">
+              Cần ít nhất <strong>{MIN_REFLEX_STUDIED_WORDS} từ đã học</strong> để mở thử thách phản xạ (hiện có{" "}
+              <strong>{studiedWords.length}/{MIN_REFLEX_STUDIED_WORDS}</strong>). Hãy học thêm từ mới rồi quay lại!
+            </div>
+          )}
+
           <div className="flex gap-3">
             <button
               onClick={onClose}
               className="flex-1 min-h-12 rounded-2xl border border-teal-700/30 bg-white text-teal-800 hover:bg-teal-50 dark:border-teal-400/40 dark:bg-transparent dark:text-teal-300 dark:hover:bg-teal-400/10 font-semibold transition-colors"
             >
-              Để sau
+              {canStart ? "Để sau" : "Đóng"}
             </button>
             <button
               onClick={handleStartGame}
-              className="flex-2 min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-[0.98]"
+              disabled={!canStart}
+              className="flex-2 min-h-12 px-6 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Zap className="w-5 h-5 fill-current" />
               BẮT ĐẦU NGAY
@@ -975,11 +981,16 @@ export default function ReflexChallengeModal({
                   Tổng XP Nhận Được
                 </span>
                 <span className="text-2xl font-bold text-teal-700 dark:text-teal-300 flex items-center gap-1 mt-0.5">
-                  +{summary.totalXP} <span className="text-xs text-teal-700/80 dark:text-teal-300/80">XP</span>
+                  +{xpResult ? xpResult.awardedXP : summary.totalXP} <span className="text-xs text-teal-700/80 dark:text-teal-300/80">XP</span>
                 </span>
-                {summary.perfectBonus && (
+                {summary.perfectBonus && !xpResult?.capped && (
                   <span className="text-xs text-green-700 dark:text-green-400 font-semibold block mt-0.5">
                     ✨ +10 XP Perfect!
+                  </span>
+                )}
+                {xpResult?.capped && (
+                  <span className="text-xs text-amber-700 dark:text-amber-400 font-semibold block mt-0.5">
+                    Đã đạt giới hạn {REFLEX_DAILY_XP_CAP} XP/ngày (lượt này +{summary.totalXP} XP)
                   </span>
                 )}
               </div>

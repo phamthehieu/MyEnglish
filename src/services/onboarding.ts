@@ -1,5 +1,5 @@
 /**
- * First run: goal -> level -> minutes per day, then the first session right away.
+ * First run: level -> vocab levels -> speaking goal -> minutes per day, then the first session right away.
  * Shown once, only to a learner with no words yet (existing users are marked done silently).
  */
 import { saveStudyLimits } from "./srs";
@@ -7,7 +7,7 @@ import { setDailyGoal } from "./streak";
 import { saveReminderSettings, type ReminderInterval, type ReminderTrigger } from "./reminderSettings";
 import type { ReminderAnchor } from "./reminderMoments";
 import type { GrammarLevel } from "@/types/grammar";
-import { setUserOverrideLevel, syncProficiencyWithReminderSettings } from "./userProficiency";
+import { setUserOverrideLevel } from "./userProficiency";
 import { setFoundationMode } from "./learnerProfile";
 import { persistKeyNow } from "./storageBackup";
 
@@ -67,7 +67,6 @@ export type LevelChoice = "A0" | GrammarLevel;
 export function applyLevelChoice(choice: LevelChoice): GrammarLevel {
   const level: GrammarLevel = choice === "A0" ? "A1" : choice;
   setUserOverrideLevel(level);
-  syncProficiencyWithReminderSettings(level);
   setFoundationMode(choice === "A0");
   return level;
 }

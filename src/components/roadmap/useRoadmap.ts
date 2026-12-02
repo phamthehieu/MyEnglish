@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { PATTERNS } from "@/data/patterns";
 import { getDailyGoal } from "@/services/streak";
-import { chosenDailyMinutes } from "../dashboard/todayPlan";
+import { allocateDailyBudget, chosenDailyMinutes } from "../dashboard/todayPlan";
 import { getStudyLevels } from "@/services/vocabFeed";
 import type { StudyLevel } from "@/services/vocabCatalog";
 import { chosenLevel } from "@/services/learnerProfile";
@@ -34,12 +34,13 @@ export function useRoadmap() {
 
   const road = getRoadmap();
   const states = allPatternStates();
-  // The minutes a day chosen at the first run (5 / 10 / 15), not the focus session's timer: the path's day must fit
-  // in the day the learner signed up for, next to the words
+  // Reserve part of the daily time budget for the speaking path so Today fits alongside vocabulary (#10)
   const minutes = chosenDailyMinutes(getDailyGoal());
-  // The path starts at the lowest level the learner studies
   const studyLevels = getStudyLevels();
   const profileLevel = chosenLevel();
+  const speakingMinutes = road.goal
+    ? allocateDailyBudget(minutes, { hasSpeaking: true, hasVocab: true, level: profileLevel }).speakingMinutes
+    : minutes;
   const wantedLevel: StudyLevel =
     profileLevel && profileLevel !== "A0" && studyLevels.includes(profileLevel as StudyLevel)
       ? (profileLevel as StudyLevel)
@@ -54,7 +55,7 @@ export function useRoadmap() {
         road,
         states,
         duePatterns().filter((id) => (states[id]?.step ?? 0) >= STEPS),
-        minutes
+        speakingMinutes
       )
     : null;
   // Every part of the stage is done, whichever screen finished it (a test closed on its results, say): it closes
@@ -73,7 +74,7 @@ export function useRoadmap() {
     if (sentBack) for (const id of sentBack.split(",")) completeStep(id, STEPS);
   }, [sentBack]);
   const finishedCount = stages.filter((s) => isFinished(road, s.id)).length;
-  const aheadPlan = current && plan?.waiting ? buildDayPlan(current, road, states, duePatterns().filter((id) => (states[id]?.step ?? 0) >= STEPS), minutes, undefined, true) : null;
+  const aheadPlan = current && plan?.waiting ? buildDayPlan(current, road, states, duePatterns().filter((id) => (states[id]?.step ?? 0) >= STEPS), speakingMinutes, undefined, true) : null;
   const etaDays = estimateDays(
     stages.filter((s) => !isFinished(road, s.id)),
     minutes

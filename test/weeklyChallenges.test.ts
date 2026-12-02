@@ -11,6 +11,8 @@ import {
   ensureWeeklyState,
   pickWeeklyChallenges,
   readWeeklyState,
+  recentWeeklyReward,
+  syncWeeklyRewards,
   targetFor,
   weekFactsFrom,
   type PickContext,
@@ -112,6 +114,34 @@ describe("rewards", () => {
     expect(readWeeklyState("2026-10-19")).toBeNull();
     localStorage.setItem(WEEKLY_KEY, "{oops");
     expect(readWeeklyState(WEEK)).toBeNull();
+  });
+
+  it("syncWeeklyRewards claims earned weekly rewards in the background and avoids double-paying concurrent calls", async () => {
+    const { freshServices } = await import("./helpers");
+    const { db, smart } = await freshServices();
+    const progress = await import("@/services/progress");
+    const streak = await import("@/services/streak");
+    const now = new Date();
+    const wk = progress.weekKey(now);
+
+    const state = ensureWeeklyState(wk, ctx());
+    // Satisfy active_days/goal_days/review_correct trivially by inserting enough activity & forcing small targets
+    const customState = {
+      ...state,
+      challenges: state.challenges.map((c, idx) =>
+        idx === 0 ? { kind: "active_days" as const, tier: "easy" as const, target: 1 } : { ...c, target: 9999 }
+      ),
+    };
+    localStorage.setItem(WEEKLY_KEY, JSON.stringify(customState));
+    streak.recordDailyActivity(1);
+
+    const words = await db.getAllWords();
+    const beforeXP = smart.getXPState().totalXP;
+    const [r1, r2] = await Promise.all([syncWeeklyRewards(words, now), syncWeeklyRewards(words, now)]);
+    expect(r1?.xp).toBe(TIER_XP.easy);
+    expect(r2?.xp).toBe(TIER_XP.easy); // shares in-flight promise, awards only once
+    expect(smart.getXPState().totalXP).toBe(beforeXP + TIER_XP.easy);
+    expect(recentWeeklyReward(wk)).toEqual({ kinds: ["active_days"], bonus: false, xp: TIER_XP.easy });
   });
 });
 

@@ -271,4 +271,121 @@ describe("switching to the deck", () => {
     // The deck itself stays
     expect((await conn.select<Array<{ n: number }>>(`SELECT COUNT(*) AS n FROM vocab_catalog`))[0].n).toBe(DECK.length);
   });
+
+  it("never triggers vocab migration when adding an extended dictionary word or after deck migration", async () => {
+    const { db } = await setup();
+    const reset = await import("@/services/vocabReset");
+    const dict = await import("@/services/dictionary");
+
+    await dict.addDictionaryEntryToSrs({
+      w: "serendipity",
+      i: "/ˌserənˈdɪpəti/",
+      c: "C1",
+      t: "Everyday Life",
+      m: [{ p: "n", v: "sự tình cờ may mắn", e: "the occurrence of events by chance in a happy way" }],
+    } as any);
+
+    expect(await reset.needsVocabMigration()).toBe(false);
+    const all = await db.getAllWords();
+    expect(all.find((w) => w.word === "serendipity")?.origin).toBe("dictionary");
+  });
+
+  it("never triggers vocab migration for legacy-null dictionary rows when study levels or catalog words already exist", async () => {
+    const { db, feed } = await setup();
+    const reset = await import("@/services/vocabReset");
+    await db.insertEnrichedWord({
+      word: "ephemeral",
+      meaning_vn: "ngắn ngủi",
+      synonyms: [],
+      antonyms: [],
+      examples: [{ sentence_en: "Fashion is ephemeral.", grammar_analysis: "", source: "dictionary" }],
+    });
+    expect(await reset.needsVocabMigration()).toBe(false);
+
+    // Even a legacy row without examples won't wipe an active Oxford deck device
+    const { db: db2, feed: feed2 } = await setup();
+    const reset2 = await import("@/services/vocabReset");
+    feed2.setStudyLevels(["A1"]);
+    await db2.insertEnrichedWord({ word: "custom", meaning_vn: "tùy chỉnh", synonyms: [], antonyms: [], examples: [] });
+    expect(await reset2.needsVocabMigration()).toBe(false);
+  });
+
+  it("does not insert fake placeholder sentences when dictionary entries lack examples (#17)", async () => {
+    const { db } = await setup();
+    const dict = await import("@/services/dictionary");
+
+    const res = await dict.addDictionaryEntryToSrs({
+      w: "quasar",
+      i: "/ˈkweɪzɑːr/",
+      c: "C1",
+      t: "Science",
+      m: [{ p: "n", v: "chuẩn tinh", e: "massive distant celestial object" }],
+    } as any);
+
+    expect(res).toMatchObject({ ok: true, status: "added" });
+    const row = (await db.getAllWords()).find((w) => w.word === "quasar");
+    expect(row).toBeDefined();
+    expect(row!.examples).toEqual([]);
+  });
+
+  it("prioritizes pack words via picked-list while respecting sync_tombstones (#19)", async () => {
+    const { db, feed } = await setup(4);
+    feed.setStudyLevels(["A1"]);
+    await feed.topUpNewWords();
+
+    const conn = await db.getDatabase();
+    const tombId = "atwo0";
+    const liveId = "atwo1";
+    await conn.execute(
+      `INSERT OR REPLACE INTO sync_tombstones (kind, key, at) VALUES ('word', $1, $2)`,
+      [tombId, new Date().toISOString()]
+    );
+
+    const packs = await import("@/services/vocabPacks");
+    const added = await packs.prioritizePackForStudy({
+      id: "A2-pack-test",
+      index: 1,
+      level: "A2",
+      title: "Test pack",
+      description: "test",
+      isThematic: true,
+      total: 2,
+      met: 0,
+      remembered: 0,
+      known: 0,
+      wordIds: [tombId, liveId],
+    });
+
+    expect(added).toBe(1);
+    const allBeforeLevelChange = await db.getAllWords();
+    expect(allBeforeLevelChange.some((w) => w.catalog_id === tombId)).toBe(false);
+    expect(allBeforeLevelChange.some((w) => w.catalog_id === liveId)).toBe(true);
+    expect(feed.getPickedCatalogIds()).toContain(liveId);
+
+    // Changing levels back to A1 keeps picked pack words alive
+    await feed.changeStudyLevels(["A1"]);
+    const allAfterLevelChange = await db.getAllWords();
+    expect(allAfterLevelChange.some((w) => w.catalog_id === liveId)).toBe(true);
+  });
+
+  it("pulls stage words with origin/stage_id and puts the stage sentence first (#35)", async () => {
+    const { db, feed } = await setup(4);
+    const pulled = await feed.pullWordFromDeck("bone0", "I need a bone0 right now.", {
+      sentenceVn: "Tôi cần một bone0 ngay bây giờ.",
+      origin: "stage",
+      stageId: "food-drink-ordering",
+    });
+    expect(pulled).toEqual({ status: "added", word: "bone0" });
+
+    const words = await db.getAllWords();
+    const row = words.find((w) => w.word === "bone0");
+    expect(row).toBeDefined();
+    expect(row!.origin).toBe("stage");
+    expect(row!.stage_id).toBe("food-drink-ordering");
+    expect(row!.examples[0]).toMatchObject({
+      sentence_en: "I need a bone0 right now.",
+      sentence_vn: "Tôi cần một bone0 ngay bây giờ.",
+      source: "user_context",
+    });
+  });
 });

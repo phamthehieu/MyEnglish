@@ -21,6 +21,7 @@ import { loadPronunciationLessons } from "./pronunciation";
 
 export const WEEKLY_KEY = "myenglish_weekly_challenges_v1";
 export const WEEKLY_EVENT = "myenglish-weekly-challenges-updated";
+export const WEEKLY_REWARD_EVENT = "myenglish-weekly-rewarded";
 
 export type Tier = "easy" | "medium" | "hard";
 export const TIERS: readonly Tier[] = ["easy", "medium", "hard"];
@@ -284,6 +285,9 @@ export interface WeeklyReward {
   xp: number;
 }
 
+let lastWeeklyReward: { week: string; reward: WeeklyReward; at: number } | null = null;
+let syncRewardsPromise: Promise<WeeklyReward | null> | null = null;
+
 /** Pays every challenge just done (and the bonus once all are), once each. Returns what was paid now. */
 export function claimWeeklyRewards(week: string, facts: WeekFacts): WeeklyReward | null {
   const state = readWeeklyState(week);
@@ -296,7 +300,35 @@ export function claimWeeklyRewards(week: string, facts: WeekFacts): WeeklyReward
     state.challenges.filter((c) => kinds.includes(c.kind)).reduce((sum, c) => sum + TIER_XP[c.tier], 0) + (bonus ? ALL_DONE_BONUS_XP : 0);
   writeWeeklyState({ ...state, rewarded: [...state.rewarded, ...kinds], bonusRewarded: state.bonusRewarded || bonus });
   awardXP(xp);
-  return { kinds, bonus, xp };
+  const reward: WeeklyReward = { kinds, bonus, xp };
+  lastWeeklyReward = { week, reward, at: Date.now() };
+  try {
+    window.dispatchEvent(new CustomEvent(WEEKLY_REWARD_EVENT, { detail: reward }));
+  } catch {}
+  return reward;
+}
+
+/** Recent reward claimed in the background (within 10 minutes for this week) so WeeklyProgressCard can celebrate it */
+export function recentWeeklyReward(week: string, nowMs: number = Date.now()): WeeklyReward | null {
+  if (!lastWeeklyReward || lastWeeklyReward.week !== week) return null;
+  return nowMs - lastWeeklyReward.at < 10 * 60 * 1000 ? lastWeeklyReward.reward : null;
+}
+
+/**
+ * Ensures this week's challenges exist and pays any newly completed rewards regardless of which tab is open.
+ * Serialized so concurrent triggers cannot award twice.
+ */
+export function syncWeeklyRewards(words: readonly WordDetail[], now: Date = new Date()): Promise<WeeklyReward | null> {
+  if (syncRewardsPromise) return syncRewardsPromise;
+  syncRewardsPromise = (async () => {
+    const data = await loadWeeklyData(words, now);
+    const wk = weekKey(now);
+    ensureWeeklyState(wk, data.context);
+    return claimWeeklyRewards(wk, data.thisWeek);
+  })().finally(() => {
+    syncRewardsPromise = null;
+  });
+  return syncRewardsPromise;
 }
 
 // ─── Reading what the app recorded ───────────────────────────────────────────

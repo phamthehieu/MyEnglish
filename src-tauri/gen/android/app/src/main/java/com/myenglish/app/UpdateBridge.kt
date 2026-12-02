@@ -42,7 +42,7 @@ class UpdateBridge(private val context: Context, private val webView: WebView) {
     context.startActivity(intent)
   }
 
-  /** Downloads the APK of `url` (https); `sha256` (hex, may be empty) is what the file must hash to */
+  /** Downloads the APK of `url` (https); `sha256` (64-char hex) is required and verified before saving */
   @JavascriptInterface
   fun download(url: String, sha256: String) {
     if (downloading) return
@@ -50,8 +50,13 @@ class UpdateBridge(private val context: Context, private val webView: WebView) {
       emit("app-update-error", JSONObject().put("message", "Địa chỉ tải không an toàn."))
       return
     }
+    val expectedHash = sha256.trim()
+    if (!Regex("^[0-9a-fA-F]{64}$").matches(expectedHash)) {
+      emit("app-update-error", JSONObject().put("message", "Thiếu mã kiểm tra SHA-256 hợp lệ cho bản cập nhật."))
+      return
+    }
     downloading = true
-    Thread({ run(url, sha256.trim()) }, "app-update-download").start()
+    Thread({ run(url, expectedHash) }, "app-update-download").start()
   }
 
   /** Hands the downloaded APK to Android's installer */
@@ -120,7 +125,7 @@ class UpdateBridge(private val context: Context, private val webView: WebView) {
         return
       }
       val actual = digest.digest().joinToString("") { "%02x".format(it) }
-      if (sha256.isNotEmpty() && !actual.equals(sha256, ignoreCase = true)) {
+      if (sha256.isEmpty() || !actual.equals(sha256, ignoreCase = true)) {
         part.delete()
         fail("File tải về không khớp với bản đã đăng (có thể bị hỏng). Hãy thử lại.")
         return

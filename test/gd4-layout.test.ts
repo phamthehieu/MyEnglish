@@ -1,5 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { countWordStatus, isLearning, isRememberedLong, wordStatus, WORD_STATUS_LABELS } from "@/services/wordStatus";
+import {
+  countWordStatus,
+  isKnown,
+  isLearning,
+  isRememberedLong,
+  wordStatus,
+  WORD_STATUS_LABELS,
+} from "@/services/wordStatus";
+import { summarizeWeek } from "@/services/progress";
 import { NAV_SECTIONS, navSectionOf, tabLabel, type DashboardTab } from "@/components/dashboard/shared";
 import { makeWord, reviewSrs } from "./helpers";
 
@@ -46,6 +54,16 @@ describe("one definition of 'đã thuộc': Đang học / Nhớ lâu (U9)", () =
   it("countWordStatus puts every word in at most one tier", () => {
     expect(countWordStatus([unseen, learning, young, relearning, long, tapOnly])).toEqual({ learning: 3, rememberedLong: 1 });
     expect(countWordStatus([])).toEqual({ learning: 0, rememberedLong: 0 });
+  });
+
+  it("unifies isKnown and weekly masteredWords via wordStatus rules (#18)", () => {
+    expect(isKnown(long)).toBe(true);
+    expect(isKnown(tapOnly)).toBe(false);
+    expect(isKnown(learning)).toBe(false);
+
+    const summary = summarizeWeek([], [unseen, learning, young, relearning, long, tapOnly], 0.9);
+    // relearning has stability 30 but state === 3, tapOnly is known_only: only `long` counts as mastered
+    expect(summary.masteredWords).toBe(1);
   });
 });
 

@@ -35,7 +35,7 @@ async function database(): Promise<PGlite> {
 let n = 0;
 async function subscribe(db: PGlite, times: string[], tz = "Asia/Ho_Chi_Minh"): Promise<string> {
   n += 1;
-  const endpoint = `https://push.example.com/send/${n}`;
+  const endpoint = `https://fcm.googleapis.com/fcm/send/${n}`;
   await db.query("select public.save_push_subscription($1, $2, $3, $4, $5, $6)", [
     `device-${String(n).padStart(4, "0")}`,
     endpoint,
@@ -84,7 +84,7 @@ describe("web reminders on the server (0012)", () => {
   it("refuses a malformed day, and creates nothing for an unknown browser", async () => {
     const endpoint = await subscribe(db, ["20:00"]);
     await expect(db.query("select public.mark_push_studied($1, $2, $3)", [endpoint, "31/10/2026", "Asia/Tokyo"])).rejects.toThrow(/push_invalid/);
-    await db.query("select public.mark_push_studied($1, $2, $3)", ["https://push.example.com/send/unknown", "2026-10-31", "Asia/Tokyo"]);
+    await db.query("select public.mark_push_studied($1, $2, $3)", ["https://fcm.googleapis.com/fcm/send/unknown", "2026-10-31", "Asia/Tokyo"]);
     expect(Number((await db.query<{ n: number }>("select count(*)::int as n from push_subscriptions")).rows[0].n)).toBe(1);
   });
 

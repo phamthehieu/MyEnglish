@@ -6,6 +6,8 @@ const TASK_ICON: Record<TodayTaskId, typeof BookOpen> = {
   speaking: Footprints,
   talkReview: RotateCcw,
   vocab: BookOpen,
+  vocabReview: BookOpen,
+  vocabNew: BookOpen,
   weakGrammar: Target,
   grammar: GraduationCap,
   pronunciation: AudioLines,
@@ -15,6 +17,8 @@ const TASK_ICON: Record<TodayTaskId, typeof BookOpen> = {
 /** What the main button says for the first thing not done yet */
 function primaryLabel(task: TodayTask, first: boolean): string {
   if (task.id === "vocab") return `Học hôm nay (~${task.minutes} phút)`;
+  if (task.id === "vocabReview") return `${first ? "Bắt đầu" : "Tiếp"}: ôn từ đến hạn (~${task.minutes} phút)`;
+  if (task.id === "vocabNew") return `${first ? "Bắt đầu" : "Tiếp"}: học từ mới (~${task.minutes} phút)`;
   if (task.id === "speaking") return `${first ? "Bắt đầu" : "Tiếp"}: lộ trình nói (~${task.minutes} phút)`;
   const what =
     task.id === "grammar"
@@ -77,7 +81,7 @@ export default function TodayChecklist({
   const percent = core.length ? Math.round((doneCount / core.length) * 100) : 0;
   const flow = !!onStartFlow && left.length > 1;
   // "You may stop" only once the words are done: a goal met with grammar or speaking leaves due cards to pile up
-  const wordsLeft = tasks.some((t) => t.id === "vocab" && !t.done);
+  const wordsLeft = tasks.some((t) => (t.id === "vocab" || t.id === "vocabReview" || t.id === "vocabNew") && !t.done);
   const mayStop = goalReached && !wordsLeft;
   const label = flow ? (doneCount > 0 ? "Tiếp tục hôm nay" : "Bắt đầu hôm nay") : primaryLabel(primary, tasks.indexOf(primary) === 0);
 

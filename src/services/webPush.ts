@@ -107,14 +107,26 @@ export function watchGoalForWebReminders(): () => void {
     if (busy) return;
     busy = true;
     try {
-      const { getActivityLogs, getDailyGoal, getLocalDateString } = await import("./streak");
+      const { getLocalDateString, isDailyGoalMet } = await import("./streak");
       const today = getLocalDateString();
       if (localStorage.getItem(STUDIED_MARK_KEY) === today) return;
-      if ((getActivityLogs()[today] || 0) < getDailyGoal()) return;
+      if (!isDailyGoalMet()) return;
       const reg = await navigator.serviceWorker.getRegistration();
       const sub = await reg?.pushManager.getSubscription();
       const client = sub ? await serverReady() : null;
       if (!sub || !client) return;
+      let dueReviews = 0;
+      let dueGrammar = 0;
+      const { isDatabaseReady } = await import("./db");
+      if (isDatabaseReady()) {
+        const [{ countTodayWork }, { getDueGrammarLessons }] = await Promise.all([
+          import("./todayWork"),
+          import("./grammarService"),
+        ]);
+        dueReviews = (await countTodayWork()).reviews;
+        dueGrammar = getDueGrammarLessons().length;
+      }
+      if (!isDailyGoalMet({ dueReviews, dueGrammar })) return;
       const { error } = await client.rpc("mark_push_studied", {
         p_endpoint: sub.endpoint,
         p_day: today,

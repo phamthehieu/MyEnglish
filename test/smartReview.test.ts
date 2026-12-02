@@ -433,5 +433,51 @@ describe("word mastery & unmastered limit helpers", () => {
     expect(MAX_UNMASTERED_WORDS).toBe(20);
     expect(KNOWN_WORD_MIN_STABILITY).toBe(7);
   });
+
+  it("ignores legacy fake 'Let's look up the meaning of' dictionary sentences (#17)", async () => {
+    const { isUsableExample, pickExample, selectExerciseType } = await import("@/services/smartReview");
+    const fakeOnly = makeWord("quasar", {
+      examples: [
+        {
+          id: "ex-fake",
+          word_id: "quasar",
+          sentence_en: 'Let\'s look up the meaning of "quasar".',
+          grammar_analysis: "",
+        },
+      ],
+      srs: { state: 2, reps: 5, stability: 10, interval: 10 },
+    });
+    expect(isUsableExample(fakeOnly.examples![0], "quasar")).toBe(false);
+    expect(pickExample(fakeOnly)).toBeUndefined();
+    expect(["listening", "multiple_choice"]).toContain(selectExerciseType(fakeOnly));
+    expect(["cloze", "reverse_cloze", "context_match"]).not.toContain(
+      selectExerciseType({ ...fakeOnly, direction: "production" })
+    );
+  });
+
+  it("separates review-only, 5-word new batches, and reviews-first focus sessions (#33)", async () => {
+    const { buildNewWordsSession, NEW_WORDS_BATCH_SIZE, isNewCard } = await import("@/services/smartReview");
+    const reviews = Array.from({ length: 4 }, (_, i) =>
+      makeWord(`rev_${i}`, { srs: { state: 2, reps: 4, stability: 5, next_review_date: new Date(Date.now() - 1000).toISOString() } })
+    );
+    const fresh = Array.from({ length: 8 }, (_, i) =>
+      makeWord(`new_${i}`, {
+        created_at: new Date(Date.now() + i * 1000).toISOString(),
+        srs: { state: 0, reps: 0, next_review_date: new Date(Date.now() - 1000 + i).toISOString() },
+      })
+    );
+    const revOnly = buildReviewSession([...reviews, ...fresh], 0, new Date(), { noNewCards: true });
+    expect(revOnly.every((c) => !isNewCard(c))).toBe(true);
+    expect(revOnly).toHaveLength(4);
+
+    const newBatch = buildNewWordsSession([...reviews, ...fresh], 0, new Date());
+    expect(NEW_WORDS_BATCH_SIZE).toBe(5);
+    expect(newBatch.every((c) => isNewCard(c))).toBe(true);
+    expect(newBatch).toHaveLength(5);
+
+    const focusQueue = buildReviewSession([...reviews, ...fresh], 0, new Date(), { reviewsFirst: true });
+    const firstNewIdx = focusQueue.findIndex((c) => isNewCard(c));
+    expect(firstNewIdx).toBe(4); // all 4 reviews precede all new words
+  });
 });
 

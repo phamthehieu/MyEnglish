@@ -53,7 +53,7 @@ export function platformKind(): PlatformKind {
 export const features = {
   /** AI (Gemini key or AI CLI): the calls are made by the Rust side */
   ai: (): boolean => isTauri(),
-  /** The Gemini / Claude command-line tools on this computer */
+  /** The AGY / Gemini CLI tools detected by the desktop Rust backend */
   aiCli: (): boolean => isDesktopApp(),
   /** Speech recognition: Vosk in the Android app (window.AndroidASR), the browser's own in the web app */
   speechRecognition: (): boolean =>

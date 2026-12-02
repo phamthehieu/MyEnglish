@@ -397,6 +397,9 @@ export default function LetterTilesExercise({
             }
           }
 
+          if (nextPicked.length === letterCount) {
+            setTimeout(() => check(nextPicked), 40);
+          }
           return nextPicked;
         });
         return;

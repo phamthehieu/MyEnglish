@@ -336,11 +336,3 @@ export function assessUserProficiency(words: WordDetail[]): UserProficiencyProfi
     recommendations,
   };
 }
-
-/**
- * Deprecated: Pop-up grammar review is now automatically managed by studied lessons in Grammar Hub.
- * Kept for backward compatibility.
- */
-export function syncProficiencyWithReminderSettings(_level: GrammarLevel): void {
-  // No-op: grammar is automatically interleaved based on studied lessons
-}

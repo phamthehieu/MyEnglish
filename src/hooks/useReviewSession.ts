@@ -49,6 +49,7 @@ import { nextWaitingWord } from "@/services/vocabFeed";
 import { loadCatalogMeanings } from "@/services/vocabCatalog";
 import { setMainSessionActive } from "@/services/activeSession";
 import { needsIntro } from "@/services/popupSession";
+import { checkAiReady } from "@/services/ai";
 import { buildPretest, recordPretest, shouldPretest, type PretestResult } from "@/services/pretest";
 import { celebrationFor, type Celebration } from "@/services/celebrations";
 import { logLearningEvent } from "@/services/learningEvents";
@@ -349,9 +350,11 @@ export function useReviewSession({
 
   // Introductions shown recently in any window (popup / earlier session): those words go straight to their quiz
   const [introsLoaded, setIntrosLoaded] = useState(false);
+  const [aiReady, setAiReady] = useState(false);
   useEffect(() => {
     // Deck meanings: another deck word typed is not a typo, one with the same meaning is a synonym
     loadCatalogMeanings().catch(() => {});
+    checkAiReady().then(setAiReady).catch(() => setAiReady(false));
     getRecentIntros()
       .then((m) => m.forEach((t, k) => introducedAtRef.current.set(k, t)))
       .catch(() => {})
@@ -367,8 +370,7 @@ export function useReviewSession({
     !introducedAtRef.current.has(currentKey) &&
     (needsIntro(currentWord) || needsRelearnIntro(currentWord));
 
-  // An introduction can only be finished after the learner said the word aloud (SayAloudPrompt): keyed by card,
-  // so the next introduction starts locked. The ref is for the keyboard handler, which can hold an older render.
+  // Optional say-aloud practice on introduction cards: keyed by card so the state resets on the next word.
   const [sayPassedKey, setSayPassedKey] = useState<string | null>(null);
   // "Đã biết" being checked on this card (see startKnownCheck), or failed: then it is learned as a new word
   const [knownCheck, setKnownCheck] = useState<{ key: string; failed: boolean } | null>(null);
@@ -431,6 +433,7 @@ export function useReviewSession({
     // Mature recall cards sometimes get output practice: recall the word and write a sentence with it,
     // graded by the AI (a few per day: each AI check takes seconds)
     if (
+      aiReady &&
       picked === "spelling" &&
       currentWord.direction === "production" &&
       (currentWord.srs.stability ?? 0) >= MATURE_STABILITY_DAYS &&
@@ -442,7 +445,7 @@ export function useReviewSession({
     }
     return playableOrFallback(picked, currentWord);
     // currentIndex: the second recall is the same card object under the same key, later in the queue
-  }, [mode, currentWord, fallbackMode, isIntroCard, currentKey, currentIndex, knownCheck]);
+  }, [mode, currentWord, fallbackMode, isIntroCard, currentKey, currentIndex, knownCheck, aiReady]);
 
   /**
    * A new word's first quiz (a choice among four): the learner first recalls the meaning without the options,
@@ -455,10 +458,12 @@ export function useReviewSession({
     (recallsAfterIntroRef.current.get(currentKey) === 0 ||
       (introducedAtRef.current.has(currentKey) && isNewCard(currentWord)));
 
-  /** The card is quizzed right after its introduction: the answer will be practice, graded next time */
+  /** The card is quizzed right after its introduction: the answer will be practice, graded on the end-of-batch consolidation pass */
   const introAt = currentKey ? introducedAtRef.current.get(currentKey) : undefined;
+  const isConsolidationRetry =
+    !!currentKey && !scheduledThisSessionRef.current.has(currentKey) && introRetryRef.current.has(currentKey);
   const introWaitMs =
-    !!currentWord && !isIntroCard && introAt !== undefined && isNewCard(currentWord)
+    !!currentWord && !isIntroCard && introAt !== undefined && isNewCard(currentWord) && !isConsolidationRetry
       ? INTRO_MIN_GAP_MS - (Date.now() - introAt)
       : 0;
   const quizRightAfterIntro = introWaitMs > 0;
@@ -481,9 +486,9 @@ export function useReviewSession({
   const practiceByCard = useMemo(
     () =>
       scheduledThisSessionRef.current.has(currentKey) ||
-      (recallsAfterIntroRef.current.get(currentKey) === 1 && currentWord?.direction === "recognition"),
+      (recallsAfterIntroRef.current.get(currentKey) === 1 && currentWord?.direction === "recognition" && !isConsolidationRetry),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currentIndex, currentKey]
+    [currentIndex, currentKey, isConsolidationRetry]
   );
   const answerIsPractice = practiceMode || !exerciseCountsForSchedule || quizRightAfterIntro || practiceByCard;
 
@@ -678,19 +683,22 @@ export function useReviewSession({
 
     // Only the first answer to a due card, through an exercise that tests this card's direction,
     // moves its schedule. Retries after Again, practice sessions and mismatched exercises are practice.
+    // On the consolidation retry at the end of a new-word batch (`introRetryRef`), all sibling cards have
+    // interleaved since intro + 1st recall, so graduate it to FSRS even if solved within <60s (#33).
+    const consolidationPass = !scheduledThisSessionRef.current.has(cardKey) && introRetryRef.current.has(cardKey);
     const recallsAfterIntro = recallsAfterIntroRef.current.get(cardKey);
     const decided = schedulingDecision({
       card: currentWord,
       exerciseType: activeExType,
       practiceMode,
       alreadyGraded: scheduledThisSessionRef.current.has(cardKey),
-      introducedAt: introducedAtRef.current.get(cardKey) ?? null,
+      introducedAt: consolidationPass ? null : introducedAtRef.current.get(cardKey) ?? null,
     });
     // The typed second recall of a word met minutes ago is practice on a recognition card: typing a word is much
     // harder than knowing its meaning, and one misspelt letter as its very first grade would mark it hard for good.
     // Not graded yet, the card is postponed (below): its first grade is a recognition quiz in a later review.
     const decision =
-      recallsAfterIntro === 1 && currentWord.direction === "recognition" && decided.scheduled
+      !consolidationPass && recallsAfterIntro === 1 && currentWord.direction === "recognition" && decided.scheduled
         ? { scheduled: false, reason: "intro_too_recent" as const }
         : decided;
 
@@ -1145,12 +1153,14 @@ export function useReviewSession({
   // Keyboard navigation & Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Hidden behind another tab: the keys belong to that tab
+      // Hidden behind another tab, paused for an open dialog (e.g. SoundIntro modal): the keys stay there
       if (!active || sessionCompleted || isAdvancing) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
 
-      // Answer waiting (any exercise): Enter, from the input or anywhere, moves to the next card
+      // Answer waiting (any exercise): Enter (or Space outside buttons/inputs) moves to the next card
       if (pendingAnswer) {
-        if (e.key === "Enter") {
+        const onInteractiveButton = e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement;
+        if (e.key === "Enter" || (e.key === " " && !onInteractiveButton)) {
           e.preventDefault();
           confirmCorrectAnswer();
         }

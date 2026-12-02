@@ -709,11 +709,64 @@ export function newCardAllowance(dueReviewCount: number, maxSessionSize: number)
  *    ones already introduced today) replace the daily budget, and the backlog does not cut them
  *    (newCardAllowance would be 0 with such a backlog); introductions still new come first, outside it
  */
+export const NEW_WORDS_BATCH_SIZE = 5;
+
+function buildAskableCards(dueWords: WordDetail[], introduced: NewCardCounts, now: Date): ReviewCard[] {
+  // Words still waiting for AI analysis have no real meaning to review yet
+  const ready = dueWords.filter((w) => !isPlaceholderMeaning(w.meaning_vn) && !isSuspended(w));
+  return ready.flatMap((w) => {
+    const due = askableCards(w, now, introduced);
+    return due.length <= 1 ? due : [pickSessionCard(due, now)];
+  });
+}
+
+function collectNewCards(
+  cards: ReviewCard[],
+  introduced: NewCardCounts,
+  newCardsPerDay: number,
+  allowPending: boolean
+): ReviewCard[] {
+  const oldestFirst = (a: ReviewCard, b: ReviewCard) =>
+    new Date(a.srs.next_review_date).getTime() - new Date(b.srs.next_review_date).getTime() ||
+    new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+  const isPending = (c: ReviewCard) => !!introduced.pending?.has(cardKey(c));
+  const waitingOf = (direction: ReviewCard["direction"]) =>
+    cards.filter((c) => isNewCard(c) && !isPending(c) && c.direction === direction).sort(oldestFirst);
+  const newWords = waitingOf("recognition");
+  const newRecall = waitingOf("production");
+  const split = splitNewCardBudget(newCardsPerDay, introduced, {
+    recognition: newWords.length,
+    production: newRecall.length,
+  });
+  // Introduced in the last 24 hours, still new: their budget is spent, so they come first
+  const started = allowPending ? cards.filter((c) => isNewCard(c) && isPending(c)).sort(oldestFirst) : [];
+  // Alternate, so a backlog cut (newCardAllowance) keeps both kinds
+  const newCards: ReviewCard[] = [...started];
+  for (let i = 0; i < Math.max(split.recognition, split.production); i++) {
+    if (i < split.recognition) newCards.push(newWords[i]);
+    if (i < split.production) newCards.push(newRecall[i]);
+  }
+  return newCards;
+}
+
+/**
+ * Cards for the next session:
+ *  - urgent review cards first (leeches limited so one frustrating session does not dump them all),
+ *    then today's new cards split between recognition and production (splitNewCardBudget), paced so new
+ *    cards do not pile up while reviews are behind (newCardAllowance)
+ *  - whole session capped at maxSessionSize (or `options.maxCards`, today's share after a break; with
+ *    `comebackNewCards` that cap is for the reviews and the plan's new cards are added on top)
+ *  - `options.noNewCards`: reviews only
+ *  - `options.reviewsFirst`: put all due reviews before any new cards (Focus session)
+ *  - `options.comebackNewCards`: while a comeback plan runs, exactly this many new cards a day (minus the
+ *    ones already introduced today) replace the daily budget, and the backlog does not cut them
+ *    (newCardAllowance would be 0 with such a backlog); introductions still new come first, outside it
+ */
 export function buildReviewSession(
   dueWords: WordDetail[],
   alreadyToday: NewCardCounts | number,
   now: Date = new Date(),
-  options: { maxCards?: number; noNewCards?: boolean; comebackNewCards?: number } = {}
+  options: { maxCards?: number; noNewCards?: boolean; comebackNewCards?: number; reviewsFirst?: boolean } = {}
 ): ReviewCard[] {
   const stored = getStudyLimits();
   const comebackNew = options.noNewCards ? undefined : options.comebackNewCards;
@@ -724,12 +777,7 @@ export function buildReviewSession(
   const leechSettings = getLeechSettings();
   const introduced: NewCardCounts =
     typeof alreadyToday === "number" ? { recognition: alreadyToday, production: 0 } : alreadyToday;
-  // Words still waiting for AI analysis have no real meaning to review yet
-  const ready = dueWords.filter((w) => !isPlaceholderMeaning(w.meaning_vn) && !isSuspended(w));
-  const cards = ready.flatMap((w) => {
-    const due = askableCards(w, now, introduced);
-    return due.length <= 1 ? due : [pickSessionCard(due, now)];
-  });
+  const cards = buildAskableCards(dueWords, introduced, now);
 
   // Review cards by priority, leeches capped
   const byPriority = cards
@@ -747,26 +795,7 @@ export function buildReviewSession(
     reviewCards.push(c);
   }
 
-  const oldestFirst = (a: ReviewCard, b: ReviewCard) =>
-    new Date(a.srs.next_review_date).getTime() - new Date(b.srs.next_review_date).getTime() ||
-    new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-  const isPending = (c: ReviewCard) => !!introduced.pending?.has(cardKey(c));
-  const waitingOf = (direction: ReviewCard["direction"]) =>
-    cards.filter((c) => isNewCard(c) && !isPending(c) && c.direction === direction).sort(oldestFirst);
-  const newWords = waitingOf("recognition");
-  const newRecall = waitingOf("production");
-  const split = splitNewCardBudget(limits.newCardsPerDay, introduced, {
-    recognition: newWords.length,
-    production: newRecall.length,
-  });
-  // Introduced in the last 24 hours, still new: their budget is spent, so they come first
-  const started = options.noNewCards ? [] : cards.filter((c) => isNewCard(c) && isPending(c)).sort(oldestFirst);
-  // Alternate, so a backlog cut (newCardAllowance) keeps both kinds
-  const newCards: ReviewCard[] = [...started];
-  for (let i = 0; i < Math.max(split.recognition, split.production); i++) {
-    if (i < split.recognition) newCards.push(newWords[i]);
-    if (i < split.production) newCards.push(newRecall[i]);
-  }
+  const newCards = collectNewCards(cards, introduced, limits.newCardsPerDay, !options.noNewCards);
 
   // Comeback: reviews take today's share (maxCards) first and the plan's few new cards come on top of that cut
   // (applyComebackToWork counts them the same way); otherwise new cards share the session with the reviews
@@ -778,6 +807,7 @@ export function buildReviewSession(
   const reviewSlice = interleaveTopics(spreadLeeches(reviewCards.slice(0, reviewRoom), leechSettings));
   if (newSlice.length === 0) return reviewSlice;
   if (reviewSlice.length === 0) return newSlice;
+  if (options.reviewsFirst) return [...reviewSlice, ...newSlice];
 
   const result: ReviewCard[] = [];
   const gap = reviewSlice.length / newSlice.length;
@@ -792,6 +822,25 @@ export function buildReviewSession(
   }
   while (newIdx < newSlice.length) result.push(newSlice[newIdx++]);
   return result;
+}
+
+/**
+ * Dedicated "Học từ mới" batch (#33): takes only new cards (never mixes in review cards),
+ * capped to `NEW_WORDS_BATCH_SIZE` (5 words per batch) within today's remaining budget.
+ */
+export function buildNewWordsSession(
+  dueWords: WordDetail[],
+  alreadyToday: NewCardCounts | number,
+  now: Date = new Date(),
+  options: { maxCards?: number; comebackNewCards?: number } = {}
+): ReviewCard[] {
+  const stored = getStudyLimits();
+  const introduced: NewCardCounts =
+    typeof alreadyToday === "number" ? { recognition: alreadyToday, production: 0 } : alreadyToday;
+  const budget = options.comebackNewCards != null ? Math.max(0, options.comebackNewCards) : stored.newCardsPerDay;
+  const batchLimit = Math.max(1, Math.min(stored.maxSessionSize, options.maxCards ?? NEW_WORDS_BATCH_SIZE));
+  const cards = buildAskableCards(dueWords, introduced, now);
+  return collectNewCards(cards, introduced, budget, true).slice(0, batchLimit);
 }
 
 /**
@@ -1474,6 +1523,15 @@ export const MATURE_STABILITY_DAYS = 21;
 export const TILES_STABILITY_DAYS = 2;
 export const TYPING_STABILITY_DAYS = 7;
 
+const FAKE_DICTIONARY_EXAMPLE_RE = /^let'?s look up the meaning of\b/i;
+
+/** True when an example is a real sentence containing the target word (ignoring legacy fake placeholders). */
+export function isUsableExample(example: { sentence_en?: string | null }, word: string): boolean {
+  const sentence = example.sentence_en?.trim();
+  if (!sentence || FAKE_DICTIONARY_EXAMPLE_RE.test(sentence)) return false;
+  return Boolean(maskWordInSentence(sentence, word));
+}
+
 /**
  * Choose the exercise for a card from its memory strength, so the format gets harder as the memory gets
  * stronger (desirable difficulty) while every format stays valid evidence for that card's direction
@@ -1497,7 +1555,7 @@ export const TYPING_STABILITY_DAYS = 7;
  */
 export function selectExerciseType(card: WordDetail & { direction?: CardDirection }): ExerciseType {
   const { state = 0, reps = 0, stability = 0 } = card.srs || {};
-  const hasExamples = (card.examples || []).some((e) => e.sentence_en?.trim() && maskWordInSentence(e.sentence_en, card.word));
+  const hasExamples = (card.examples || []).some((e) => isUsableExample(e, card.word));
   const young = state === 1 || state === 3 || stability < YOUNG_STABILITY_DAYS || isLeech(card.srs);
 
   if ((card.direction ?? "recognition") === "production") {
@@ -1573,7 +1631,7 @@ export function cleanMeaningForOption(meaning: string): string {
  * Only sentences that actually contain the word (so it can be blanked) are used.
  */
 export function pickExample(word: WordDetail, rotation: number = word.srs?.reps ?? 0): WordExample | undefined {
-  const usable = (word.examples || []).filter((e) => e.sentence_en?.trim() && maskWordInSentence(e.sentence_en, word.word));
+  const usable = (word.examples || []).filter((e) => isUsableExample(e, word.word));
   if (usable.length === 0) return undefined;
   const ordered = [...usable.filter((e) => e.source === "user_context"), ...usable.filter((e) => e.source !== "user_context")];
   return ordered[Math.abs(Math.floor(rotation)) % ordered.length];
@@ -1651,8 +1709,14 @@ export function areConfusable(a: WordDetail, b: WordDetail): boolean {
   return false;
 }
 
+/** Word has been met by the learner (answered at least once or scheduled) and is not a virtual catalog distractor. */
+export function isMetWord(w: Pick<WordDetail, "id" | "srs">): boolean {
+  if (typeof w.id === "string" && w.id.startsWith("catalog:")) return false;
+  return (w.srs?.reps ?? 0) > 0 || (w.srs?.state ?? 0) > 0 || Boolean(w.srs?.last_review);
+}
+
 /**
- * Generate 4 options for multiple choice quiz:
+ * Generate options for multiple choice quiz:
  * Prioritizes distractors from the same POS, CEFR, topic and similar length, never synonyms of the target.
  */
 export function generateMultipleChoiceQuestion(
@@ -1660,9 +1724,13 @@ export function generateMultipleChoiceQuestion(
   allWords: WordDetail[],
   promptType: "en_to_vn" | "vn_to_en" = "en_to_vn"
 ): MultipleChoiceQuestion {
-  const otherWords = allWords.filter(
+  const allOthers = allWords.filter(
     (w) => w.id !== targetWord.id && !isPlaceholderMeaning(w.meaning_vn)
   );
+  // English choices (`vn_to_en`) must only use words the learner has met when progress state is tracked,
+  // never unseen catalog words or hardcoded domain words (#34). Unseen deck words remain usable for Vietnamese choices.
+  const hasMetSignal = promptType === "vn_to_en" && [targetWord, ...allOthers].some(isMetWord);
+  const otherWords = hasMetSignal ? allOthers.filter(isMetWord) : allOthers;
 
   // Plausible distractors are harder to rule out: same POS, same CEFR, same topic, and similar length.
   // Shuffled before the (stable) sort so equally similar words are picked at random.
@@ -1677,11 +1745,7 @@ export function generateMultipleChoiceQuestion(
     const similarLen = Math.abs(w.word.length - targetLen) <= 3;
     return (sameTopic ? 4 : 0) + (samePOS ? 2 : 0) + (sameCefr ? 2 : 0) + (similarLen ? 1 : 0);
   };
-  // Vietnamese -> English: words the learner has studied come first, otherwise the answer is the one
-  // familiar word among words never seen (M7); deck words not studied yet only fill what is missing
-  const studied = (w: WordDetail) => (promptType === "vn_to_en" && (w.srs?.reps ?? 0) > 0 ? 1 : 0);
-  const ranked = shuffle(otherWords)
-    .sort((x, y) => studied(y) - studied(x) || similarity(y) - similarity(x));
+  const ranked = shuffle(otherWords).sort((x, y) => similarity(y) - similarity(x));
 
   // Displayed text of an option; options that look identical to another one are skipped
   const displayKey = (w: WordDetail) =>
@@ -1698,11 +1762,15 @@ export function generateMultipleChoiceQuestion(
     selectedDistractors.push(next);
   }
 
-  // Fallbacks if deck is too small (skip ones equal to an existing option)
+  // Fallbacks for Vietnamese choices only (skip ones equal to an existing option)
   const fallbackVN = ["Tối ưu hoá hiệu suất", "Cấu trúc dữ liệu lồng nhau", "Xử lý bất đồng bộ", "Khả năng mở rộng hệ thống", "Kiểm thử tự động"]
     .filter((t) => !usedTexts.has(t.toLowerCase()));
-  const fallbackEN = ["refactor", "optimize", "scalability", "pipeline", "deployment"]
-    .filter((t) => !usedTexts.has(t.toLowerCase()));
+
+  // Never show a 1-choice English question or inject unseen English fallback words (#34):
+  // when fewer than 2 studied words exist for vn_to_en, ask en_to_vn instead.
+  if (promptType === "vn_to_en" && selectedDistractors.length === 0) {
+    return generateMultipleChoiceQuestion(targetWord, allWords, "en_to_vn");
+  }
 
   let options: MultipleChoiceOption[] = [];
 
@@ -1760,16 +1828,6 @@ export function generateMultipleChoiceQuestion(
         isCorrect: false,
       });
     });
-
-    let fbIdx = 0;
-    while (options.length < 4 && fbIdx < fallbackEN.length) {
-      options.push({
-        id: `fallback-${fbIdx}`,
-        text: fallbackEN[fbIdx % fallbackEN.length],
-        isCorrect: false,
-      });
-      fbIdx++;
-    }
 
     options = shuffle(options);
 
@@ -1900,8 +1958,8 @@ export function prepareContextMatch(
     // The reviewed word uses its rotated example; others the first example where the word can be masked
     const ordered = w.id === primaryWord.id ? [pickExample(w), ...(w.examples || [])] : w.examples || [];
     for (const ex of ordered) {
-      const sentence = ex?.sentence_en?.trim();
-      if (!sentence) continue;
+      if (!ex || !isUsableExample(ex, w.word)) continue;
+      const sentence = ex.sentence_en!.trim();
       // Every occurrence is blanked: a second, visible one would give the pairing away
       const masked = maskAllWordForms(sentence, w.word);
       if (!masked) continue;
@@ -1925,13 +1983,12 @@ export function prepareContextMatch(
 
   // Only words already met: a word still waiting in the buffer (never introduced) would be shown, with its
   // meaning given away, before its own introduction (M16)
-  const met = (w: WordDetail) => (w.srs?.reps ?? 0) > 0 || (w.srs?.state ?? 0) > 0 || Boolean(w.srs?.last_review);
   const shuffledOthers = shuffle(
     allWords.filter(
       (w) =>
         w.id !== primaryWord.id &&
         !excludeIds.has(w.id) &&
-        met(w) &&
+        isMetWord(w) &&
         !isPlaceholderMeaning(w.meaning_vn) &&
         w.examples &&
         w.examples.length > 0

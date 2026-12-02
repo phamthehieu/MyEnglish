@@ -28,44 +28,57 @@ const args = process.argv.slice(2);
 const notesAt = args.indexOf("--notes");
 const notes = notesAt >= 0 ? (args[notesAt + 1] ?? "") : "";
 
-const tauriVersion = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")).version;
-const pkgVersion = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
-if (tauriVersion !== pkgVersion) {
-  console.error(`The versions differ: package.json ${pkgVersion}, tauri.conf.json ${tauriVersion}. Make them the same first.`);
-  process.exit(1);
-}
-if (!/^\d+\.\d+\.\d+$/.test(tauriVersion)) {
-  console.error(`The version "${tauriVersion}" must look like 0.3.6.`);
-  process.exit(1);
-}
+const desktopAt = args.indexOf("--desktop-manifest");
+const desktopManifestPath = desktopAt >= 0 ? args[desktopAt + 1] : "";
 
 const remote = git(root, "remote", "get-url", "origin");
 const repo = /github\.com[:/]([^/]+\/[^/.]+)(?:\.git)?$/.exec(remote)?.[1];
-if (!repo) {
+if (!desktopManifestPath && !repo) {
   console.error(`Cannot read the GitHub repository from the remote "${remote}".`);
   process.exit(1);
 }
 
-// The APK that is on the release: the app checks the file it downloads against this hash. It must be the very file
-// uploaded to the release (--apk <path> names it; by default the release build of this version).
-const apkAt = args.indexOf("--apk");
-const localApk = apkAt >= 0 ? args[apkAt + 1] : join(root, "..", "MyEnglish-android", `MyEnglish-v${tauriVersion}.apk`);
-let sha256 = "";
-if (localApk && existsSync(localApk)) {
-  sha256 = createHash("sha256").update(readFileSync(localApk)).digest("hex");
-  console.log(`SHA-256 of ${localApk}:\n  ${sha256}`);
+let manifest = null;
+let desktopManifest = null;
+if (desktopManifestPath) {
+  if (!existsSync(desktopManifestPath)) {
+    console.error(`Error: desktop manifest ${desktopManifestPath} does not exist.`);
+    process.exit(1);
+  }
+  desktopManifest = JSON.parse(readFileSync(desktopManifestPath, "utf8"));
+  console.log(`Desktop updater manifest (${desktopManifest.version}) ready for ${BRANCH}/latest.json.`);
 } else {
-  console.warn(`Warning: ${localApk} does not exist, so the notice has no hash and the app cannot check the download.`);
-}
+  const tauriVersion = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")).version;
+  const pkgVersion = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
+  if (tauriVersion !== pkgVersion) {
+    console.error(`The versions differ: package.json ${pkgVersion}, tauri.conf.json ${tauriVersion}. Make them the same first.`);
+    process.exit(1);
+  }
+  if (!/^\d+\.\d+\.\d+$/.test(tauriVersion)) {
+    console.error(`The version "${tauriVersion}" must look like 0.3.6.`);
+    process.exit(1);
+  }
 
-const manifest = {
-  version: tauriVersion,
-  apkUrl: `https://github.com/${repo}/releases/download/v${tauriVersion}/MyEnglish-v${tauriVersion}.apk`,
-  notes,
-  ...(sha256 ? { sha256 } : {}),
-};
-console.log(JSON.stringify(manifest, null, 2));
-if (!notes) console.warn('Warning: no --notes, learners will see no description of what is new.');
+  // The APK that is on the release: the app checks the file it downloads against this hash. It must be the very file
+  // uploaded to the release (--apk <path> names it; by default the release build of this version).
+  const apkAt = args.indexOf("--apk");
+  const localApk = apkAt >= 0 ? args[apkAt + 1] : join(root, "..", "MyEnglish-android", `MyEnglish-v${tauriVersion}.apk`);
+  if (!localApk || !existsSync(localApk)) {
+    console.error(`Error: ${localApk} does not exist. Every update manifest requires the APK SHA-256 hash.`);
+    process.exit(1);
+  }
+  const sha256 = createHash("sha256").update(readFileSync(localApk)).digest("hex");
+  console.log(`SHA-256 of ${localApk}:\n  ${sha256}`);
+
+  manifest = {
+    version: tauriVersion,
+    apkUrl: `https://github.com/${repo}/releases/download/v${tauriVersion}/MyEnglish-v${tauriVersion}.apk`,
+    notes,
+    sha256,
+  };
+  console.log(JSON.stringify(manifest, null, 2));
+  if (!notes) console.warn('Warning: no --notes, learners will see no description of what is new.');
+}
 
 const work = mkdtempSync(join(tmpdir(), "app-update-"));
 try {
@@ -79,12 +92,18 @@ try {
   } catch {
     /* first time: the branch does not exist yet */
   }
-  writeFileSync(join(work, "app-update.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  if (desktopManifest) {
+    writeFileSync(join(work, "latest.json"), `${JSON.stringify(desktopManifest, null, 2)}\n`);
+  }
+  if (manifest) {
+    writeFileSync(join(work, "app-update.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  }
   git(work, "add", "-A");
   if (!git(work, "status", "--porcelain")) {
     console.log("The notice is up to date, nothing to send.");
   } else {
-    git(work, "-c", "user.name=app-update", "-c", "user.email=app-update@users.noreply.github.com", "commit", "-q", "-m", `App update ${tauriVersion}`);
+    const commitMsg = desktopManifest ? `Desktop update ${desktopManifest.version ?? ""}`.trim() : `App update ${manifest.version}`;
+    git(work, "-c", "user.name=app-update", "-c", "user.email=app-update@users.noreply.github.com", "commit", "-q", "-m", commitMsg);
     if (args.includes("--push")) {
       git(work, "push", "-q", "origin", `${BRANCH}:${BRANCH}`);
       console.log(`Sent to origin/${BRANCH}. Learners on an older version will see the notice.`);

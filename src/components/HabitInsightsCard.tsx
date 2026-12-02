@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Sprout, Clock, BellRing, Lightbulb } from "lucide-react";
 import type { WordDetail } from "@/types/database";
 import { loadHabitInsights, type HabitInsights } from "@/services/habits";
-import { MASTERED_STABILITY_DAYS } from "@/services/progress";
+import { MASTERED_STABILITY_DAYS, isRememberedLong } from "@/services/wordStatus";
 
 const pct = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100)}%`);
 
@@ -68,7 +68,7 @@ export default function HabitInsightsCard({ words }: { words: WordDetail[] }) {
   }, []);
 
   if (!data) return null;
-  const masteredNow = words.filter((w) => (w.srs.state ?? 0) === 2 && (w.srs.stability ?? 0) >= MASTERED_STABILITY_DAYS).length;
+  const masteredNow = words.filter(isRememberedLong).length;
   const f = data.funnel;
   const topHours = new Set(
     data.studyHours

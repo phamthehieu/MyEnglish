@@ -80,7 +80,7 @@ export default function AccountSettings() {
       else await s.resetPassword(email);
     };
     return shell(
-      <form onSubmit={submit} className="space-y-3 max-w-sm">
+      <form onSubmit={submit} data-allow-autofill className="space-y-3 max-w-sm">
         <div className="flex items-start gap-3">
           <Cloud className="w-5 h-5 shrink-0 text-teal-700 dark:text-teal-300 mt-0.5" />
           <p className="text-sm text-slate-700 dark:text-zinc-300 leading-relaxed">

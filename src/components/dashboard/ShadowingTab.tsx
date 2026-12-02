@@ -28,7 +28,7 @@ import type { WordDetail } from "@/types/database";
 import { PAGE_CONTAINER } from "./shared";
 import WordSheet, { cleanWord } from "./WordSheet";
 import { ClozeCard, DictationCard, SkeletonText } from "./ShadowingPractice";
-import { SENTENCE_FONT, WORD_TONE } from "./shadowingStyle";
+import { SENTENCE_FONT, UNLEARNED_WORD_TONE, WORD_TONE } from "./shadowingStyle";
 import {
   asrAvailable,
   cancelListening,
@@ -47,6 +47,15 @@ import { creditPractice } from "@/services/learningLinks";
 import { getStudyLevels } from "@/services/vocabFeed";
 import INDEX from "@/data/shadowing/index.json";
 import { FEED_EVENT, getFeedEntries, getFeedLesson } from "@/services/shadowingFeed";
+import {
+  describeShadowingProgress,
+  getAllShadowingProgress,
+  getShadowingLessonProgress,
+  pickNextShadowingLesson,
+  recordShadowingPosition,
+  recordShadowingSegmentDone,
+  SHADOWING_UPDATED_EVENT,
+} from "@/services/shadowingProgress";
 
 /** A video cut into sentences with their times (built by scripts/build-shadowing.mjs) */
 interface ShadowingLesson {
@@ -141,7 +150,7 @@ const KARAOKE_TONE = {
     now: "text-teal-700 dark:text-teal-300 underline decoration-teal-600 dark:decoration-teal-300 underline-offset-[5px] decoration-2",
     next: "text-slate-900 dark:text-zinc-100",
     // A harder word (see isHardWord) in a muted gold
-    hard: "text-yellow-700 dark:text-yellow-300/80",
+    hard: UNLEARNED_WORD_TONE,
   },
   overlay: {
     past: "text-white",
@@ -231,7 +240,19 @@ function PlainSentence({ text, unlearned, onWord }: { text: string; unlearned: U
 }
 
 /** Android only: read the sentence aloud and see, word by word, what the offline recognizer heard */
-function SentenceReader({ text, seconds, onStart, trailing }: { text: string; seconds: number; onStart: () => void; trailing?: ReactNode }) {
+function SentenceReader({
+  text,
+  seconds,
+  onStart,
+  onClear,
+  trailing,
+}: {
+  text: string;
+  seconds: number;
+  onStart: () => void;
+  onClear?: () => void;
+  trailing?: ReactNode;
+}) {
   const [phase, setPhase] = useState<"idle" | "preparing" | "listening" | "checking">("idle");
   const [result, setResult] = useState<SentenceCheck | null>(null);
   const [problem, setProblem] = useState("");
@@ -272,7 +293,10 @@ function SentenceReader({ text, seconds, onStart, trailing }: { text: string; se
       const check = checkSentence(text, heard.words ?? []);
       setResult(check);
       // A sentence shadowed aloud and mostly heard: practice of the day
-      if (check.judged > 0 && check.clear / check.judged >= 0.6) creditPractice("shadowing");
+      if (check.judged > 0 && check.clear / check.judged >= 0.6) {
+        creditPractice("shadowing");
+        onClear?.();
+      }
     }
     setPhase("idle");
   };
@@ -390,6 +414,7 @@ function ShadowCard({
   onPlay,
   onNext,
   onStartRecording,
+  onClear,
   onWord,
 }: {
   seg: ShadowingLesson["segments"][number];
@@ -406,6 +431,7 @@ function ShadowCard({
   onPlay: () => void;
   onNext: () => void;
   onStartRecording: () => void;
+  onClear?: () => void;
   onWord: (word: string) => void;
 }) {
   const pill = "h-11 rounded-full inline-flex items-center justify-center text-sm font-semibold transition-colors";
@@ -472,6 +498,7 @@ function ShadowCard({
         text={seg.text}
         seconds={seg.end - seg.start}
         onStart={onStartRecording}
+        onClear={onClear}
         trailing={
           <button
             onClick={onNext}
@@ -553,17 +580,20 @@ const SCROLLBAR_HIDDEN = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 function Lesson({ lesson, onBack }: { lesson: ShadowingLesson; onBack: () => void }) {
   const { segments } = lesson;
+  const savedProgress = useMemo(() => getShadowingLessonProgress(lesson.id), [lesson.id]);
+  const savedStartIndex = savedProgress ? Math.min(Math.max(0, savedProgress.lastIndex), Math.max(0, segments.length - 1)) : 0;
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(savedStartIndex);
+  const lastSavedIndexRef = useRef(savedStartIndex);
   const [showVi, setShowVi] = useState(true);
   /** "subtitles": follow the video; "shadow": the same list, and the active sentence can be read aloud to the microphone */
   const [view, setView] = useState<"subtitles" | "shadow" | "dictation" | "cloze">("subtitles");
   /** The sentences already answered in each typing exercise: only these show their text in the list */
-  const [doneDictation, setDoneDictation] = useState<Set<number>>(() => new Set());
-  const [doneCloze, setDoneCloze] = useState<Set<number>>(() => new Set());
+  const [doneDictation, setDoneDictation] = useState<Set<number>>(() => new Set(savedProgress?.doneDictation ?? []));
+  const [doneCloze, setDoneCloze] = useState<Set<number>>(() => new Set(savedProgress?.doneCloze ?? []));
   const [follow, setFollow] = useState(true);
   const [captions, setCaptions] = useState(true);
   /** The title and the two tabs folded away so the sentences get more room; the video and the tools stay */
@@ -611,7 +641,14 @@ function Lesson({ lesson, onBack }: { lesson: ShadowingLesson; onBack: () => voi
           // No YouTube controls, full screen or keyboard: the app has its own, and a layer over the video blocks the rest
           playerVars: { playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0, controls: 0, fs: 0, disablekb: 1 },
           events: {
-            onReady: () => !dead && setReady(true),
+            onReady: () => {
+              if (dead) return;
+              if (savedStartIndex > 0 && segments[savedStartIndex]) {
+                manualUntil.current = performance.now() + 800;
+                player.current?.seekTo(Math.max(0, segments[savedStartIndex].start - LEAD), true);
+              }
+              setReady(true);
+            },
             onError: (e: { data: number }) => !dead && setError(`YouTube không phát được video này (mã lỗi ${e.data}).`),
           },
         });
@@ -672,6 +709,12 @@ function Lesson({ lesson, onBack }: { lesson: ShadowingLesson; onBack: () => voi
   useEffect(() => {
     player.current?.setPlaybackRate(speed);
   }, [speed, ready]);
+
+  useEffect(() => {
+    if (index === lastSavedIndexRef.current) return;
+    lastSavedIndexRef.current = index;
+    recordShadowingPosition(lesson.id, index, segments.length);
+  }, [lesson.id, index, segments.length]);
 
   // Keep the current sentence in view, a third of the way down the list (only the list scrolls, never the page).
   // In the practice tabs the practice card is at the top of the list, so that is where to look.
@@ -773,6 +816,7 @@ function Lesson({ lesson, onBack }: { lesson: ShadowingLesson; onBack: () => voi
   const markDone = (kind: "dictation" | "cloze", i: number, credit = true) => {
     // Each sentence counts once as practice of the day (an answer that was only shown does not)
     if (credit && !(kind === "dictation" ? doneDictation : doneCloze).has(i)) creditPractice("shadowing");
+    if (credit) recordShadowingSegmentDone(lesson.id, kind, i, segments.length);
     (kind === "dictation" ? setDoneDictation : setDoneCloze)((prev) => (prev.has(i) ? prev : new Set(prev).add(i)));
   };
 
@@ -924,6 +968,7 @@ function Lesson({ lesson, onBack }: { lesson: ShadowingLesson; onBack: () => voi
             onPlay={() => play(index)}
             onNext={() => play(Math.min(segments.length - 1, index + 1))}
             onStartRecording={() => player.current?.pauseVideo()}
+            onClear={() => recordShadowingSegmentDone(lesson.id, "shadow", index, segments.length)}
             onWord={(w) => openWord(w, index)}
           />
         )}
@@ -941,6 +986,7 @@ function Lesson({ lesson, onBack }: { lesson: ShadowingLesson; onBack: () => voi
             fontScale={fontScale}
             onNext={goNext}
             onDone={(credit) => markDone("cloze", index, credit)}
+            onWord={(w) => openWord(w, index)}
           />
         )}
         {segments.map((s, i) => {
@@ -1026,6 +1072,12 @@ export default function ShadowingTab({ resetKey }: { resetKey?: number }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [lesson, setLesson] = useState<ShadowingLesson | null>(null);
   const [failed, setFailed] = useState(false);
+  const [progress, setProgress] = useState(() => getAllShadowingProgress());
+  useEffect(() => {
+    const syncProgress = () => setProgress(getAllShadowingProgress());
+    window.addEventListener(SHADOWING_UPDATED_EVENT, syncProgress);
+    return () => window.removeEventListener(SHADOWING_UPDATED_EVENT, syncProgress);
+  }, []);
   // The lessons in the app plus the ones downloaded since (a few new ones each day)
   const [downloaded, setDownloaded] = useState<ShadowingEntry[]>([]);
   useEffect(() => {
@@ -1100,6 +1152,8 @@ export default function ShadowingTab({ resetKey }: { resetKey?: number }) {
     return list;
   }, [level, entries, starterGroup]);
 
+  const nextUp = useMemo(() => pickNextShadowingLesson(entries, progress, level), [entries, progress, level]);
+
   if (openId && lesson) return <Lesson key={lesson.id} lesson={lesson} onBack={() => setOpenId(null)} />;
 
   if (openId) {
@@ -1159,39 +1213,69 @@ export default function ShadowingTab({ resetKey }: { resetKey?: number }) {
           </div>
         )}
 
+        {nextUp && (
+          <button
+            type="button"
+            onClick={() => setOpenId(nextUp.entry.id)}
+            className="w-full flex items-center justify-between gap-3 rounded-2xl border border-teal-500/30 bg-teal-50/70 p-3.5 text-left hover:bg-teal-50 dark:border-teal-500/30 dark:bg-teal-500/10 dark:hover:bg-teal-500/15 transition-colors"
+          >
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:text-teal-300">
+                {nextUp.inProgress ? "Tiếp tục bài đang học" : "Gợi ý tiếp theo"}
+              </div>
+              <div className="font-semibold text-sm text-slate-900 dark:text-zinc-100 truncate">{nextUp.entry.title}</div>
+              <div className="text-xs text-slate-600 dark:text-zinc-400 mt-0.5">
+                {describeShadowingProgress(progress[nextUp.entry.id], nextUp.entry.count) ??
+                  `${nextUp.entry.level} · ${Math.max(1, Math.round(nextUp.entry.duration / 60))} phút`}
+              </div>
+            </div>
+            <span className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white dark:bg-teal-600">
+              Mở bài <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </button>
+        )}
+
         {groups.map(([name, items]) => (
           <section key={name} className="space-y-2">
             <h3 className="pt-2 text-sm font-semibold text-slate-500 dark:text-zinc-400">
               {name}
               <span className="ml-2 font-normal text-slate-500 dark:text-zinc-400">{items.length} bài</span>
             </h3>
-            {items.map((l) => (
-              <button
-                key={l.id}
-                onClick={() => setOpenId(l.id)}
-                className="w-full flex gap-3 items-center text-left p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:border-teal-600/50"
-              >
-                <img
-                  src={`https://i.ytimg.com/vi/${l.youtubeId}/mqdefault.jpg`}
-                  alt=""
-                  loading="lazy"
-                  className="w-28 sm:w-32 aspect-video rounded-xl object-cover bg-slate-200 dark:bg-zinc-800 shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="font-semibold text-slate-900 dark:text-zinc-100 line-clamp-2">{l.title}</div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-zinc-400">
-                    <span>
-                      {l.level} · {Math.max(1, Math.round(l.duration / 60))} phút · {l.count} câu
-                    </span>
-                    {l.hasVi && (
-                      <span className="inline-flex items-center rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-400/10 dark:text-teal-300">
-                        Có dịch Việt
+            {items.map((l) => {
+              const badge = describeShadowingProgress(progress[l.id], l.count);
+              return (
+                <button
+                  key={l.id}
+                  onClick={() => setOpenId(l.id)}
+                  className="w-full flex gap-3 items-center text-left p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:border-teal-600/50"
+                >
+                  <img
+                    src={`https://i.ytimg.com/vi/${l.youtubeId}/mqdefault.jpg`}
+                    alt=""
+                    loading="lazy"
+                    className="w-28 sm:w-32 aspect-video rounded-xl object-cover bg-slate-200 dark:bg-zinc-800 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 dark:text-zinc-100 line-clamp-2">{l.title}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-zinc-400">
+                      <span>
+                        {l.level} · {Math.max(1, Math.round(l.duration / 60))} phút · {l.count} câu
                       </span>
-                    )}
+                      {l.hasVi && (
+                        <span className="inline-flex items-center rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-400/10 dark:text-teal-300">
+                          Có dịch Việt
+                        </span>
+                      )}
+                      {badge && (
+                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          {badge}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </section>
         ))}
       </div>

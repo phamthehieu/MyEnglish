@@ -9,8 +9,14 @@ import {
   classifyWord,
   WORD_CATEGORY_LABELS,
   isReflexPracticedToday,
+  REFLEX_MAX_RUN_XP,
+  REFLEX_DAILY_XP_CAP,
+  MIN_REFLEX_STUDIED_WORDS,
+  filterStudiedReflexWords,
+  reflexXpToday,
   type ReflexSummary,
 } from "@/services/reflexChallenge";
+import { getXPState } from "@/services/smartReview";
 import type { WordDetail } from "@/types/database";
 import type { CatalogEntry } from "@/services/vocabCatalog";
 
@@ -176,6 +182,29 @@ describe("reflexChallenge service", () => {
       expect(tier3.length).toBe(15);
     });
 
+    it("excludes unstudied buffer words (reps === 0) and catalog fallbacks (#34)", () => {
+      expect(MIN_REFLEX_STUDIED_WORDS).toBe(30);
+      const studied = Array.from({ length: 6 }, (_, i) => makeFakeWord(`s_${i}`, `studied_${i}`, `nghĩa ${i}`));
+      const buffer = Array.from({ length: 40 }, (_, i) => {
+        const w = makeFakeWord(`b_${i}`, `unseen_${i}`, `chưa học ${i}`);
+        w.srs = { ...w.srs!, reps: 0, state: 0, last_review: null };
+        return w;
+      });
+      const catalog = [makeFakeCatalog("cat_x", "catalogword", "từ kho")];
+      expect(filterStudiedReflexWords([...studied, ...buffer]).map((w) => w.word)).toEqual(
+        studied.map((w) => w.word)
+      );
+      const questions = generateReflexQuestions([...studied, ...buffer], catalog);
+      expect(questions.length).toBe(37);
+      const allowed = new Set(studied.map((w) => w.word));
+      for (const q of questions) {
+        expect(allowed.has(q.word)).toBe(true);
+        if (q.direction === "vn_to_en") {
+          for (const opt of q.options || []) expect(allowed.has(opt)).toBe(true);
+        }
+      }
+    });
+
     it("ensures each choice question has valid options and matching correctIndex", () => {
       const words: WordDetail[] = [];
       for (let i = 0; i < 15; i++) {
@@ -300,6 +329,50 @@ describe("reflexChallenge service", () => {
 
     it("returns false for isReflexPracticedToday when not played", () => {
       expect(isReflexPracticedToday()).toBe(false);
+    });
+
+    it("caps daily reflex XP at REFLEX_DAILY_XP_CAP (90 XP) per local day", () => {
+      expect(REFLEX_MAX_RUN_XP).toBe(90);
+      expect(REFLEX_DAILY_XP_CAP).toBe(90);
+
+      const makeRun = (totalXP: number): ReflexSummary => ({
+        tiersCleared: 3,
+        totalXP,
+        baseXP: 80,
+        bonusXP: totalXP - 80,
+        perfectBonus: totalXP > 80,
+        secondChanceUsed: false,
+        secondChanceTier: null,
+        totalAnswered: 37,
+        totalCorrect: 37,
+        totalWrong: 0,
+        accuracy: 100,
+        avgResponseTimeMs: 1200,
+        speedTitle: "Tia chớp ⚡",
+        wrongWords: [],
+        answers: [],
+      });
+
+      const day1 = new Date(2026, 11, 2, 9, 0, 0);
+      const r1 = recordReflexCompletion(makeRun(80), day1);
+      expect(r1).toEqual({ awardedXP: 80, capped: false });
+      expect(reflexXpToday("2026-12-02")).toBe(80);
+      expect(getXPState().totalXP).toBe(80);
+
+      const r2 = recordReflexCompletion(makeRun(90), day1);
+      expect(r2).toEqual({ awardedXP: 10, capped: true });
+      expect(reflexXpToday("2026-12-02")).toBe(90);
+      expect(getXPState().totalXP).toBe(90);
+
+      const r3 = recordReflexCompletion(makeRun(90), day1);
+      expect(r3).toEqual({ awardedXP: 0, capped: true });
+      expect(getXPState().totalXP).toBe(90);
+
+      const day2 = new Date(2026, 11, 3, 9, 0, 0);
+      const r4 = recordReflexCompletion(makeRun(90), day2);
+      expect(r4).toEqual({ awardedXP: 90, capped: false });
+      expect(reflexXpToday("2026-12-03")).toBe(90);
+      expect(getXPState().totalXP).toBe(180);
     });
   });
 });

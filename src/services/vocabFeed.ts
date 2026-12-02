@@ -112,14 +112,24 @@ function readPicked(): Set<string> {
   return new Set();
 }
 
-function rememberPicked(entryId: string): void {
+function rememberPickedIds(entryIds: readonly string[]): void {
   const picked = readPicked();
-  if (picked.has(entryId)) return;
-  picked.add(entryId);
+  let changed = false;
+  for (const id of entryIds) {
+    if (id && !picked.has(id)) {
+      picked.add(id);
+      changed = true;
+    }
+  }
+  if (!changed) return;
   try {
     localStorage.setItem(PICKED_KEY, JSON.stringify([...picked]));
     persistKeyNow(PICKED_KEY);
   } catch {}
+}
+
+function rememberPicked(entryId: string): void {
+  rememberPickedIds([entryId]);
 }
 
 /** Catalog ids of the words the learner chose to learn early */
@@ -478,6 +488,90 @@ export async function learnEarly(entryId: string, now: Date = new Date()): Promi
 }
 
 /**
+ * Pull up to `batchSize` unstudied catalog entries to the front of the new-word queue, ignoring words
+ * the learner previously deleted (`sync_tombstones`) and persisting them in `myenglish_picked_words_v1`
+ * so changing study levels will not purge them.
+ */
+export async function prioritizeCatalogWords(
+  catalogIds: readonly string[],
+  batchSize = 25,
+  now: Date = new Date()
+): Promise<number> {
+  if (catalogIds.length === 0 || batchSize <= 0) return 0;
+  await ensureCatalogSeeded();
+  const db = await getDatabase();
+  const uniqueIds = [...new Set(catalogIds)];
+  const placeholders = (n: number) => Array.from({ length: n }, (_, i) => `$${i + 1}`).join(", ");
+
+  const tombstoned = new Set<string>();
+  const existingMap = new Map<string, { id: string; catalog_id: string; reps: number; state: number }>();
+
+  for (let i = 0; i < uniqueIds.length; i += 400) {
+    const chunk = uniqueIds.slice(i, i + 400);
+    const [tombRows, wordRows] = await Promise.all([
+      db
+        .select<Array<{ key: string }>>(
+          `SELECT key FROM sync_tombstones WHERE kind = 'word' AND key IN (${placeholders(chunk.length)})`,
+          chunk
+        )
+        .catch(() => []),
+      db.select<Array<{ id: string; catalog_id: string; reps: number; state: number }>>(
+        `SELECT w.id, w.catalog_id, COALESCE(s.reps, 0) AS reps, COALESCE(s.state, 0) AS state
+         FROM words w
+         LEFT JOIN srs_reviews s ON s.word_id = w.id
+         WHERE w.catalog_id IN (${placeholders(chunk.length)})`,
+        chunk
+      ),
+    ]);
+    for (const r of tombRows) tombstoned.add(r.key);
+    for (const r of wordRows) existingMap.set(r.catalog_id, r);
+  }
+
+  const unstudiedCatalogIds = uniqueIds
+    .filter((cid) => {
+      if (tombstoned.has(cid)) return false;
+      const ex = existingMap.get(cid);
+      return !ex || (ex.reps === 0 && ex.state === 0);
+    })
+    .slice(0, batchSize);
+
+  if (unstudiedCatalogIds.length === 0) return 0;
+
+  const firstWaiting = await db.select<Array<{ first: string | null }>>(
+    `SELECT MIN(s.next_review_date) AS first FROM words w JOIN srs_reviews s ON s.word_id = w.id
+     WHERE COALESCE(s.reps, 0) = 0 AND COALESCE(s.state, 0) = 0`
+  );
+  const nowMs = now.getTime();
+  const firstMs = firstWaiting[0]?.first ? Date.parse(firstWaiting[0].first) : nowMs;
+  const baseMs = Math.min(firstMs, nowMs) - (unstudiedCatalogIds.length + 2) * 1000;
+
+  const toInsert: Array<{ cid: string; at: string }> = [];
+  for (let i = 0; i < unstudiedCatalogIds.length; i++) {
+    const cid = unstudiedCatalogIds[i];
+    const ex = existingMap.get(cid);
+    const at = new Date(baseMs + i * 1000).toISOString();
+    if (ex) {
+      await db.execute(`UPDATE words SET created_at = $1, suspended = 0, updated_at = $1 WHERE id = $2`, [at, ex.id]);
+      await db.execute(`UPDATE srs_reviews SET next_review_date = $1 WHERE word_id = $2`, [at, ex.id]);
+    } else {
+      toInsert.push({ cid, at });
+    }
+  }
+
+  if (toInsert.length > 0) {
+    const entries = await getCatalogEntries(toInsert.map((x) => x.cid));
+    const atByCid = new Map(toInsert.map((x) => [x.cid, x.at]));
+    await insertCatalogWords(
+      entries.map((e) => toCatalogWordInput(e, atByCid.get(e.id) ?? new Date(nowMs).toISOString()))
+    );
+  }
+
+  rememberPickedIds(unstudiedCatalogIds);
+  notifyWordsChanged();
+  return unstudiedCatalogIds.length;
+}
+
+/**
  * Change the levels: unstarted words of levels no longer chosen leave the buffer (not the ones the learner
  * picked), which is refilled. A top-up already running read the old levels: it is waited for first, so its
  * words are filtered too, then a fresh top-up runs with the new levels.
@@ -786,22 +880,40 @@ export async function nextWaitingWord(excludeIds: string[]): Promise<WordDetail 
   return (await getWordsByIds([rows[0].id]))[0] ?? null;
 }
 
+export interface PullWordOptions {
+  sentenceVn?: string | null;
+  origin?: string | null;
+  stageId?: string | null;
+}
+
 /**
- * A word met outside the deck's order (reading a text, a related term): learnt early when
+ * A word met outside the deck's order (reading a text, a speaking stage, a related term): learnt early when
  * the deck has it, with the sentence it was met in kept as its first example.
  */
 export async function pullWordFromDeck(
   text: string,
-  context?: string | null
+  context?: string | null,
+  options?: PullWordOptions
 ): Promise<{ status: "added" | "moved" | "studied" | "not_in_deck"; word: string }> {
   await ensureCatalogSeeded();
   const [entry] = await findCatalogWord(text);
   if (!entry) return { status: "not_in_deck", word: text.trim() };
   const status = await learnEarly(entry.id);
-  if (context?.trim()) {
-    const db = await getDatabase();
-    const rows = await db.select<Array<{ id: string }>>(`SELECT id FROM words WHERE catalog_id = $1`, [entry.id]);
-    if (rows[0]) await addUserContextExample(rows[0].id, context.trim()).catch(() => false);
+  const db = await getDatabase();
+  const rows = await db.select<Array<{ id: string }>>(`SELECT id FROM words WHERE catalog_id = $1`, [entry.id]);
+  const wordId = rows[0]?.id;
+  if (wordId) {
+    if ((options?.origin || options?.stageId) && status !== "studied") {
+      await db
+        .execute(
+          `UPDATE words SET origin = COALESCE($1, origin), stage_id = COALESCE($2, stage_id), updated_at = $3 WHERE id = $4`,
+          [options?.origin ?? null, options?.stageId ?? null, new Date().toISOString(), wordId]
+        )
+        .catch(() => {});
+    }
+    if (context?.trim()) {
+      await addUserContextExample(wordId, context.trim(), options?.sentenceVn ?? null).catch(() => false);
+    }
   }
   return { status, word: entry.word };
 }

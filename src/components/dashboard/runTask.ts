@@ -13,6 +13,31 @@ export const TALK_REVIEW_AUTOSTART_KEY = "myenglish_talk_review_autostart";
 export const GRAMMAR_AUTOSTART_KEY = "myenglish_grammar_autostart";
 /** The pronunciation tab opens its next lesson at once when this is set */
 export const PRONUNCIATION_AUTOSTART_KEY = "myenglish_pronunciation_autostart";
+/** Optional specific phoneme sound lesson + mode queued for PronunciationTab autostart (#36/#37) */
+export const PRONUNCIATION_TARGET_KEY = "myenglish_pronunciation_target";
+
+export type PronunciationTargetMode = "intro" | "practice" | "free";
+
+export function setPronunciationTarget(lessonId: string, mode: PronunciationTargetMode = "intro"): void {
+  try {
+    sessionStorage.setItem(PRONUNCIATION_TARGET_KEY, JSON.stringify({ lessonId, mode }));
+  } catch {}
+}
+
+export function takePronunciationTarget(): { lessonId: string; mode: PronunciationTargetMode } | null {
+  try {
+    const raw = sessionStorage.getItem(PRONUNCIATION_TARGET_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(PRONUNCIATION_TARGET_KEY);
+    const parsed = JSON.parse(raw) as { lessonId?: unknown; mode?: unknown } | null;
+    if (!parsed || typeof parsed.lessonId !== "string") return null;
+    const mode: PronunciationTargetMode =
+      parsed.mode === "practice" || parsed.mode === "free" ? parsed.mode : "intro";
+    return { lessonId: parsed.lessonId, mode };
+  } catch {
+    return null;
+  }
+}
 
 /** Asks the tab about to open to start its work of the day at once (read and cleared by the tab) */
 function autostart(key: string): void {
@@ -39,6 +64,10 @@ export interface RunDeps {
   setActiveTab: (tab: DashboardTab) => void;
   /** Starts the words session */
   startWords: () => void;
+  /** Starts only due reviews (#33) */
+  startReview?: () => void;
+  /** Starts a new-word batch (#33) */
+  startNew?: () => void;
   /** Opens the reflex challenge (without it the leaderboard tab is shown) */
   startReflex?: () => void;
   /** Opens a lesson of the grammar book (without it the grammar tab is shown) */
@@ -77,7 +106,9 @@ export function runTodayTask(id: TodayTaskId, deps: RunDeps): void {
       deps.setActiveTab("grammar");
       window.dispatchEvent(new Event(SHOW_TIP_EVENT));
     }
-  } else if (id === "vocab") deps.startWords();
+  } else if (id === "vocabReview") (deps.startReview ?? deps.startWords)();
+  else if (id === "vocabNew") (deps.startNew ?? deps.startWords)();
+  else if (id === "vocab") deps.startWords();
   else if (id === "reflex") {
     if (deps.startReflex) deps.startReflex();
     else deps.setActiveTab("leaderboard");

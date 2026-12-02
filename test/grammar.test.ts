@@ -506,7 +506,7 @@ describe("the tense table", () => {
 });
 
 describe("ensureGrammarBookSeeded", () => {
-  it("seeds all 31 chapters into the database from bundled grammarCatalog.json", async () => {
+  it("seeds all 31 chapters into the database from bundled grammarCatalog.json, including ch21 and ch26 exercises (#21)", async () => {
     vi.resetModules();
     const db = await import("@/services/db");
     await db.getDatabase();
@@ -516,7 +516,30 @@ describe("ensureGrammarBookSeeded", () => {
     const chapters = await book.getAllBookChapters();
     expect(chapters).toHaveLength(31);
     const totalItems = chapters.reduce((sum, ch) => sum + (ch.practiceGroups?.reduce((s, g) => s + g.items.length, 0) ?? 0), 0);
-    expect(totalItems).toBe(2918);
+    expect(totalItems).toBe(2950);
+
+    const ch21 = chapters.find((c) => c.chapterId === "ch21");
+    const ch26 = chapters.find((c) => c.chapterId === "ch26");
+    expect((ch21?.practiceGroups ?? []).reduce((s, g) => s + g.items.length, 0)).toBe(20);
+    expect((ch26?.practiceGroups ?? []).reduce((s, g) => s + g.items.length, 0)).toBe(12);
+  });
+
+  it("delivers bundled ch21 & ch26 additions when upgrading an earlier seeded revision (#21)", async () => {
+    vi.resetModules();
+    const db = await import("@/services/db");
+    const conn = await db.getDatabase();
+    const book = await import("@/services/grammarBook");
+    await book.clearGrammarBook();
+    await book.ensureGrammarBookSeeded();
+    // Simulate a database seeded under revision 2 with empty ch26 sets
+    const ch26Before = await book.getBookChapter("ch26");
+    await book.saveGrammarBookChapter({ ...ch26Before!, exerciseSets: [], practiceGroups: [] });
+    await conn!.execute("INSERT OR REPLACE INTO app_kv (key, value) VALUES ('grammar_book_revision', '2');");
+    book.clearBookCache();
+
+    await book.ensureGrammarBookSeeded();
+    const ch26After = await book.getBookChapter("ch26");
+    expect((ch26After?.practiceGroups ?? []).reduce((s, g) => s + g.items.length, 0)).toBe(12);
   });
 });
 

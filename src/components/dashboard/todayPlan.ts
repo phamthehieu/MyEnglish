@@ -1,9 +1,10 @@
 /**
  * The Today screen's plan, as pure functions (tested in test/gd4-today.test.ts) plus the few marks it keeps
  * in localStorage:
- *  - at most 3 things to do today, sized by the minutes chosen at onboarding: words (reviews + new words),
- *    one grammar lesson (only with an imported book), one short pronunciation lesson
- *  - the main button is always the first thing not done yet
+ *  - ordered around the daily time budget (`minutes` chosen at onboarding): speaking path & missed conversation
+ *    sentences (when chosen), words (reviews + new words), any weak grammar stage, then extra grammar/pronunciation/
+ *    reflex suggestions that still fit inside the chosen minutes (overflow tasks are marked `optional`)
+ *  - the main button is always the first non-optional undone task
  *  - small moments: a "Nhớ lâu" milestone (celebrated once), the coverage gain since the first measure,
  *    the weekly summary card shown on the first day the app is opened in a new week
  */
@@ -27,7 +28,16 @@ export function chosenDailyMinutes(dailyGoal: number): DailyMinutes {
 
 // ─── Today's list ────────────────────────────────────────────────────────────
 
-export type TodayTaskId = "speaking" | "talkReview" | "vocab" | "weakGrammar" | "grammar" | "pronunciation" | "reflex";
+export type TodayTaskId =
+  | "speaking"
+  | "talkReview"
+  | "vocab"
+  | "vocabReview"
+  | "vocabNew"
+  | "weakGrammar"
+  | "grammar"
+  | "pronunciation"
+  | "reflex";
 
 export interface TodayTask {
   id: TodayTaskId;
@@ -42,6 +52,8 @@ export interface TodayTask {
 
 export interface TodayTaskInput {
   minutes: DailyMinutes;
+  /** Split vocab into separate "Ôn từ đến hạn" and "Học từ mới" tasks (#33). */
+  splitVocab?: boolean;
   vocab: {
     reviews: number;
     newToday: number;
@@ -64,6 +76,8 @@ export interface TodayTaskInput {
   prioritizePronunciation?: boolean;
   /** null or undefined: reflex challenge not displayed as a task */
   reflex?: { doneToday: boolean } | null;
+  /** Optional learner CEFR level used to split daily minutes between speaking and vocab (#10) */
+  level?: string | null;
   /** The day's work on the speaking path ("Lộ trình nói"): the spine of the list, first on it; null or undefined: no path */
   speaking?: {
     title: string;
@@ -84,26 +98,95 @@ export const talkReviewMinutes = (due: number) => Math.max(2, Math.round(due / 3
 
 export const GRAMMAR_TASK_MINUTES = 5;
 
+/**
+ * Splits a learner's chosen daily minutes between the speaking path and vocabulary (#10).
+ * Beginners spend ~50% on speaking and ~50% on vocab; intermediate/advanced learners (~B2+)
+ * shift slightly toward speaking (60/40).
+ */
+export function allocateDailyBudget(
+  totalMinutes: number,
+  options: { hasSpeaking?: boolean; hasVocab?: boolean; level?: string | null } = {}
+): { speakingMinutes: number; vocabMinutes: number } {
+  const safeTotal = Math.max(1, Math.round(totalMinutes));
+  const { hasSpeaking = true, hasVocab = true, level } = options;
+  if (!hasSpeaking) return { speakingMinutes: 0, vocabMinutes: hasVocab ? safeTotal : 0 };
+  if (!hasVocab) return { speakingMinutes: safeTotal, vocabMinutes: 0 };
+
+  const speakingShare = level === "B2" || level === "C1" ? 0.6 : 0.5;
+  const speakingMinutes = Math.max(1, Math.min(safeTotal - 1, Math.round(safeTotal * speakingShare)));
+  return { speakingMinutes, vocabMinutes: safeTotal - speakingMinutes };
+}
+
 export function vocabDetail(reviews: number, newToday: number): string {
   if (reviews + newToday === 0) return "Đã xong phần từ hôm nay";
   return [reviews > 0 ? `${reviews} thẻ ôn` : "", newToday > 0 ? `${newToday} từ mới` : ""].filter(Boolean).join(" · ");
 }
 
 /**
- * Words first (the core of the day), then one grammar lesson (when there is something to do or it was done today;
- * a new lesson of the book only when the learner is not on the speaking path), then one pronunciation lesson. A 5-minute plan keeps 2 things, longer plans 3.
+ * Today's checklist fitted around the chosen daily minutes (#10):
+ * speaking path & due talk sentences first (when active), then words (optionally split into reviews
+ * and a 5-word new batch), then weak grammar, followed by extras (grammar/pronunciation/reflex) while budget allows.
  */
 export function buildTodayTasks(input: TodayTaskInput): TodayTask[] {
   const v = input.vocab;
-  const tasks: TodayTask[] = [
-    {
+  const hasVocabWork = v.reviews + v.newToday > 0;
+  const activeSpeaking = Boolean(input.speaking && !input.speaking.done && input.speaking.minutes > 0);
+  let effectiveSpeakingMinutes = input.speaking?.minutes ?? 0;
+  let effectiveVocabMinutes = v.minutes;
+
+  if (activeSpeaking && hasVocabWork && effectiveSpeakingMinutes + effectiveVocabMinutes > input.minutes * 1.1) {
+    const split = allocateDailyBudget(input.minutes, {
+      hasSpeaking: true,
+      hasVocab: true,
+      level: input.level,
+    });
+    effectiveSpeakingMinutes = Math.min(effectiveSpeakingMinutes, split.speakingMinutes);
+    effectiveVocabMinutes = Math.min(effectiveVocabMinutes, Math.max(1, input.minutes - effectiveSpeakingMinutes));
+  }
+
+  const tasks: TodayTask[] = [];
+  if (input.splitVocab && !v.comebackDay && hasVocabWork) {
+    const minNew = v.newToday > 0 ? 1 : 0;
+    const minRev = v.reviews > 0 ? 1 : 0;
+    const rawNew =
+      v.newToday > 0
+        ? Math.max(
+            minNew,
+            Math.min(
+              effectiveVocabMinutes - minRev,
+              Math.round((effectiveVocabMinutes * (v.newToday * 2)) / (v.reviews + v.newToday * 2))
+            )
+          )
+        : 0;
+    const newMin = v.newToday > 0 ? Math.max(1, rawNew) : 0;
+    const revMin = v.reviews > 0 ? Math.max(1, effectiveVocabMinutes - newMin) : 0;
+    if (v.reviews > 0) {
+      tasks.push({
+        id: "vocabReview",
+        title: "Ôn từ đến hạn",
+        detail: `${v.reviews} thẻ ôn`,
+        minutes: revMin,
+        done: false,
+      });
+    }
+    if (v.newToday > 0) {
+      tasks.push({
+        id: "vocabNew",
+        title: "Học từ mới",
+        detail: `${v.newToday} từ mới (nhóm 5 từ)`,
+        minutes: newMin,
+        done: false,
+      });
+    }
+  } else {
+    tasks.push({
       id: "vocab",
       title: v.comebackDay ? `Ôn từ · kế hoạch quay lại, ngày ${v.comebackDay}` : "Ôn từ & học từ mới",
       detail: vocabDetail(v.reviews, v.newToday),
-      minutes: v.minutes,
-      done: v.reviews + v.newToday === 0,
-    },
-  ];
+      minutes: effectiveVocabMinutes,
+      done: !hasVocabWork,
+    });
+  }
   const extras: TodayTask[] = [];
   // The grammar behind the sentences the learner keeps missing: part of the day (a few minutes), not an extra
   const w = input.weakGrammar;
@@ -180,7 +263,7 @@ export function buildTodayTasks(input: TodayTaskInput): TodayTask[] {
           id: "speaking",
           title: input.speaking.title,
           detail: input.speaking.detail,
-          minutes: input.speaking.minutes,
+          minutes: effectiveSpeakingMinutes,
           done: input.speaking.done,
         },
       ]
@@ -216,7 +299,7 @@ export function primaryTask(tasks: readonly TodayTask[]): TodayTask | null {
 }
 
 /** The tab each thing opens (words start a session instead) */
-export const TASK_TAB: Record<Exclude<TodayTaskId, "vocab">, DashboardTab> = {
+export const TASK_TAB: Record<Exclude<TodayTaskId, "vocab" | "vocabReview" | "vocabNew">, DashboardTab> = {
   speaking: "patterns",
   talkReview: "talk",
   weakGrammar: "grammar",

@@ -13,7 +13,7 @@ export interface AppUpdateInfo {
   apkUrl: string;
   /** What is new, a line or two */
   notes: string;
-  /** SHA-256 of the APK (hex), what the downloaded file must hash to; empty when the notice does not give it */
+  /** SHA-256 of the APK (hex), required so every download is verified */
   sha256: string;
 }
 
@@ -42,13 +42,13 @@ export function parseUpdateManifest(raw: unknown): AppUpdateInfo | null {
   } catch {
     return null;
   }
-  // A hash that is given must be a real one: a damaged notice is refused rather than the check silently skipped
-  if (o.sha256 !== undefined && (typeof o.sha256 !== "string" || !SHA256.test(o.sha256))) return null;
+  // A valid SHA-256 hash is mandatory so no APK is installed unverified
+  if (typeof o.sha256 !== "string" || !SHA256.test(o.sha256)) return null;
   return {
     version: o.version,
     apkUrl: o.apkUrl,
     notes: typeof o.notes === "string" ? o.notes.trim().slice(0, 400) : "",
-    sha256: typeof o.sha256 === "string" ? o.sha256.toLowerCase() : "",
+    sha256: o.sha256.toLowerCase(),
   };
 }
 

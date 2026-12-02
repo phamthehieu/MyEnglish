@@ -151,7 +151,8 @@ if (!resume) {
   step(`Tạo GitHub release ${tag} kèm APK`);
   const notesPath = join(outDir, `release-notes-${version}.txt`);
   writeFileSync(notesPath, notes);
-  run("gh", ["release", "create", tag, apk, "--title", tag, "--notes-file", notesPath, "--target", "main"]);
+  // Keep GitHub's "latest" pointer on the desktop release (which carries latest.json for Tauri updater)
+  run("gh", ["release", "create", tag, apk, "--title", tag, "--notes-file", notesPath, "--target", "main", "--latest=false"]);
 }
 
 step("Chờ tải được APK");

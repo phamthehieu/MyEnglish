@@ -27,8 +27,6 @@ interface GradingBarProps {
   /** A new word's introduction card: one "continue" button, nothing is graded */
   introMode?: boolean;
   onIntroDone?: () => void;
-  /** The word has not been said aloud yet: the introduction cannot be finished */
-  introLocked?: boolean;
   /** "Chưa nhớ từ này" on an exercise: recorded as forgotten, the answer shown before moving on */
   onGiveUp?: () => void;
   /** The answer does not move the FSRS schedule (practice session, or an answer recorded as practice) */
@@ -55,10 +53,9 @@ export default function GradingBar({
   onContinue,
   introMode = false,
   onIntroDone,
-  introLocked: _introLocked = false,
   onGiveUp,
-  isPractice: _isPractice = false,
-  tilesAction: _tilesAction = null,
+  isPractice = false,
+  tilesAction = null,
 }: GradingBarProps) {
   // Simple mode: Vietnamese labels only (no Again/Hard/Good/Easy, no exercise code names)
   const simple = isSimpleMode();
@@ -130,11 +127,30 @@ export default function GradingBar({
         >
           <span className="inline-flex items-center gap-2">
             {pendingRating === Rating.Again ? <RotateCcw className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
-            <span>{pendingRating === Rating.Again ? "Từ này sẽ quay lại sau vài thẻ" : "Đã ghi nhận · đang sang thẻ tiếp…"}</span>
+            <span>
+              {pendingRating === Rating.Again
+                ? "Từ này sẽ quay lại sau vài thẻ · đọc lại rồi bấm Tiếp tục"
+                : "Đã ghi nhận · đang sang thẻ tiếp…"}
+            </span>
           </span>
-          <span className="inline-flex items-center gap-1 text-xs font-bold opacity-80 shrink-0">
-            Tiếp <ArrowRight className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold opacity-90 shrink-0">
+            {pendingRating === Rating.Again ? "Tiếp tục" : "Tiếp"}
+            {pendingRating === Rating.Again && (
+              <kbd className="px-1.5 py-0.5 rounded bg-amber-900/10 dark:bg-amber-200/15 text-[10px] font-mono">Enter ↵</kbd>
+            )}
+            <ArrowRight className="w-3.5 h-3.5" />
           </span>
+        </button>
+      ) : effectiveExerciseType === "letter_tiles" && tilesAction ? (
+        // The exercise has its own "Không nhớ, xem đáp án" (it asks twice): keep the check button here cleanly
+        <button
+          type="button"
+          onClick={tilesAction.check}
+          disabled={!tilesAction.canCheck || isAdvancing}
+          className="w-full h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:cursor-not-allowed text-white text-base font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
+        >
+          <span>Kiểm tra</span>
+          <kbd className="px-2 py-0.5 rounded bg-white/20 text-[11px] font-mono">Enter ↵</kbd>
         </button>
       ) : ["multiple_choice", "sentence_builder", "context_match", "meaning_match", "listening", "reverse_cloze", "free_writing", "letter_tiles"].includes(
         effectiveExerciseType
@@ -171,19 +187,23 @@ export default function GradingBar({
                 }`}
               >
                 <span className="text-base font-bold leading-tight">{g.label}</span>
-                <span className={`text-xs leading-tight font-medium ${g.badgeCls}`}>
-                  {intervalPreviews[g.rating as keyof IntervalPreviews]}
-                </span>
+                {!isPractice && (
+                  <span className={`text-xs leading-tight font-medium ${g.badgeCls}`}>
+                    {intervalPreviews[g.rating as keyof IntervalPreviews]}
+                  </span>
+                )}
                 <span className="desktop-only text-[11px] font-mono opacity-80">{simple ? `phím ${g.key}` : g.keyLabel}</span>
               </button>
             ))}
           </div>
           <p className="text-xs leading-snug text-center text-slate-600 dark:text-zinc-400">
-            {onlyAgain
-              ? "Bạn đã xem đáp án nên chỉ chấm Quên."
-              : `Quên: không nhớ ra · Khó: nhớ chậm, còn lúng túng · Nhớ: nhớ đúng${
-                  allowEasy ? " · Dễ: nhớ ngay, không cần nghĩ" : ""
-                }. Số dưới mỗi nút: bao lâu nữa từ này hiện lại.`}
+            {isPractice
+              ? "Luyện thêm: câu trả lời này không làm thay đổi lịch ôn tập."
+              : onlyAgain
+                ? "Bạn đã xem đáp án nên chỉ chấm Quên."
+                : `Quên: không nhớ ra · Khó: nhớ chậm, còn lúng túng · Nhớ: nhớ đúng${
+                    allowEasy ? " · Dễ: nhớ ngay, không cần nghĩ" : ""
+                  }. Số dưới mỗi nút: bao lâu nữa từ này hiện lại.`}
           </p>
         </div>
       ) : effectiveExerciseType === "flip" ? (

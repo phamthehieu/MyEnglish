@@ -18,7 +18,35 @@ const PROGRESS_KEY = "myenglish_pronunciation_v1";
 const LAST_PRACTICE_DAY_KEY = "myenglish_pronunciation_last_day_v1";
 /** Lessons whose quiz already counted toward today's goal: `{ day, lessons }` (a retake of one adds nothing) */
 const COUNTED_KEY = "myenglish_pronunciation_counted_v1";
+/** Pinned 1-sound-per-day recommendation for A0-A2 beginners (#37): `{ day, lessonId }` */
+export const DAILY_SOUND_KEY = "myenglish_daily_sound_v1";
 export const PRONUNCIATION_PASS_RATIO = 0.8;
+
+/** Phonemes most frequently mispronounced by Vietnamese learners, ordered by pedagogical priority */
+export const VIETNAMESE_SOUND_PRIORITY: readonly string[] = [
+  "pron-ph-31", // /θ/
+  "pron-ph-32", // /ð/
+  "pron-ph-35", // /ʃ/
+  "pron-ph-36", // /ʒ/
+  "pron-ph-25", // /tʃ/
+  "pron-ph-26", // /dʒ/
+  "pron-ph-9",  // /æ/
+  "pron-ph-1",  // /iː/
+  "pron-ph-2",  // /ɪ/
+  "pron-ph-4",  // /uː/
+  "pron-ph-3",  // /ʊ/
+  "pron-ph-7",  // /ɜː/
+  "pron-ph-8",  // /ɔː/
+  "pron-ph-40", // /ŋ/
+  "pron-ph-42", // /r/
+  "pron-ph-34", // /z/
+  "pron-ph-30", // /v/
+  "pron-ph-21", // /p/
+  "pron-ph-23", // /t/
+  "pron-ph-24", // /d/
+  "pron-ph-27", // /k/
+  "pron-ph-33", // /s/
+];
 
 export interface PronunciationLessonProgress {
   best: number;
@@ -152,4 +180,55 @@ export function nextPronunciationLesson(
 export function passedLessonCount(progress: PronunciationProgress = getPronunciationProgress(), among?: readonly string[]): number {
   const entries = among ? among.map((id) => progress[id]).filter(Boolean) : Object.values(progress);
   return entries.filter(isLessonPassed).length;
+}
+
+const PRIORITY_RANK = new Map<string, number>(VIETNAMESE_SOUND_PRIORITY.map((id, i) => [id, i]));
+
+/**
+ * Picks and pins 1 daily phoneme lesson for A0-A2 beginners (#37):
+ * - Keeps the same unpassed sound throughout the local day so Today doesn't churn on re-renders.
+ * - Strongly prefers unpassed sounds that already appeared in words the learner has met.
+ * - Breaks ties by common Vietnamese pronunciation pitfalls, then chart order.
+ */
+export function pickDailyBeginnerSound(
+  phonemes: PronunciationLesson[],
+  progress: PronunciationProgress = getPronunciationProgress(),
+  metWordsByLesson: Record<string, string[]> = {},
+  now: Date = new Date()
+): PronunciationLesson | null {
+  if (phonemes.length === 0) return null;
+  const day = getLocalDateString(now);
+
+  try {
+    const raw = JSON.parse(localStorage.getItem(DAILY_SOUND_KEY) || "null") as { day?: unknown; lessonId?: unknown } | null;
+    if (raw && raw.day === day && typeof raw.lessonId === "string") {
+      const pinned = phonemes.find((l) => l.id === raw.lessonId);
+      if (pinned && !isLessonPassed(progress[pinned.id])) return pinned;
+    }
+  } catch {}
+
+  const candidates = phonemes.filter((l) => !isLessonPassed(progress[l.id]));
+  if (candidates.length === 0) return null;
+
+  candidates.sort((a, b) => {
+    const metA = metWordsByLesson[a.id]?.length ?? 0;
+    const metB = metWordsByLesson[b.id]?.length ?? 0;
+    const hasMetA = metA > 0 ? 0 : 1;
+    const hasMetB = metB > 0 ? 0 : 1;
+    if (hasMetA !== hasMetB) return hasMetA - hasMetB;
+
+    const rankA = PRIORITY_RANK.get(a.id) ?? VIETNAMESE_SOUND_PRIORITY.length + a.order;
+    const rankB = PRIORITY_RANK.get(b.id) ?? VIETNAMESE_SOUND_PRIORITY.length + b.order;
+    if (rankA !== rankB) return rankA - rankB;
+
+    if (metA !== metB) return metB - metA;
+    return a.order - b.order;
+  });
+
+  const picked = candidates[0];
+  try {
+    localStorage.setItem(DAILY_SOUND_KEY, JSON.stringify({ day, lessonId: picked.id }));
+    persistKeyNow(DAILY_SOUND_KEY);
+  } catch {}
+  return picked;
 }

@@ -47,4 +47,26 @@ describe("adding the words of a stage", () => {
     expect(await addStageWords(stage, { pull })).toBe(0);
     expect(getRoadmap().wordsAdded).toEqual([]);
   });
+
+  it("passes stage sentence context, Vietnamese translation, and origin metadata (#35)", async () => {
+    const calls: Array<{ word: string; context?: string | null; opts?: unknown }> = [];
+    const richStage = {
+      id: "food-drink-ordering",
+      words: ["coffee"],
+      wordContexts: [{ word: "coffee", en: "Can I have a coffee, please?", vi: "Cho tôi một ly cà phê nhé?" }],
+    } as unknown as Stage;
+    await addStageWords(richStage, {
+      pull: async (word, context, opts) => {
+        calls.push({ word, context, opts });
+        return { status: "added", word };
+      },
+    });
+    expect(calls).toEqual([
+      {
+        word: "coffee",
+        context: "Can I have a coffee, please?",
+        opts: { sentenceVn: "Cho tôi một ly cà phê nhé?", origin: "stage", stageId: "food-drink-ordering" },
+      },
+    ]);
+  });
 });

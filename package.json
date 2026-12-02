@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "DEVELOPER_DIR=/Library/Developer/CommandLineTools tauri",
+    "tauri": "DEVELOPER_DIR=${DEVELOPER_DIR:-/Library/Developer/CommandLineTools} tauri",
     "check": "tsc --noEmit",
     "build:mac": "bash scripts/build-mac.sh",
     "build:win": "bash scripts/build-win-docker.sh",

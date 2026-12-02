@@ -22,7 +22,8 @@ import { followStudyLevel } from "@/services/grammarPath";
 import { ensureCatalogSeeded, loadCatalogDistractors } from "@/services/vocabCatalog";
 import { ensureGrammarBookSeeded } from "@/services/grammarBook";
 import { hasChosenInitialTenses } from "@/services/grammarPath";
-import { needsVocabMigration } from "@/services/vocabReset";
+import { markVocabDeckMigrated, needsVocabMigration } from "@/services/vocabReset";
+import { syncWeeklyRewards } from "@/services/weeklyChallenges";
 import { isSimpleMode } from "@/services/learnerProfile";
 import { countWordStatus } from "@/services/wordStatus";
 import {
@@ -30,6 +31,8 @@ import {
   getLeechWords,
   smartSortReviewQueue,
   buildReviewSession,
+  buildNewWordsSession,
+  NEW_WORDS_BATCH_SIZE,
   getNewCardsIntroducedToday,
   summarizeTodayWork,
   isSuspended,
@@ -90,6 +93,8 @@ import DashboardHeader from "./dashboard/DashboardHeader";
 import DayFlowBar from "./dashboard/DayFlowBar";
 import { DayFlowProvider } from "./dashboard/DayFlowContext";
 import type { TodayTaskId } from "./dashboard/todayPlan";
+import { OPEN_PHONEME_EVENT } from "./review/ClickableIpa";
+import { PRONUNCIATION_AUTOSTART_KEY, setPronunciationTarget, type PronunciationTargetMode } from "./dashboard/runTask";
 import { runTodayTask } from "./dashboard/runTask";
 import { retreatFlow } from "@/services/dayFlow";
 import LibraryTab from "./dashboard/LibraryTab";
@@ -253,6 +258,22 @@ export default function MainDashboard({
     setActiveTab("review");
   }, []);
 
+  // Clicking an IPA phoneme inside flashcard review or inspector jumps straight to that sound's lesson (#36)
+  useEffect(() => {
+    const onOpenPhoneme = (e: Event) => {
+      const detail = (e as CustomEvent<{ lessonId?: string; mode?: PronunciationTargetMode }>).detail;
+      if (!detail?.lessonId) return;
+      setPronunciationTarget(detail.lessonId, detail.mode ?? "intro");
+      try {
+        sessionStorage.setItem(PRONUNCIATION_AUTOSTART_KEY, "1");
+      } catch {}
+      setSelectedWord(null);
+      handleSelectTab("pronunciation");
+    };
+    window.addEventListener(OPEN_PHONEME_EVENT, onOpenPhoneme);
+    return () => window.removeEventListener(OPEN_PHONEME_EVENT, onOpenPhoneme);
+  }, [handleSelectTab]);
+
   const handleConfirmExit = useCallback(() => {
     const pending = confirmExitNav;
     flowConfirmRef.current = false;
@@ -317,6 +338,7 @@ export default function MainDashboard({
   });
   // Practice sessions (no due cards / "Practice All") never change the FSRS schedule
   const [isPracticeSession, setIsPracticeSession] = useState(false);
+  const [sessionKind, setSessionKind] = useState<"review" | "new" | "mixed">("review");
   const [wordToDelete, setWordToDelete] = useState<{ id: string; word: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [globalToast, setGlobalToast] = useState<GlobalToastData | null>(null);
@@ -418,6 +440,15 @@ export default function MainDashboard({
     window.addEventListener("myenglish-activity-updated", onActivity);
     return () => window.removeEventListener("myenglish-activity-updated", onActivity);
   }, []);
+
+  // Claim weekly challenge XP automatically whenever activity settles (without needing to open Progress/Review)
+  useEffect(() => {
+    if (loading || (isReviewing && activeTab === "review")) return;
+    const timer = setTimeout(() => {
+      syncWeeklyRewards(words).catch(() => {});
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [words, activityVersion, loading, isReviewing, activeTab]);
 
   // Auto-replenish listener (registered once)
   useEffect(() => {
@@ -564,9 +595,13 @@ export default function MainDashboard({
     if (vocabSetupChecked && !loading && !onboarding && vocabSetup === null && !hasChosenStudyLevels()) setVocabSetup("levels");
   }, [vocabSetupChecked, loading, showOnboarding, vocabSetup, words.length]);
   const handleVocabSetupDone = async () => {
+    await markVocabDeckMigrated().catch(() => {});
     setVocabSetup(null);
     await refreshWords();
     setActivityVersion((v) => v + 1);
+  };
+  const handleVocabSetupLater = () => {
+    setVocabSetup(null);
   };
 
   // Starting tense setup for users who have not chosen initial tenses (startup on new version)
@@ -819,14 +854,15 @@ export default function MainDashboard({
     onlyDue: boolean = true,
     topicFilter?: string,
     maxCards?: number,
-    focus?: FocusPlan
+    focus?: FocusPlan,
+    options?: { mode?: "mixed" | "review" | "new" }
   ): Promise<boolean> => {
     // A session is in progress: confirm with user whether to exit the current session to start the new one
     if (isReviewingRef.current) {
       if (!autoFinishCompletedReview()) {
         setConfirmExitNav({
           pendingStart: () => {
-            void prepareAndStartReview(onlyDue, topicFilter, maxCards, focus);
+            void prepareAndStartReview(onlyDue, topicFilter, maxCards, focus, options);
           },
           title: focus ? "Thoát bài đang học để bắt đầu phiên tập trung?" : "Thoát bài đang học để bắt đầu phiên mới?",
           body: focus
@@ -840,7 +876,7 @@ export default function MainDashboard({
     if (startingRef.current) return false;
     startingRef.current = true;
     try {
-      return await prepareAndStartReview(onlyDue, topicFilter, maxCards, focus);
+      return await prepareAndStartReview(onlyDue, topicFilter, maxCards, focus, options);
     } finally {
       startingRef.current = false;
     }
@@ -878,6 +914,7 @@ export default function MainDashboard({
     if (session.length === 0) return false;
     // Not a practice session as a whole: each card decides (a card not due is never graded)
     setIsPracticeSession(false);
+    setSessionKind("review");
     setFocusPlan(focus ?? null);
     setReviewSet(session);
     setSessionId((id) => id + 1);
@@ -897,7 +934,8 @@ export default function MainDashboard({
     onlyDue: boolean,
     topicFilter?: string,
     maxCards?: number,
-    focus?: FocusPlan
+    focus?: FocusPlan,
+    options?: { mode?: "mixed" | "review" | "new" }
   ): Promise<boolean> => {
     const now = new Date();
     const matchesTopic = (w: WordDetail) =>
@@ -921,6 +959,12 @@ export default function MainDashboard({
       return false;
     }
 
+    const requestedMode = options?.mode;
+    let resolvedKind: "review" | "new" | "mixed" = focus
+      ? "mixed"
+      : requestedMode === "new"
+        ? "new"
+        : "review";
     let session: ReviewCard[] = [];
     if (onlyDue) {
       const due = pool.filter((w) => isWordDue(w, now));
@@ -942,26 +986,61 @@ export default function MainDashboard({
       })();
       const targetMax = maxCards !== undefined ? maxCards : userBatch;
       const cap = Math.min(targetMax ?? Infinity, plan && plan.todayRemaining > 0 ? plan.todayRemaining : Infinity);
-      session = buildReviewSession(due, newToday, now, {
-        maxCards: Number.isFinite(cap) ? cap : undefined,
-        comebackNewCards: plan ? plan.newWordsPerDay : undefined,
-      });
+      if (focus || requestedMode === "mixed") {
+        // Focus puts all reviews before new words instead of interleaving (#33)
+        session = buildReviewSession(due, newToday, now, {
+          maxCards: Number.isFinite(cap) ? cap : undefined,
+          comebackNewCards: plan ? plan.newWordsPerDay : undefined,
+          reviewsFirst: !!focus,
+        });
+        resolvedKind = focus ? "mixed" : "review";
+      } else if (requestedMode === "new") {
+        session = buildNewWordsSession(due, newToday, now, {
+          maxCards: maxCards ?? NEW_WORDS_BATCH_SIZE,
+          comebackNewCards: plan ? plan.newWordsPerDay : undefined,
+        });
+        resolvedKind = "new";
+      } else if (requestedMode === "review") {
+        session = buildReviewSession(due, newToday, now, {
+          maxCards: Number.isFinite(cap) ? cap : undefined,
+          noNewCards: true,
+        });
+        resolvedKind = "review";
+      } else {
+        // Auto entry ("Bắt đầu", quick start): reviews first cleanly (noNewCards), then a 5-word new batch when no reviews remain
+        session = buildReviewSession(due, newToday, now, {
+          maxCards: Number.isFinite(cap) ? cap : undefined,
+          noNewCards: true,
+        });
+        if (session.length > 0) {
+          resolvedKind = "review";
+        } else {
+          session = buildNewWordsSession(due, newToday, now, {
+            maxCards: maxCards ?? NEW_WORDS_BATCH_SIZE,
+            comebackNewCards: plan ? plan.newWordsPerDay : undefined,
+          });
+          resolvedKind = "new";
+        }
+      }
     }
 
     if (session.length > 0) {
       setIsPracticeSession(false);
     } else {
-      // Nothing due and today's new words done. "Học thêm": a few extra new words in deck order, as a real
-      // session (they count as new cards today), within extraNewWordAllowance; otherwise extra practice on
-      // the weakest words, not recorded in FSRS.
+      // Nothing due (or requested new batch when today's new budget is done):
+      // In "review" mode, never push unseen new words — practice weak studied words instead (#33).
       const maxSessionSize = Math.min(getStudyLimits().maxSessionSize, maxCards ?? Infinity);
       const newToday = await getNewCardsIntroducedToday().catch(() => ({ recognition: 0, production: 0 }));
-      const extra = onlyDue ? extraNewWordAllowance(useWordsStore.getState().words, newToday) : { allowed: 0, young: 0, cap: 0, reason: null };
+      const extra =
+        onlyDue && requestedMode !== "review"
+          ? extraNewWordAllowance(useWordsStore.getState().words, newToday)
+          : { allowed: 0, young: 0, cap: 0, reason: null };
       if (extra.allowed > 0) {
+        const extraLimit = Math.min(extra.allowed, maxCards ?? NEW_WORDS_BATCH_SIZE, maxSessionSize);
         try {
           const waitingCount = await countWaitingWords();
-          if (waitingCount < extra.allowed) {
-            await topUpNewWords({ target: extra.allowed });
+          if (waitingCount < extraLimit) {
+            await topUpNewWords({ target: extraLimit });
             await refreshWords();
           }
         } catch (err) {
@@ -973,7 +1052,8 @@ export default function MainDashboard({
           .filter((w) => (w.srs?.reps ?? 0) === 0 && (w.srs?.state ?? 0) === 0 && !isPlaceholderMeaning(w.meaning_vn) && !isSuspended(w))
           // Deck order: the buffer's due time, then insertion order (IT words and the level mix come first)
           .sort((a, b) => a.srs.next_review_date.localeCompare(b.srs.next_review_date) || a.created_at.localeCompare(b.created_at));
-        session = waitingNewWords.slice(0, Math.min(extra.allowed, maxSessionSize)).map((w) => toCard(w, "recognition"));
+        session = waitingNewWords.slice(0, extraLimit).map((w) => toCard(w, "recognition"));
+        if (session.length > 0) resolvedKind = "new";
       }
       if (session.length > 0) {
         setIsPracticeSession(false);
@@ -983,6 +1063,7 @@ export default function MainDashboard({
         const studied = (unmastered.length > 0 ? unmastered : getStudiedWords(latestPool)).filter((w) => !isPlaceholderMeaning(w.meaning_vn));
         session = practiceCards(smartSortReviewQueue(studied, now).slice(0, maxSessionSize));
         setIsPracticeSession(true);
+        resolvedKind = "review";
         if (extra.reason === "young" && session.length > 0) {
           setGlobalToast({
             title: "Củng cố từ đang học",
@@ -1006,6 +1087,7 @@ export default function MainDashboard({
       return false;
     }
 
+    setSessionKind(resolvedKind);
     setFocusPlan(focus ?? null);
     setReviewSet(session);
     setSessionId((id) => id + 1);
@@ -1330,6 +1412,8 @@ export default function MainDashboard({
       runTodayTask(id, {
         setActiveTab: handleSelectTab,
         startWords: () => handleStartReview(true),
+        startReview: () => handleStartReview(true, undefined, undefined, undefined, { mode: "review" }),
+        startNew: () => handleStartReview(true, undefined, undefined, undefined, { mode: "new" }),
         startReflex: () => setReflexChallengeOpen(true),
         openGrammarLesson: openGrammarLessonTab,
       });
@@ -1341,6 +1425,8 @@ export default function MainDashboard({
   return (
     <DayFlowProvider
       vocabLeft={todayWork.reviews + todayWork.newToday}
+      reviewsLeft={todayWork.reviews}
+      newWordsLeft={todayWork.newToday}
       activeTab={activeTab}
       onRun={runFlowTask}
       onFinish={() => handleSelectTab("today")}
@@ -1441,6 +1527,8 @@ export default function MainDashboard({
               comeback={comeback}
               streakStats={streakStats}
               onStart={() => handleStartReview(true)}
+              onStartReview={() => handleStartReview(true, undefined, undefined, undefined, { mode: "review" })}
+              onStartNew={() => handleStartReview(true, undefined, undefined, undefined, { mode: "new" })}
               onQuickStart={() => handleStartReview(true, undefined, 3)}
               onStartFocus={handleStartFocus}
               onStartReflex={() => setReflexChallengeOpen(true)}
@@ -1766,6 +1854,7 @@ export default function MainDashboard({
                 wordsToReview={reviewSet}
                 distractorPool={distractorPool}
                 practiceMode={isPracticeSession}
+                sessionKind={sessionKind}
                 active={activeTab === "review"}
                 focus={focusPlan}
                 onSessionCompleted={(completed) => {
@@ -1883,7 +1972,7 @@ export default function MainDashboard({
 
       {!showOnboarding && vocabSetup && (
         <Suspense fallback={null}>
-          <VocabSetupScreen mode={vocabSetup} onDone={handleVocabSetupDone} />
+          <VocabSetupScreen mode={vocabSetup} onDone={handleVocabSetupDone} onLater={handleVocabSetupLater} />
         </Suspense>
       )}
 

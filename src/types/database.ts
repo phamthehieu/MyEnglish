@@ -33,6 +33,10 @@ export interface Word {
   variants?: string | null;
   /** JSON string[]: forms the rules can't produce (went, children) and the forms the examples use */
   forms?: string | null;
+  /** Where the word came from: null/"legacy", "dictionary", "stage", or "catalog" */
+  origin?: string | null;
+  /** Speaking roadmap stage id that introduced this word (when origin === "stage") */
+  stage_id?: string | null;
 }
 
 export interface WordExample {
@@ -116,6 +120,8 @@ export interface CreateWordInput {
   code_snippet?: string | null;
   topic?: string | null;
   cefr_level?: string | null;
+  origin?: string | null;
+  stage_id?: string | null;
   examples: Array<{
     sentence_en: string;
     sentence_vn?: string;

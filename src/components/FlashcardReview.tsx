@@ -23,6 +23,7 @@ import ClozeCard from "./review/ClozeCard";
 import SpellingCard from "./review/SpellingCard";
 import GradingBar from "./review/GradingBar";
 import PretestCard, { PretestFeedback } from "./review/PretestCard";
+import { FocusHoldContext } from "./review/ClickableIpa";
 import FocusBar from "./review/FocusBar";
 import FocusSummary from "./review/FocusSummary";
 import FocusTip from "./review/FocusTip";
@@ -41,6 +42,8 @@ interface FlashcardReviewProps {
   distractorPool?: WordDetail[];
   /** Extra practice outside the schedule: answers are logged but FSRS is not updated */
   practiceMode?: boolean;
+  /** Session intent shown on the top bar: "review" | "new" | "mixed" (#33) */
+  sessionKind?: "review" | "new" | "mixed";
   /**
    * False while the session is kept mounted behind another tab: its state is kept, nothing is rendered
    * (the exercises listen to keys on the window) and its shortcuts are off
@@ -63,6 +66,7 @@ export default function FlashcardReview({
   wordsToReview,
   distractorPool,
   practiceMode = false,
+  sessionKind,
   active = true,
   onFinish,
   onExit,
@@ -120,7 +124,6 @@ export default function FlashcardReview({
     startKnownCheck,
     finishKnownCheck,
     handleIntroDone,
-    introSayPassed,
     markIntroSaid,
     recallFirst,
     answerIsPractice,
@@ -146,13 +149,12 @@ export default function FlashcardReview({
   useEffect(() => {
     onSessionCompleted?.(sessionCompleted);
   }, [sessionCompleted, onSessionCompleted]);
-  // Auto-advance when an answer is completed so the learner never has to tap "Tiếp tục"
+  // Auto-advance after a passing answer, but wait when Again/missed so the learner has time to read the answer
   useEffect(() => {
-    if (pendingRating !== null) {
-      const delay = pendingRating === Rating.Again ? 1200 : 500;
+    if (pendingRating !== null && pendingRating > Rating.Again) {
       const t = setTimeout(() => {
         confirmCorrectAnswer();
-      }, delay);
+      }, 500);
       return () => clearTimeout(t);
     }
   }, [pendingRating, confirmCorrectAnswer]);
@@ -174,7 +176,7 @@ export default function FlashcardReview({
         }
         return;
       }
-      if (e.key === "Escape" && active && !sessionCompleted) {
+      if (e.key === "Escape" && active && !sessionCompleted && !document.querySelector('[aria-modal="true"]')) {
         e.preventDefault();
         e.stopPropagation();
         setConfirmingExit(true);
@@ -285,6 +287,7 @@ export default function FlashcardReview({
   const answerShown = isIntroCard || hasCheckedAnswer || (effectiveExerciseType === "flip" && isFlipped);
 
   return (
+    <FocusHoldContext.Provider value={focusSession.hold}>
     <div className="flex-1 min-h-0 flex flex-col items-center justify-between p-4 md:p-6 max-w-2xl mx-auto w-full select-none h-full">
       {focus && (
         <FocusBar
@@ -313,6 +316,7 @@ export default function FlashcardReview({
         queue={queue}
         currentWord={currentWord}
         practiceMode={practiceMode}
+        sessionKind={sessionKind}
         consecutiveCorrect={consecutiveCorrect}
       />
 
@@ -623,7 +627,6 @@ export default function FlashcardReview({
         onContinue={confirmCorrectAnswer}
         introMode={isIntroCard}
         onIntroDone={handleIntroDone}
-        introLocked={isIntroCard && !introSayPassed}
         isPractice={answerIsPractice}
         onGiveUp={handleSkip}
         tilesAction={effectiveExerciseType === "letter_tiles" ? tilesAction : null}
@@ -667,5 +670,6 @@ export default function FlashcardReview({
         </div>
       )}
     </div>
+    </FocusHoldContext.Provider>
   );
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  allocateDailyBudget,
   buildTodayTasks,
   cardsLaterToday,
   chosenDailyMinutes,
@@ -282,5 +283,31 @@ describe("today fits in the minutes chosen", () => {
     const coreIds = tasks.filter((t) => !t.optional).map((t) => t.id);
     expect(coreIds).toEqual(["vocab", "pronunciation"]);
     expect(tasks.find((t) => t.id === "pronunciation")?.title).toBe("Phát âm nền tảng");
+  });
+
+  it("splits vocab into vocabReview then vocabNew when splitVocab is enabled (#33)", () => {
+    const tasks = buildTodayTasks({ ...base, splitVocab: true });
+    const ids = tasks.map((t) => t.id);
+    expect(ids.slice(0, 2)).toEqual(["vocabReview", "vocabNew"]);
+    expect(tasks[0]).toMatchObject({ title: "Ôn từ đến hạn", detail: "12 thẻ ôn", done: false });
+    expect(tasks[1]).toMatchObject({ title: "Học từ mới", detail: "3 từ mới (nhóm 5 từ)", done: false });
+  });
+
+  it("caps non-optional speaking + vocab minutes within ~10% of the daily budget (#10)", () => {
+    expect(allocateDailyBudget(10, { level: "A1" })).toEqual({ speakingMinutes: 5, vocabMinutes: 5 });
+    expect(allocateDailyBudget(10, { level: "B2" })).toEqual({ speakingMinutes: 6, vocabMinutes: 4 });
+
+    for (const budget of [5, 10, 15] as const) {
+      const tasks = buildTodayTasks({
+        minutes: budget,
+        splitVocab: true,
+        speaking: { title: "Lộ trình nói: Chặng 1", detail: "", minutes: budget, done: false, onPath: true },
+        vocab: { reviews: 20, newToday: 5, minutes: 10 },
+        grammar: { due: 1, studiedToday: false, nextTitle: null, relearnTitle: null },
+        pronunciation: { doneToday: false, lessonTitle: "Âm /θ/" },
+      });
+      const coreMinutes = tasks.filter((t) => !t.optional).reduce((sum, t) => sum + t.minutes, 0);
+      expect(coreMinutes).toBeLessThanOrEqual(Math.ceil(budget * 1.1));
+    }
   });
 });

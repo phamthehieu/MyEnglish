@@ -6,9 +6,9 @@ import type { CardDirection, WordDetail } from "@/types/database";
 import { getDatabase } from "./db";
 import { isKnownOnly } from "./smartReview";
 import { getFSRSSettings, getStudyLimits } from "./srs";
+import { MASTERED_STABILITY_DAYS, isRememberedLong } from "./wordStatus";
 
-/** A word counts as "nhớ chắc" (known for the long run) from this stability, in days */
-export const MASTERED_STABILITY_DAYS = 21;
+export { MASTERED_STABILITY_DAYS };
 
 /** Retention needs this many review answers before it means anything (colours, advice) */
 export const MIN_RETENTION_SAMPLE = 20;
@@ -333,7 +333,7 @@ export function summarizeWeek(
     })(),
     reviewAnswers: reviewStateAnswers(logs).length || scheduled.filter((l) => l.stateBefore == null).length,
     targetRetention,
-    masteredWords: words.filter((w) => (w.srs.stability ?? 0) >= MASTERED_STABILITY_DAYS && hasRealReview(w)).length,
+    masteredWords: words.filter(isRememberedLong).length,
   };
 }
 

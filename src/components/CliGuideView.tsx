@@ -1738,7 +1738,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                       </span>
                       <button
                         onClick={() =>
-                          handleCopy('~/.gemini/bin/agy --dangerously-skip-permissions --model gemini-3.8-flash-low -p "Hello, world!"', "mac-4")
+                          handleCopy('~/.gemini/bin/agy --sandbox --disable-slash-commands --model gemini-3.6-flash-medium -p "Hello, world!"', "mac-4")
                         }
                         className="text-xs text-slate-500 hover:text-teal-700 dark:text-zinc-400 dark:hover:text-teal-300 flex items-center gap-1 font-mono"
                       >
@@ -1751,7 +1751,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                       </button>
                     </div>
                     <div className="p-3 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto select-all">
-                      <code>~/.gemini/bin/agy --dangerously-skip-permissions --model gemini-3.8-flash-low -p "Hello, world!"</code>
+                      <code>~/.gemini/bin/agy --sandbox --disable-slash-commands --model gemini-3.6-flash-medium -p "Hello, world!"</code>
                     </div>
                     <div className="text-xs text-slate-600 dark:text-zinc-400 space-y-1">
                       <p>• Khi lệnh in ra câu chào phản hồi từ Gemini, CLI đã hoạt động hoàn toàn chính xác.</p>
@@ -1852,7 +1852,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                       </span>
                       <button
                         onClick={() =>
-                          handleCopy('agy --dangerously-skip-permissions --model gemini-3.8-flash-low -p "Hello, world!"', "win-3")
+                          handleCopy('agy --sandbox --disable-slash-commands --model gemini-3.6-flash-medium -p "Hello, world!"', "win-3")
                         }
                         className="text-xs text-slate-500 hover:text-teal-700 dark:text-zinc-400 dark:hover:text-teal-300 flex items-center gap-1 font-mono"
                       >
@@ -1865,7 +1865,7 @@ export default function CliGuideView({ onRefreshWords, onNavigateTab }: CliGuide
                       </button>
                     </div>
                     <div className="p-3 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto select-all">
-                      <code>agy --dangerously-skip-permissions --model gemini-3.8-flash-low -p "Hello, world!"</code>
+                      <code>agy --sandbox --disable-slash-commands --model gemini-3.6-flash-medium -p "Hello, world!"</code>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-zinc-400">
                       Khi nhận được phản hồi câu chào từ Gemini, CLI đã hoạt động thành công trên máy Windows của bạn.

@@ -1,4 +1,5 @@
 import BUNDLED from "@/data/shadowing/index.json";
+import { getLocalDateString } from "./streak";
 
 /**
  * Shadowing lessons that arrive after the app was built: once a day, the first time the app is opened,
@@ -83,10 +84,7 @@ async function getJson<T>(path: string): Promise<T> {
   }
 }
 
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-};
+const today = () => getLocalDateString();
 
 /**
  * Downloads the day's new lessons. Does nothing after the first successful run of the day;

@@ -29,8 +29,7 @@ function decoysFor(word: string): string[] {
 }
 
 /**
- * On a new word's introduction: listen, then say the word aloud. The introduction cannot be finished until
- * `onPassed` is called:
+ * On a new word's introduction: listen, then practice saying the word aloud (optional).
  *  - Android and browsers that recognize speech, single plain word: hands free. Once the card has read the word,
  *    the microphone switches itself on until the recognizer hears the word. The card does not move on by
  *    itself: the learner still has the meaning and the example to read. Hearing the word again pauses the

@@ -21,7 +21,6 @@ import PlacementTest from "./PlacementTest";
 import {
   assessUserProficiency,
   setUserOverrideLevel,
-  syncProficiencyWithReminderSettings,
   CEFR_LEVEL_METADATA,
   type UserProficiencyProfile,
 } from "@/services/userProficiency";
@@ -73,13 +72,11 @@ export default function ProficiencyAssessmentCard({
   const handleSetOverride = (lvl: GrammarLevel | null) => {
     setUserOverrideLevel(lvl);
     if (lvl) {
-      syncProficiencyWithReminderSettings(lvl);
       setActionNotice({
         type: "info",
         text: `Đã thiết lập cố định trình độ của bạn là [${lvl}]. Các bài tập và câu ví dụ sẽ tự động đồng bộ.`,
       });
     } else {
-      syncProficiencyWithReminderSettings(profile.assessedLevel);
       setActionNotice({
         type: "info",
         text: `Đã chuyển về chế độ tự động xếp trình độ theo số từ bạn đã thuộc (hiện tại: [${profile.assessedLevel}]).`,

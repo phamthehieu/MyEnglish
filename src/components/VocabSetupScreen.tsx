@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, Layers, Loader2 } from "lucide-react";
 import type { StudyLevel } from "@/services/vocabCatalog";
 import { defaultStudyLevelsFor, setStudyLevels, topUpNewWords } from "@/services/vocabFeed";
-import { resetVocabulary } from "@/services/vocabReset";
+import { markVocabDeckMigrated, resetVocabulary } from "@/services/vocabReset";
 import { exportBackupJson } from "@/services/dataExport";
 import { getUserOverrideLevel } from "@/services/userProficiency";
 import { LevelPicker, mixDescription } from "./dashboard/VocabTab";
@@ -12,13 +12,15 @@ interface VocabSetupScreenProps {
   /** "migrate": words from before the Oxford deck exist and must be cleared first; "levels": just choose levels */
   mode: "migrate" | "levels";
   onDone: () => void;
+  /** Optional dismiss for "migrate" so the learner is never trapped without closing */
+  onLater?: () => void;
 }
 
 /**
  * Shown once when the vocabulary becomes the Oxford deck: nothing is deleted until the learner confirms,
  * and a full backup is written to Downloads first. Then the levels to study.
  */
-export default function VocabSetupScreen({ mode, onDone }: VocabSetupScreenProps) {
+export default function VocabSetupScreen({ mode, onDone, onLater }: VocabSetupScreenProps) {
   const [step, setStep] = useState<"migrate" | "levels">(mode);
   const [levels, setLevels] = useState<StudyLevel[]>(() => defaultStudyLevelsFor(getUserOverrideLevel()));
   const [busy, setBusy] = useState(false);
@@ -53,6 +55,7 @@ export default function VocabSetupScreen({ mode, onDone }: VocabSetupScreenProps
     setError(null);
     try {
       setStudyLevels(levels);
+      await markVocabDeckMigrated();
       await topUpNewWords();
       onDone();
     } catch (err) {
@@ -98,6 +101,11 @@ export default function VocabSetupScreen({ mode, onDone }: VocabSetupScreenProps
               {backupFailed && (
                 <Button variant="danger" block onClick={() => reset(false)} disabled={busy} className="mt-2">
                   Xoá mà không sao lưu
+                </Button>
+              )}
+              {onLater && (
+                <Button variant="ghost" block onClick={onLater} disabled={busy} className="mt-1">
+                  Để sau
                 </Button>
               )}
             </div>

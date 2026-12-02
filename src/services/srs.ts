@@ -677,7 +677,7 @@ import {
   getConsecutiveSkipCount,
   sendDuoDesktopNotification,
 } from "./duoMotivation";
-import { computeStreak, getActivityLogs, getDailyGoal, getLocalDateString } from "./streak";
+import { computeStreak, getActivityLogs, getDailyGoal, getLocalDateString, isDailyGoalMet } from "./streak";
 import {
   detectMoment,
   dueAnchor,
@@ -923,10 +923,11 @@ class SRSBackgroundWorker {
         if (isAppInForeground()) return idle();
         // Night, today's goal done, or enough reminders for one day: wait until tomorrow.
         // The goal counts only once no review is due any more (S5)
-        const goalMet = (getActivityLogs()[getLocalDateString()] || 0) >= getDailyGoal();
+        const nowDate = new Date(now);
+        const goalCountMet = (getActivityLogs()[getLocalDateString(nowDate)] || 0) >= getDailyGoal();
         let grammarDue = 0;
         let goalWork: Awaited<ReturnType<typeof countTodayWork>> | null = null;
-        if (goalMet && quietAfterGoal(settings)) {
+        if (goalCountMet && quietAfterGoal(settings)) {
           // Counted by the tray refresh less than a minute ago: reuse it rather than query on every tick
           // (only for this check: a reminder about to show counts afresh below)
           const recent = this.recentWork && now - this.recentWork.at < 60 * 1000 ? this.recentWork.work : null;
@@ -934,8 +935,15 @@ class SRSBackgroundWorker {
           grammarDue = await countDueGrammarLessons();
         }
         const pause = reminderPause(settings, {
-          hour: new Date(now).getHours(),
-          goalReached: goalMet && goalWork?.reviews === 0 && grammarDue === 0,
+          hour: nowDate.getHours(),
+          goalReached:
+            goalCountMet &&
+            quietAfterGoal(settings) &&
+            isDailyGoalMet({
+              dueReviews: goalWork?.reviews ?? 1,
+              dueGrammar: grammarDue,
+              now: nowDate,
+            }),
           shownToday: getNudgesShownToday(),
         });
         // A study time the learner chose is not cut by the daily cap (N4)

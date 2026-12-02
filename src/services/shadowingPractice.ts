@@ -59,18 +59,18 @@ const SKIP_FOR_BLANKS = new Set([
 ]);
 
 /**
- * Which words of a sentence become blanks: about a quarter of them, 1 to 4, taken from the words the learner has not
- * learned yet first, then from the longer ones. The same sentence always gets the same blanks. Returns word positions.
+ * Which words of a sentence become blanks: about a quarter of them, 1 to 4, taken ONLY from the words
+ * the learner has already studied (`!unlearned`) so cloze recalls known words while unknown words remain
+ * visible and clickable to inspect. The same sentence always gets the same blanks. Returns word positions.
  */
 export function pickBlanks(words: string[], unlearned: (word: string) => boolean): number[] {
   const candidates = words
     .map((raw, i) => ({ i, w: bareWord(raw).toLowerCase() }))
-    .filter(({ w }) => w.length >= 4 && /^[a-z']+$/.test(w) && !SKIP_FOR_BLANKS.has(w));
+    .filter(({ i, w }) => !unlearned(words[i]) && w.length >= 4 && /^[a-z']+$/.test(w) && !SKIP_FOR_BLANKS.has(w));
   if (candidates.length === 0) return [];
   const want = Math.max(1, Math.min(4, Math.round(words.length / 4), candidates.length));
   return candidates
-    .map((c) => ({ ...c, score: (unlearned(words[c.i]) ? 100 : 0) + c.w.length }))
-    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .sort((a, b) => b.w.length - a.w.length || a.i - b.i)
     .slice(0, want)
     .map((c) => c.i)
     .sort((a, b) => a - b);

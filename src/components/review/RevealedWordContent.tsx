@@ -3,7 +3,10 @@ import { Volume2, RotateCcw, Quote, BookOpen, Snail } from "lucide-react";
 import { SLOW_RATE } from "./speech";
 import type { WordDetail } from "@/types/database";
 import { isLeech } from "@/services/smartReview";
+import { recordMetPhonemesFromIpa } from "@/services/ipaPhonemes";
 import { getCatalogEntries, type CatalogEntry } from "@/services/vocabCatalog";
+import { stageSourceLabel } from "./FlipCard";
+import ClickableIpa from "./ClickableIpa";
 import { highlightWord } from "./highlightWord";
 import MnemonicPanel from "./MnemonicPanel";
 
@@ -23,6 +26,10 @@ export default function RevealedWordContent({
 }) {
   const hasExamples = Boolean(currentWord.examples && currentWord.examples.length > 0);
   const wordIsLeech = isLeech(currentWord.srs);
+
+  useEffect(() => {
+    if (currentWord.phonetic) recordMetPhonemesFromIpa(currentWord.phonetic, currentWord.word);
+  }, [currentWord.id, currentWord.phonetic, currentWord.word]);
 
   const [catalogEntry, setCatalogEntry] = useState<CatalogEntry | null>(null);
   useEffect(() => {
@@ -53,8 +60,8 @@ export default function RevealedWordContent({
               {currentWord.word}
             </h3>
             {currentWord.phonetic && (
-              <span className="text-sm font-mono text-teal-700 dark:text-teal-300 bg-slate-50 dark:bg-zinc-800/50 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-zinc-700">
-                {currentWord.phonetic}
+              <span className="text-sm font-mono bg-slate-50 dark:bg-zinc-800/50 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-zinc-700">
+                <ClickableIpa ipa={currentWord.phonetic} word={currentWord.word} />
               </span>
             )}
             <button
@@ -95,7 +102,7 @@ export default function RevealedWordContent({
         </div>
 
         {/* Primary Vietnamese Meaning Header Pill */}
-        <div className="px-3.5 py-2.5 rounded-2xl bg-teal-50 dark:bg-teal-400/10 border border-teal-700/20 dark:border-teal-400/30 flex items-center justify-between gap-2">
+        <div className="px-3.5 py-2.5 rounded-2xl bg-teal-50 dark:bg-teal-400/10 border border-teal-700/20 dark:border-teal-400/30 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs text-teal-800 dark:text-teal-300 font-semibold">
               Nghĩa tiếng Việt:
@@ -104,6 +111,11 @@ export default function RevealedWordContent({
               {currentWord.meaning_vn}
             </span>
           </div>
+          {stageSourceLabel(currentWord) && (
+            <span className="text-xs font-semibold text-cyan-800 dark:text-cyan-300 bg-white/80 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/30 px-2.5 py-0.5 rounded-full">
+              {stageSourceLabel(currentWord)}
+            </span>
+          )}
         </div>
 
         {/* AI Mnemonic Memory Hook for Leech / Challenging Words */}

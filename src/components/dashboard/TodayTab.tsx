@@ -8,9 +8,18 @@ import { getUnmasteredWords, youngWordCap } from "@/services/smartReview";
 import { getLocalDateString, type StreakStats } from "@/services/streak";
 import { minutesFor, type ComebackStatus } from "@/services/comeback";
 import { loadCoverage, type Coverage } from "@/services/coverage";
-import { getPronunciationProgress, isLessonPassed, loadPronunciationLessons, nextPronunciationLesson, pronunciationPracticedToday } from "@/services/pronunciation";
-import { isFoundationMode } from "@/services/learnerProfile";
-import { isReflexPracticedToday } from "@/services/reflexChallenge";
+import {
+  getPronunciationProgress,
+  isLessonPassed,
+  loadPhonemeLessons,
+  loadPronunciationLessons,
+  nextPronunciationLesson,
+  pickDailyBeginnerSound,
+  pronunciationPracticedToday,
+} from "@/services/pronunciation";
+import { getAllMetPhonemeWords } from "@/services/ipaPhonemes";
+import { chosenLevel, isBeginner } from "@/services/learnerProfile";
+import { isReflexPracticedToday, REFLEX_MAX_RUN_XP } from "@/services/reflexChallenge";
 import { getAllGrammarProgress, getDueGrammarLessons, initGrammarStorage } from "@/services/grammarService";
 import { getTodayGrammarPlan } from "@/services/grammarPath";
 import { countWordStatus, WORD_STATUS_LABELS } from "@/services/wordStatus";
@@ -23,17 +32,21 @@ import {
   cardsLaterToday,
   chosenDailyMinutes,
   coverageGain,
+  milestoneToCelebrate,
   pickNextStep,
   primaryTask,
   coreTasks,
   quickStartMode,
   readCoverageBaseline,
+  readMilestoneMark,
   saveCoverageBaseline,
+  saveMilestoneMark,
   type TodayTask,
   type TodayTaskInput,
 } from "./todayPlan";
 import TodayChecklist from "./TodayChecklist";
 import DayCloseCard from "./DayCloseCard";
+import WeeklySummaryCard from "./WeeklySummaryCard";
 import { FeedbackDialog } from "./FeedbackForm";
 import { isCloudConfigured } from "@/services/supabase";
 import StudyLevelBar from "./StudyLevelBar";
@@ -43,7 +56,7 @@ import RoadmapTodayCard from "../roadmap/RoadmapTodayCard";
 import { useRoadmap } from "../roadmap/useRoadmap";
 import { PATTERNS } from "@/data/patterns";
 import { jumpFlow, planFlow, startFlow } from "@/services/dayFlow";
-import { runTodayTask, weakGrammarTask } from "./runTask";
+import { runTodayTask, setPronunciationTarget, weakGrammarTask } from "./runTask";
 import { dueLines } from "@/services/talk/review";
 import { getLine } from "@/data/situations";
 import { TALK_UPDATED_EVENT } from "@/services/talk/progress";
@@ -59,6 +72,8 @@ interface TodayTabProps {
   comeback: ComebackStatus | null;
   streakStats: StreakStats;
   onStart: () => void;
+  onStartReview?: () => void;
+  onStartNew?: () => void;
   /** The 3-card mini session ("Chỉ 1 phút") */
   onQuickStart: () => void;
   /** Timed focus session (minutes) */
@@ -103,6 +118,8 @@ export default function TodayTab({
   comeback,
   streakStats,
   onStart,
+  onStartReview,
+  onStartNew,
   onQuickStart,
   onStartFocus,
   onStartReflex,
@@ -119,7 +136,7 @@ export default function TodayTab({
   const displayName = useAuthStore((s) => s.profile?.displayName);
   const showRank = useRankPanelVisible();
   const [coverage, setCoverage] = useState<Coverage | null>(null);
-  const [pron, setPron] = useState<TodayTaskInput["pronunciation"]>(null);
+  const [pron, setPron] = useState<(NonNullable<TodayTaskInput["pronunciation"]> & { soundId?: string | null }) | null>(null);
   const [pronFoundation, setPronFoundation] = useState(false);
   const [grammar, setGrammar] = useState<TodayTaskInput["grammar"]>(null);
   const [reflexDone, setReflexDone] = useState(() => isReflexPracticedToday(now));
@@ -146,14 +163,28 @@ export default function TodayTab({
   useEffect(() => {
     const load = () => {
       const at = fixedNow ?? new Date();
-      loadPronunciationLessons()
-        .then((lessons) => {
+      Promise.all([
+        loadPronunciationLessons().catch(() => []),
+        loadPhonemeLessons().catch(() => ({ lessons: [], chart: [] })),
+      ])
+        .then(([lessons, phonemeRes]) => {
           const progress = getPronunciationProgress();
+          const beginner = isBeginner();
+          const dailySound = beginner
+            ? pickDailyBeginnerSound(phonemeRes.lessons, progress, getAllMetPhonemeWords(), at)
+            : null;
           const next = nextPronunciationLesson(lessons, progress);
           const doneToday = pronunciationPracticedToday(at);
-          setPron(next || doneToday ? { doneToday, lessonTitle: next?.title ?? null } : null);
+          const lessonTitle = dailySound
+            ? `Âm hôm nay: ${dailySound.title} — ${dailySound.tagline}`
+            : (next?.title ?? null);
+          setPron(
+            dailySound || next || doneToday
+              ? { doneToday, lessonTitle, soundId: dailySound?.id ?? null }
+              : null
+          );
           const stage1Left = lessons.some((l) => l.stage === 1 && !isLessonPassed(progress[l.id]));
-          setPronFoundation(isFoundationMode() && (stage1Left || doneToday));
+          setPronFoundation(beginner && (!!dailySound || stage1Left || doneToday));
         })
         .catch(() => {
           setPron(null);
@@ -201,6 +232,13 @@ export default function TodayTab({
     setBaseline(first);
   }, [coverage, loading, baseline, today]);
   const gain = coverage ? coverageGain(coverage.percent, baseline) : null;
+  const milestoneResult = useMemo(
+    () => (loading ? { show: null, next: null } : milestoneToCelebrate(status.rememberedLong, readMilestoneMark(), today)),
+    [loading, status.rememberedLong, today]
+  );
+  useEffect(() => {
+    if (milestoneResult.next) saveMilestoneMark(milestoneResult.next);
+  }, [milestoneResult.next]);
 
   const inComeback = !!comeback && !comeback.caughtUp;
   const [linksTick, setLinksTick] = useState(0);
@@ -234,6 +272,8 @@ export default function TodayTab({
           }
         : null;
   const tasks = buildTodayTasks({
+    splitVocab: true,
+    level: chosenLevel(),
     speaking,
     talkReview: { due: talkDue },
     weakGrammar: weak,
@@ -258,21 +298,31 @@ export default function TodayTab({
     canStudy: todayWork.total > 0 || hasStudied,
   });
 
-  const runDeps = { setActiveTab, startWords: onStart, startReflex: onStartReflex, openGrammarLesson };
+  const runDeps = {
+    setActiveTab,
+    startWords: onStart,
+    startReview: onStartReview ?? onStart,
+    startNew: onStartNew ?? onStart,
+    startReflex: onStartReflex,
+    openGrammarLesson,
+  };
   // One thing opened from the list is a flow too (the running one moved to it, or a flow of its own), so the end of
   // its lesson leads back here. The words and the reflex challenge come back to Today by themselves.
+  const isVocabTask = (id: TodayTask["id"]) => id === "vocab" || id === "vocabReview" || id === "vocabNew";
   const run = (task: TodayTask) => {
-    if (!jumpFlow(task.id) && task.id !== "vocab" && task.id !== "reflex") startFlow([task.id]);
+    if (task.id === "pronunciation" && pron?.soundId) setPronunciationTarget(pron.soundId, "intro");
+    if (!jumpFlow(task.id) && !isVocabTask(task.id) && task.id !== "reflex") startFlow([task.id]);
     runTodayTask(task.id, runDeps);
   };
   const startFlowNow = () => {
     const queue = planFlow(coreTasks(tasks));
+    if (queue[0] === "pronunciation" && pron?.soundId) setPronunciationTarget(pron.soundId, "intro");
     if (startFlow(queue)) runTodayTask(queue[0], runDeps);
   };
   const isCapped = unmasteredCount >= youngWordCap();
   const more = {
     label: inComeback ? "Ôn thêm thẻ tồn" : isCapped ? `Ôn từ đang học (${unmasteredCount})` : "Học thêm từ mới",
-    onClick: onStart,
+    onClick: !inComeback && !isCapped ? (onStartNew ?? onStart) : onStart,
   };
   const pathLabel = AI_VOCAB_ENABLED ? "Thêm từ bằng AI" : "Bộ từ theo cấp độ";
 
@@ -376,6 +426,7 @@ export default function TodayTab({
           <div className="min-w-0 space-y-4">
             {!loading && <AppUpdateBanner />}
             {!loading && <InstallAppCard />}
+            {!loading && !empty && <WeeklySummaryCard simple={simpleMode} now={fixedNow} />}
 
             {/* 2. Primary Action Checklist */}
             {loading ? (
@@ -423,6 +474,7 @@ export default function TodayTab({
                 more={streakStats.todayCount > 0 ? more : null}
                 nextReview={nextReview}
                 dueNow={todayWork.reviews}
+                milestone={milestoneResult.show}
                 now={fixedNow}
                 onFeedback={isCloudConfigured() ? () => setFeedbackOpen(true) : undefined}
               />
@@ -453,7 +505,7 @@ export default function TodayTab({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-bold text-slate-900 dark:text-white">Phản xạ nhanh</span>
-                      <span className="block text-xs text-slate-500 dark:text-zinc-400">Ôn tốc độ · +80 XP</span>
+                      <span className="block text-xs text-slate-500 dark:text-zinc-400">Ôn tốc độ · +{REFLEX_MAX_RUN_XP} XP</span>
                     </span>
                     <Button size="sm" variant="secondary" onClick={onStartReflex}>
                       Chơi

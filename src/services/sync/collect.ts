@@ -59,7 +59,7 @@ async function* collectWords(db: Db, since: string): AsyncGenerator<SyncRow[]> {
   const pages = keyset(db, {
     select: `w.id, w.word, w.catalog_id, w.phonetic, w.part_of_speech, w.meaning_vn, w.synonyms, w.antonyms,
              w.collocations, w.code_snippet, w.topic, w.cefr_level, w.suspended, w.created_at, w.updated_at,
-             w.variants, w.forms, ${own} AS own_ts`,
+             w.variants, w.forms, w.origin, w.stage_id, ${own} AS own_ts`,
     from: `words w LEFT JOIN srs_reviews sr ON sr.word_id = w.id LEFT JOIN srs_production sp ON sp.word_id = w.id`,
     // changed itself, or a card changed (the word row is pushed with the first studied card)
     ts: `MAX(${own}, COALESCE(sr.last_review, ''), COALESCE(sp.last_review, ''))`,
@@ -98,9 +98,11 @@ async function* collectWords(db: Db, since: string): AsyncGenerator<SyncRow[]> {
         catalog_id: r.catalog_id ?? null,
         created_at: toIso(r.created_at as string),
         suspended: r.suspended ? 1 : 0,
+        ...(r.origin != null ? { origin: r.origin } : {}),
+        ...(r.stage_id != null ? { stage_id: r.stage_id } : {}),
       };
       if (isFreeWordKey(key)) {
-        for (const c of ["phonetic", "part_of_speech", "meaning_vn", "synonyms", "antonyms", "collocations", "code_snippet", "topic", "cefr_level", "variants", "forms"]) {
+        for (const c of ["phonetic", "part_of_speech", "meaning_vn", "synonyms", "antonyms", "collocations", "code_snippet", "topic", "cefr_level", "variants", "forms", "origin", "stage_id"]) {
           data[c] = r[c] ?? null;
         }
         data.examples = examplesByWord.get(String(r.id)) ?? [];
