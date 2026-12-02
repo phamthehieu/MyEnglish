@@ -1,0 +1,1 @@
+import{i as n}from"./data-situations-CPXKuLS2.js";import"./vendor-engine-C8cKFQq1.js";import"./vendor-react-N5r7g_2i.js";async function e(o,i){await n("plugin:opener|open_url",{url:o,with:i})}export{e as openUrl};
