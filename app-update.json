@@ -1,6 +1,6 @@
 {
-  "version": "0.5.5",
-  "apkUrl": "https://github.com/phamthehieu/MyEnglish/releases/download/v0.5.5/MyEnglish-v0.5.5.apk",
+  "version": "0.5.6",
+  "apkUrl": "https://github.com/phamthehieu/MyEnglish/releases/download/v0.5.6/MyEnglish-v0.5.6.apk",
   "notes": "- Sắp xếp lại thứ tự từ vựng A1: bắt đầu bằng 30 từ giao tiếp gần gũi thay vì các hư từ ngữ pháp.\n- Bổ sung dịch tiếng Việt cho các bài Shadowing A1–A2 ngắn và ghim mục \"Bắt đầu cho người mới\".\n- Ưu tiên Phát âm nền tảng trong kế hoạch \"Hôm nay\" cho người học mất gốc (A0).\n- Trung lập hóa ví dụ bài Phát âm Chặng 1 & Viết ngắn, đồng bộ giao diện tông Teal và cải thiện Flashcard.",
-  "sha256": "219a1e7d990cbfcd24d93f5a892760fbc5ad4dc4f84189550c6971230b22f7cc"
+  "sha256": "9f476b7c413bb14a9212b15bf53610326cbb9ac5b71a888e60bf51d83ba39446"
 }
